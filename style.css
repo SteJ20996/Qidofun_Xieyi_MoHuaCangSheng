@@ -1,4 +1,4 @@
-/* 山海有形 —— 界面樣式：宣紙、墨、硃砂印 */
+/* 墨畫蒼生 —— 界面樣式：宣紙、墨、硃砂印 */
 :root {
   --paper: #efe5cf; --paper-2: #e6d9bd; --ink: #1c1a17; --ink-2: #4a4238; --dim: #8a7f6c; --red: #b4392a; --red-2: #8f2c20;
   --font: "LXGW WenKai TC", "BiauKai", "DFKai-SB", "標楷體", "Kaiti TC", "Noto Serif TC", "WenQuanYi Zen Hei", serif;
@@ -208,6 +208,8 @@ kbd { display: inline-block; min-width: 1.3em; padding: 0 .3em; border: 1px soli
 .save-card .testmark { display: inline-block; margin-right: 6px; padding: 0 6px; font-size: 12px; color: #f7efe0; background: #24766b; border-radius: 3px; vertical-align: 1px; }
 .save-card.stray .testmark { background: #8a5a2a; }   /* v0.9.20 上線：不是測試格的格子裡的測試存檔，不能接著玩 */
 .save-card.stray .save-go:disabled { opacity: .45; cursor: not-allowed; }
+.save-card.bad { border-style: dashed; border-color: #a8452e; }   /* v0.9.35 讀不出來的存檔：不當空格 */
+.save-card.bad .testmark { background: #a8452e; }
 .panel .saveas button.saveas-slot.test { border-style: dashed; }
 #testtag { position: fixed; left: 50%; top: calc(6px + env(safe-area-inset-top, 0px)); transform: translateX(-50%); padding: 1px 10px; font: 13px var(--font); color: #f7efe0; background: rgba(36,118,107,.85); border-radius: 3px; z-index: 6; pointer-events: none; }
 .save-card .save-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; }
@@ -227,6 +229,7 @@ kbd { display: inline-block; min-width: 1.3em; padding: 0 .3em; border: 1px soli
 .codex-card .cx-head b { font: 18px var(--font); } .codex-card .cx-tag { margin-left: auto; font-size: 12px; color: var(--dim); border: 1px solid rgba(28,26,23,.25); padding: 0 6px; border-radius: 3px; }
 .codex-card .cx-from { font-size: 12px; color: var(--dim); margin: 2px 0 4px; line-height: 1.5; } .codex-card p { margin: 0; font-size: 14px; line-height: 1.55; }
 .codex-card .cx-where { margin-top: auto; padding-top: 4px; font-size: 12px; color: var(--red-2); }
+.codex-card .cx-def { font-size: 12px; color: var(--ink-2, #555); margin: 4px 0 0; }   /* v0.9.33 甲、守 */
 .codex-card.locked { background: rgba(239,229,207,.4); border-style: dashed; color: var(--dim); }
 .codex-card.locked .cx-ch { color: rgba(28,26,23,.25); } .codex-card .cx-hint { font-style: italic; }
 .tabs button.on { outline: 2px solid var(--red); }

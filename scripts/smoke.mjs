@@ -148,10 +148,10 @@ const result = await page.evaluate(async () => {
   hold('石劍'); const sd0 = tool('石劍').dur;
   face(0, 1); w.set(T().x, T().y, '草'); g.ents.list = g.ents.list.filter(e => e.type !== '虎');
   const tiger = g.ents.add('虎', T().x, T().y, { calm: 9, moveT: 9 });
-  g.pressGather(); ok('sword hits tiger for 40 (300 hp)', tiger.hp === 260, tiger.hp);
-  g.pressGather(); ok('attack has a cooldown', tiger.hp === 260);
-  for (let i = 0; i < 7; i++) { p.atkT = 0; tiger.x = T().x; tiger.y = T().y; g.pressGather(); }
-  ok('eight blows kill the tiger, 肉×3, sword wears 8', !g.ents.list.includes(tiger) && g.count('肉') === 3 && tool('石劍').dur === sd0 - 8, bag());
+  g.pressGather(); ok('sword hits tiger for 34 (40, less the tiger’s 15% hide — v0.9.33; 300 hp)', tiger.hp === 266, tiger.hp);
+  g.pressGather(); ok('attack has a cooldown', tiger.hp === 266);
+  for (let i = 0; i < 8; i++) { p.atkT = 0; tiger.x = T().x; tiger.y = T().y; g.pressGather(); }
+  ok('nine blows kill the tiger (v0.9.33: eight before its hide), 肉×3, sword wears 9', !g.ents.list.includes(tiger) && g.count('肉') === 3 && tool('石劍').dur === sd0 - 9, bag());
   const deer = g.ents.add('鹿', T().x, T().y, { calm: 9, moveT: 9 }); p.atkT = 0; g.pressGather();
   ok('one blow kills a deer, 肉×2', !g.ents.list.includes(deer) && g.count('肉') === 5, g.count('肉'));
   const deer2 = g.ents.add('鹿', T().x, T().y, { calm: 9, moveT: 9 }); hold('木'); unarm(); p.atkT = 0; g.pressGather();
@@ -389,10 +389,10 @@ const result = await page.evaluate(async () => {
   hold('九閽鳴雷'); face(1, 0); for (const [dx, dy] of [[1, 0], [3, 2], [4, 0]]) w.set(p.x + dx, p.y + dy, '草');
   const h1 = g.ents.add('虎', p.x + 1, p.y, { moveT: 99, calm: 99 }), h2 = g.ents.add('狼', p.x + 3, p.y + 2, { moveT: 99, calm: 99 }), h3 = g.ents.add('鹿', p.x + 4, p.y, { moveT: 99 });
   p.atkT = 0; p.sta = 50; g.pressGather();
-  ok('one swing hits every beast within three tiles for 120 (v0.8.10: +4% on normal, 124.8), not the deer four away', g.godDmg('九閽鳴雷') === 124.8 && Math.abs(h1.hp - (300 - 124.8)) < 1e-6 && Math.abs(h2.hp - (160 - 124.8)) < 1e-6 && h3.hp === 30 && tool('九閽鳴雷').dur === 198, [h1.hp, h2.hp, h3.hp]);
+  ok('one swing hits every beast within three tiles for 120 (v0.8.10: +4% on normal, 124.8; v0.9.33: 72 physical + 48 magic, the physical cut by hide — tiger 113.568, wolf 117.312), not the deer four away', g.godDmg('九閽鳴雷') === 124.8 && Math.abs(h1.hp - (300 - 113.568)) < 1e-6 && Math.abs(h2.hp - (160 - 117.312)) < 1e-6 && h3.hp === 30 && tool('九閽鳴雷').dur === 198, [h1.hp, h2.hp, h3.hp]);
   ok('v0.8.20: a god-weapon hit angers what it strikes (a comment had swallowed this since v0.8.16)', h1.angry === true && h2.angry === true && !h3.angry, [h1.angry, h2.angry, h3.angry]);
   p.cour = g.levelAt(30); p.atkT = 0; g.pressGather();
-  ok('below level 31 it cannot be swung', Math.abs(h1.hp - (300 - 124.8)) < 1e-6);
+  ok('below level 31 it cannot be swung', Math.abs(h1.hp - (300 - 113.568)) < 1e-6);
   for (const e of [h1, h2, h3]) g.ents.remove(e);
   { const tm = g.ents.add('鷹', p.x + 1, p.y, { moveT: 99 }), dr = g.ents.add('鹿', p.x - 2, p.y, { moveT: 99 }); tm.tame = true; tm.sta = 100; const th = tm.hp; p.cour = g.levelAt(31); p.atkT = 0; p.sta = 50; g.pressGather();
     const swung = dr.hp < 30 || !g.ents.list.includes(dr); g.ents.remove(dr); hold('石劍'); p.atkT = 0; g.attack(tm);
@@ -450,15 +450,15 @@ const result = await page.evaluate(async () => {
   ok('hp bar and label follow the raised maximum', document.getElementById('hplabel').textContent.indexOf('251') >= 0, document.getElementById('hplabel').textContent);
   face(1, 0); p.cour = g.levelAt(16); g.addItem('內襯', 1); g.addItem('布褲', 1); g.addItem('布甲', 1); g.addItem('布帽', 1); g.addItem('鎢鋼靴', 1); for (const n of ['內襯', '布褲', '布甲', '布帽', '鎢鋼靴']) { hold(n); g.pressPlace(); }
   face(1, 0); w.set(T().x, T().y, '草'); const rt = g.ents.add('虎', T().x, T().y, { moveT: 99, calm: 99 }); hold('石劍'); p.atkT = 0; g.pressGather();
-  ok('damage dealt keeps four decimals (40 × 1.15 × (1 + 0.05/3) = 46.7667)', Math.abs(rt.hp - (300 - 46.7667)) < 1e-9, rt.hp);
+  ok('damage dealt keeps four decimals (40 × 1.15 × (1 + 0.05/3) × 0.85 tiger hide = 39.7517)', Math.abs(rt.hp - (300 - 39.7517)) < 1e-9, rt.hp);
   p.hp = 100; g.hit({ type: '虎', x: p.x + 1, y: p.y }, 20);
   ok('damage taken keeps four decimals (20 × 5/3 × 0.83 = 27.6667)', Math.abs(p.hp - (100 - 27.6667)) < 1e-9, p.hp);
   g.ents.remove(rt); for (const k of ['襯', '褲', '甲', '盔', '靴']) g.takeOff(k); trim(['木', '石', '石子', '草', '土', '磚', '孤帆', '方舟']); p.cour = 0; p.hp = 100; p.hurtT = 0;
   p.hpMax = 100; p.hp = 100; p.pillsEaten = 0; p.pillsMade = 0; g.removeItem('丹', 9); g.removeItem('蟾蜍肉', 9); g.removeItem('毒蟾肉', 9); w.set(ding.x, ding.y, '土');
   // 龜：少見不咬人，命二百五（v0.6）；龜甲卜之，吉則五日無魄
   face(1, 0); w.set(T().x, T().y, '草'); const tu = g.ents.add('龜', T().x, T().y, { moveT: 99 }); hold('石劍');
-  for (let i = 0; i < 6; i++) { p.atkT = 0; g.pressGather(); }
-  ok('a turtle takes seven sword blows (250 hp): six leave it at 10', tu.hp === 10 && g.ents.list.includes(tu), tu.hp);
+  for (let i = 0; i < 12; i++) { p.atkT = 0; g.pressGather(); }
+  ok('a turtle takes thirteen sword blows (250 hp, its shell a 50% hide — v0.9.33): twelve leave it at 10', tu.hp === 10 && g.ents.list.includes(tu), tu.hp);
   p.san = 80; p.atkT = 0; g.pressGather();
   ok('a slain turtle leaves a 龜甲', !g.ents.list.includes(tu) && g.count('龜甲') === 1);
   ok('killing a turtle is ill-omened: 愜意 −30', Math.abs(p.san - 50) < 1, p.san);
@@ -775,8 +775,8 @@ const result = await page.evaluate(async () => {
   p.food = 50; p.san = 50; p.sta = 50; p.knock = 0.1; await until(() => p.knock <= 0, 3000);   // 醒來前重設，免得快慢不同的畫格數影響判定
   ok('waking gives +2 food +1 sanity −5 stamina', hidden('knock') && p.food > 51.7 && p.food <= 52.01 && p.san > 50.8 && p.san <= 51.01 && p.sta > 44.8 && p.sta < 45.6, [p.food, p.san, p.sta]);
   // 櫃
-  face(0, -1); w.set(T().x, T().y, '土'); g.addItem('櫃', 1); hold('櫃'); g.pressPlace();
-  ok('placed a chest', w.get(T().x, T().y) === '櫃' && w.chests.has(T().x + ',' + T().y));
+  face(0, -1); w.set(T().x, T().y, '土'); g.ents.list = g.ents.list.filter(e => U.cheb(e.x, e.y, T().x, T().y) > 1); g.addItem('櫃', 1); hold('櫃'); g.pressPlace();   // 先清掉面前那格旁邊的生靈：醉倒那一段世界照走，偶爾有獸晃到面前，放不下櫃（v0.9.35 起獸不站上人那格，晃到面前的機會略多）
+  ok('placed a chest', w.get(T().x, T().y) === '櫃' && w.chests.has(T().x + ',' + T().y), [w.get(T().x, T().y), (g.ents.at(T().x, T().y) || {}).type, g.msgText, p.dead, p.knock, g.held() && g.held().n]);
   g.pressGather(); ok('chest opens', !hidden('chest') && g.chestAt);
   const nBag = p.bag.length; g.moveStack('bag', 0);
   ok('moving a stack into the chest', p.bag.length === nBag - 1 && w.chests.get(g.chestAt).length === 1);
@@ -921,14 +921,14 @@ const result = await page.evaluate(async () => {
     const sm = g.ents.add('蜃', X + 2, Y, { moveT: 99, atk: 9, fogT: 999 }), tg = g.ents.add('虎', X - 2, Y, { moveT: 99, calm: 99 });
     p.atkT = 0; p.sta = 100; g.pressGather();
     const full = U.r4(g.godDmg('燭龍焚溟') * g.dmgMult()), half = U.r4(g.godDmg('燭龍焚溟') * g.dmgMult() * 0.5);
-    ok('燭龍焚溟 burns the 蜃 for full damage and a tiger for half (v0.8.10: the 蜃 has 1100 on normal; god weapons +4%)', Math.abs(sm.hp - (1100 - full)) < 1e-6 && Math.abs(tg.hp - (300 - half)) < 1e-6, [sm.hp, tg.hp, full, half]);
+    ok('燭龍焚溟 burns the 蜃 for full damage and a tiger for half (v0.8.10: the 蜃 has 1100 on normal; god weapons +4%; v0.9.33: 36 physical + 84 magic — the 蜃 takes 0.88 of it (40% hide), the tiger 0.955 of the half)', Math.abs(sm.hp - (1100 - U.r4(full * 0.88))) < 1e-6 && Math.abs(tg.hp - (300 - U.r4(half * 0.955))) < 1e-6, [sm.hp, tg.hp, full, half]);
     p.sailing = true; p.ship = { kind: '孤帆', hp: 120, skulls: [], repairs: 0 }; p.atkT = 0; p.sta = 100; g.pressGather();
     ok('swung from the deck it scorches your own ship for a tenth', p.ship && Math.abs(p.ship.hp - (120 - U.r4(full * 0.1))) < 1e-6, p.ship && p.ship.hp);
     p.ship.hp = 5; p.atkT = 0; g.pressGather();
     ok('and can burn through your own hull', !p.sailing && p.swimming, [p.sailing, p.swimming]);
     p.swimming = false; p.swimT = 0;
     g.addItem('九閽鳴雷', 1); hold('九閽鳴雷'); p.atkT = 0; p.sta = 100; const s1 = sm.hp, t1 = tg.hp; g.pressGather();
-    ok('九閽鳴雷 does only half to the 蜃 and full to the tiger', Math.abs(s1 - sm.hp - half) < 1e-6 && Math.abs(t1 - tg.hp - full) < 1e-6, [s1 - sm.hp, t1 - tg.hp]);
+    ok('九閽鳴雷 does only half to the 蜃 and full to the tiger (v0.9.33: 72 physical + 48 magic — the 蜃 0.76 of the half, the tiger 0.91)', Math.abs(s1 - sm.hp - U.r4(half * 0.76)) < 1e-6 && Math.abs(t1 - tg.hp - U.r4(full * 0.91)) < 1e-6, [s1 - sm.hp, t1 - tg.hp]);
     g.ents.remove(sm); g.ents.remove(tg);
     for (const n of ['燭龍焚溟', '九閽鳴雷']) { const i = p.tools.findIndex(s => s.n === n); if (i >= 0) p.tools.splice(i, 1); g.removeItem(n, 9); }
     p.tool = -1; p.cour = 0; p.decayAt = 0;
@@ -1325,8 +1325,8 @@ const result = await page.evaluate(async () => {
     g.removeItem('石子', 999); g.msgText = ''; p.atkT = 0; g.action = null; g.pressGather();
     ok('no pebbles, no shot', tg.hp === 300 && g.msgText.indexOf('石子') >= 0, g.msgText);
     g.addItem('石子', 5); p.atkT = 0; p.sta = 50; g.msgText = ''; g.pressGather();
-    ok('E shoots a pebble: 6 damage, one pebble and one durability spent, the tiger is provoked', tg.hp === 294 && g.count('石子') === 4 && sl.dur === 79 && tg.provoked > 19 && p.sta < 50 && g.msgText.indexOf('七格內') >= 0, [tg.hp, g.count('石子'), sl.dur, tg.provoked, g.msgText]);
-    p.atkT = 0.5; g.pressGather(); ok('the next shot waits 0.8 s', tg.hp === 294 && g.count('石子') === 4);
+    ok('E shoots a pebble: 6 damage (5.1 on a tiger’s hide, v0.9.33), one pebble and one durability spent, the tiger is provoked', Math.abs(tg.hp - 294.9) < 1e-9 && g.count('石子') === 4 && sl.dur === 79 && tg.provoked > 19 && p.sta < 50 && g.msgText.indexOf('七格內') >= 0, [tg.hp, g.count('石子'), sl.dur, tg.provoked, g.msgText]);
+    p.atkT = 0.5; g.pressGather(); ok('the next shot waits 0.8 s', Math.abs(tg.hp - 294.9) < 1e-9 && g.count('石子') === 4);
     tg.moveT = 0; g.ents.update(0.01, g);
     ok('provoked but eight tiles away: it does not charge', tg.moveT >= 0.5, tg.moveT);
     tg.x = tg.rx = X + 6; tg.moveT = 0; const lk = w.raw(X + 6, Y + 1); w.set(X + 6, Y + 1, '燈'); g.ents.update(0.01, g);
@@ -1940,7 +1940,7 @@ const result = await page.evaluate(async () => {
       ok('v0.8.16: 長蛇纏舟 — beside the ship it coils, and the ship cannot move', sk.state === 'coil' && !moved && /纏住了船/.test(toasts()), sk.state);
       E.snakeTimers(sk, g, p, 1);
       ok('v0.8.16: …each breath of the coil takes 8 off the ship (× difficulty)', Math.abs(s0 - p.ship.hp - U.r4(8 * g.diff.taken)) < 1e-6, s0 - p.ship.hp);
-      const kt = p.tools, ktool = p.tool; p.tools = [{ n: '石劍', c: 1, dur: 60 }]; p.tool = 0; face(-1, 0); const base = U.r4(g.heldDmg() * g.dmgMult());
+      const kt = p.tools, ktool = p.tool; p.tools = [{ n: '石劍', c: 1, dur: 60 }]; p.tool = 0; face(-1, 0); const base = U.r4(g.heldDmg() * g.dmgMult() * 0.6);   // v0.9.33：修蛇物盾四成
       let h0 = sk.hp; p.atkT = 0; g.attack(sk);
       ok('v0.8.16: while it coils its head is out — a blow on the head takes 1.5×', Math.abs(h0 - sk.hp - U.r4(base * 1.5)) < 1e-6, [h0 - sk.hp, base]);
       E.snakeTimers(sk, g, p, 4); ok('v0.8.16: after four breaths it lets go', sk.state === 'swim' && sk.coilCD > 0);
@@ -1974,7 +1974,7 @@ const result = await page.evaluate(async () => {
       p.poisonT = 0; p.poisonPer = 0; p.poisonBy = null; p.hp = 100; sk.hp = sk.max;
       // 燭龍焚溟：修蛇是海中之物，全傷
       p.tools = [{ n: '燭龍焚溟', c: 1, dur: 199 }]; p.tool = 0; p.cour = g.levelAt(31); near(); p.atkT = 0; h0 = sk.hp; g.fireStrike([sk]);
-      ok('v0.8.16: 燭龍焚溟 burns the 修蛇 in full (it is of the sea); 九閽鳴雷 would be half', Math.abs(h0 - sk.hp - U.r4(g.godDmg('燭龍焚溟') * g.dmgMult())) < 1e-6, [h0 - sk.hp]);
+      ok('v0.8.16: 燭龍焚溟 burns the 修蛇 in full (it is of the sea); 九閽鳴雷 would be half (v0.9.33: 0.74 of it through its 40% hide and 20% ward)', Math.abs(h0 - sk.hp - U.r4(U.r4(g.godDmg('燭龍焚溟') * g.dmgMult()) * 0.74)) < 1e-6, [h0 - sk.hp]);
       p.tools = kt; p.tool = ktool; p.cour = 0; p.ship.hp = 120;
       // 一場最多三艘船：第四艘上不去、落水撐不起來
       p.fight.ships = 3; const parked = { kind: '孤帆', hp: 120, skulls: [], repairs: 0 }; const before = g.fightShipOk(parked), refused = !g.fightShip(parked);
@@ -2349,7 +2349,7 @@ const result = await page.evaluate(async () => {
     E.list = E.list.filter(o => o.type !== '齒'); w.set(p.x + 1, p.y, '草'); w.set(p.x, p.y + 1, '草');
     const tt = E.add('齒', p.x + 1, p.y, { fx: -1, fy: 0, turnT: 99, moveT: 99 }); g.addItem('石劍', 1); hold('石劍'); p.sta = 100;
     let h0 = tt.hp; p.atkT = 0; g.attack(tt); const front = h0 - tt.hp;
-    ok('v0.8.5: hitting the 鑿齒 from in front lands on the 盾 — a tenth of the damage', Math.abs(front - U.r4(G.ITEMS['石劍'].dmg * g.dmgMult() * 0.1)) < 1e-6 && /盾上/.test(g.msgText), [front, g.msgText]);
+    ok('v0.8.5: hitting the 鑿齒 from in front lands on the 盾 — a tenth of the damage (v0.9.33: after its 20% hide)', Math.abs(front - U.r4(G.ITEMS['石劍'].dmg * g.dmgMult() * 0.1 * 0.8)) < 1e-6 && /盾上/.test(g.msgText), [front, g.msgText]);
     tt.fx = 0; tt.fy = 1; h0 = tt.hp; p.atkT = 0; g.attack(tt); const side = h0 - tt.hp;
     ok('v0.8.5: from its side the blow goes round the shield — full damage', Math.abs(side - front * 10) < 1e-3 && /繞過盾/.test(g.msgText), [side, front]);
     p.hp = 100; tt.atk = 0; tt.moveT = 0; tt.turnT = 99; E.update(0.01, g); const sideHp = p.hp;
@@ -3154,14 +3154,14 @@ const result = await page.evaluate(async () => {
     p.cour = 99999; g.courSig = ''; p.tools = [{ n: '青冥落羽', c: 1, dur: 199 }]; p.tool = 0; p.fx = 1; p.fy = 0;
     const full = U.r4(g.godDmg('青冥落羽') * g.dmgMult());
     const hp1 = E.add('雕', p.x + 6, p.y, { mode: 'circle', moveT: 99, diveT: 99, cryT: 99 }); p.atkT = 0; const tg = g.skyTarget(), h0 = hp1.hp; g.pressGather(); const dSky = U.r4(h0 - hp1.hp);
-    ok('v0.8.25: E with 青冥落羽 shoots the 蠱雕 circling six away — full 120 (by difficulty) — and the silk ties it down (繳)', tg === hp1 && Math.abs(dSky - full) < 0.01 && hp1.mode === 'tied' && hp1.tiedT === 2.5 && !!E.at(hp1.x, hp1.y), [dSky, full, hp1.mode]);
+    ok('v0.8.25: E with 青冥落羽 shoots the 蠱雕 circling six away — full 120 (by difficulty; v0.9.33: 0.85 of it through its 20% hide and 10% ward) — and the silk ties it down (繳)', tg === hp1 && Math.abs(dSky - U.r4(full * 0.85)) < 0.01 && hp1.mode === 'tied' && hp1.tiedT === 2.5 && !!E.at(hp1.x, hp1.y), [dSky, full, hp1.mode]);
     hp1.mode = 'circle'; hp1.tiedT = 0; p.atkT = 0; g.pressGather();
     ok('v0.8.25: the same one cannot be tied again for ten breaths', hp1.mode === 'circle' && hp1.tieCD > 0, [hp1.mode, hp1.tieCD]);
     E.remove(hp1); const tg2 = E.add('虎', p.x + 4, p.y, { moveT: 99, calm: 99 }); p.atkT = 0; const t0 = tg2.hp; g.pressGather(); const dGround = U.r4(t0 - tg2.hp);
-    ok('v0.8.25: on a beast on the ground it does only a tenth (the user: a bow would be turned on land and sea)', Math.abs(dGround - U.r4(full * 0.1)) < 0.01, [dGround, full]);
+    ok('v0.8.25: on a beast on the ground it does only a tenth (the user: a bow would be turned on land and sea; v0.9.33: a tiger takes 0.925 of that)', Math.abs(dGround - U.r4(full * 0.1 * 0.925)) < 0.01, [dGround, full]);
     E.remove(tg2); p.tools = [{ n: '九閽鳴雷', c: 1, dur: 199 }]; p.tool = 0;
     const hx = E.add('雕', p.x + 1, p.y, { mode: 'dive', moveT: 99, cryT: 99 }); p.atkT = 0; const hh = hx.hp; g.pressGather(); const dH = U.r4(hh - hx.hp);
-    ok('v0.8.25: 九閽鳴雷 now does half to what flies (蠱雕), as 燭龍焚溟 does', Math.abs(dH - U.r4(g.godDmg('九閽鳴雷') * g.dmgMult() * 0.5)) < 0.01, [dH]); E.remove(hx);
+    ok('v0.8.25: 九閽鳴雷 now does half to what flies (蠱雕), as 燭龍焚溟 does (v0.9.33: 0.84 of the half)', Math.abs(dH - U.r4(g.godDmg('九閽鳴雷') * g.dmgMult() * 0.5 * 0.84)) < 0.01, [dH]); E.remove(hx);
     // —— 大風
     const z = g.bossZone('大風'), kW = g.windK();
     ok('v0.8.25: 陸海比 — the sea share of 青丘 (as first generated) cuts 大風 by up to 14%', kW >= 0.86 && kW < 1, kW);
@@ -3171,7 +3171,7 @@ const result = await page.evaluate(async () => {
     Object.assign(wd, { x: p.x + 1, y: p.y, rx: p.x + 1, ry: p.y, moveT: 99, diveCD: 99, whirlCD: 99, galeCD: 99, sandCD: 99 });
     ok('v0.8.25: up in the sky it cannot be struck by hand nor by the 3-cell god weapons, even right overhead', !E.at(p.x + 1, p.y) && E.rectDist(wd, p.x, p.y) === Infinity && !E.beastAt(p.x + 1, p.y));
     p.tools = [{ n: '青冥落羽', c: 1, dur: 199 }]; p.tool = 0; wd.x = wd.rx = p.x + 6; p.atkT = 0; const w0 = wd.hp; g.pressGather();
-    ok('v0.8.25: 青冥落羽 hits it in the sky in full and ties it down (繳) — then it can be struck by hand', Math.abs(w0 - wd.hp - full) < 0.01 && wd.state === 'tied' && E.at(wd.x, wd.y) === wd, [w0 - wd.hp, wd.state]);
+    ok('v0.8.25: 青冥落羽 hits it in the sky in full and ties it down (繳) — then it can be struck by hand (v0.9.33: 大風 hide and ward 30% each, 0.7)', Math.abs(w0 - wd.hp - U.r4(full * 0.7)) < 0.01 && wd.state === 'tied' && E.at(wd.x, wd.y) === wd, [w0 - wd.hp, wd.state]);
     wd.state = 'perch'; wd.claws = 0; wd.x = wd.rx = p.x + 1; p.hp = p.hpMax; p.fearT = 0; p.chokeT = 0;
     g.windClaw(wd); const c1 = p.chokeT, f1 = p.fearT; g.windClaw(wd); const f2 = p.fearT; g.windClaw(wd); const f3 = p.fearT;
     ok('v0.8.25: 入木三分 — each claw chokes you (窒, 4 breaths); the second adds 懼 1.5, the third deep 懼 3', c1 === 4 && !f1 && f2 === 1.5 && f3 === 3 && wd.claws === 3, [c1, f1, f2, f3]);
@@ -3364,16 +3364,16 @@ const result = await page.evaluate(async () => {
     ok('v0.9: a plain sword on 共工 takes a third', Math.abs(dIron - U.r4(base / 3)) < 0.01, [dIron, base]);
     // 九閽鳴雷：陸全傷、七息拖不動
     p.tools = [{ n: '九閽鳴雷', c: 1, dur: 199 }]; p.tool = 0; p.atkT = 0; const full = U.r4(g.godDmg('九閽鳴雷') * g.dmgMult()), h1 = e.hp; g.pressGather(); const dHam = U.r4(h1 - e.hp);
-    ok('v0.9: 九閽鳴雷 on 共工 in 陸 hits in full and stops his pull for 7 s', Math.abs(dHam - full) < 0.01 && e.noPullAt > w.time + 6.9, [dHam, full]);
+    ok('v0.9: 九閽鳴雷 on 共工 in 陸 hits in full (v0.9.36: god weapons on 共工 take two-thirds) and stops his pull for 7 s', Math.abs(dHam - full * 2 / 3) < 0.01 && e.noPullAt > w.time + 6.9, [dHam, full]);
     e.x = e.rx = p.x + 5; const px0 = p.x; g.gongPull(e); const held = p.x === px0; e.noPullAt = 0; g.gongPull(e); const pulled = p.x === px0 + 1;
     ok('v0.9: 陸 — within nine he drags you a tile toward him; not while 九閽鳴雷 holds him', held && pulled, [held, pulled, p.x - px0]);
     put(px0, p.y); e.x = e.rx = p.x + 2;
     // 燭龍焚溟：海裡潛著也全傷，近身打不到
     setMode('sea'); e.x = e.rx = p.x + 2; p.tools = [{ n: '燭龍焚溟', c: 1, dur: 199 }]; p.tool = 0; p.atkT = 0; const fullF = U.r4(g.godDmg('燭龍焚溟') * g.dmgMult()), h2 = e.hp; g.pressGather(); const dFire = U.r4(h2 - e.hp);
-    ok('v0.9: 海 — underground he cannot be touched by hand, but 燭龍焚溟 burns him in full', !E.at(e.x, e.y) && Math.abs(dFire - fullF) < 0.01, [dFire, fullF]);
+    ok('v0.9: 海 — underground he cannot be touched by hand, but 燭龍焚溟 burns him in full (×⅔, v0.9.36)', !E.at(e.x, e.y) && Math.abs(dFire - fullF * 2 / 3) < 0.01, [dFire, fullF]);
     // 青冥落羽：空全傷
     setMode('sky'); e.x = e.rx = p.x + 4; e.y = e.ry = p.y; p.tools = [{ n: '青冥落羽', c: 1, dur: 199 }]; p.tool = 0; p.atkT = 0; const fullB = U.r4(g.godDmg('青冥落羽') * g.dmgMult()), h3 = e.hp, tgt = g.skyTarget(); g.pressGather(); const dBow = U.r4(h3 - e.hp);
-    ok('v0.9: 空 — he floats out of reach, and 青冥落羽 shoots him in full', !E.at(e.x, e.y) && tgt === e && Math.abs(dBow - fullB) < 0.01, [dBow, fullB]);
+    ok('v0.9: 空 — he floats out of reach, and 青冥落羽 shoots him in full (×⅔, v0.9.36)', !E.at(e.x, e.y) && tgt === e && Math.abs(dBow - fullB * 2 / 3) < 0.01, [dBow, fullB]);
     // —— 換模式：本相八息、方框「？」、後四息提示、百分之一不換
     // v0.9.13：定住這一擲（不定的話百分之一他猶豫不換，這一項就落空；猶豫那一條下面另測）
     setMode('land'); e.modeT = 0; { const mr = Math.random; Math.random = () => 0.5; try { E.gongTimers(e, g, p, 0.01); } finally { Math.random = mr; } } const nx = e.next; g.bossSig = null; g.bossBar(); const box1 = document.getElementById('bossbar-mode').textContent;
@@ -4149,6 +4149,158 @@ const result = await page.evaluate(async () => {
     // 收拾
     for (const s of touched) { const [k, v] = s.split('|'); if (v === '\u0000') w.diff.delete(k); else w.diff.set(k, v); const [x, y] = k.split(',').map(Number); w.chests.delete(k); w.kilns.delete(k); w.jars.delete(k); w.eaves.delete(k); w.stoves.delete(k); w.lamps.delete(k); w.crops.delete(k); }
     w.ver++; w.time = keepT; p.bag = keepBag; p.sel = keepSel; p.x = keepX; p.y = keepY; p.fx = keepFx; p.fy = keepFy; U.trueRand = keepNow; g.barSig = ''; }
+  // ============ v0.9.35 存讀與數量的極端測試修正 ============
+  { const keepBag = p.bag, keepSel = p.sel, keepX = p.x, keepY = p.y, keepList = g.ents.list.slice(), touched = new Map(), E = g.ents, GM = XIEYI.Game, X = XIEYI.Xfer;
+    const put = (x, y, ch) => { const k = x + ',' + y; if (!touched.has(k)) touched.set(k, w.diff.has(k) ? w.diff.get(k) : null); w.set(x, y, ch); };
+    const ox = p.x, oy = p.y; for (let y = oy - 3; y <= oy + 3; y++) for (let x = ox - 3; x <= ox + 3; x++) if (x !== ox || y !== oy) put(x, y, '土');
+    // 一格存檔讀不讀得進：壞了、新版存的、舊格式、型別錯都不當空格
+    { const k = GM.slotKey(7), keep = localStorage.getItem(k), set = (raw) => { localStorage.setItem(k, raw); const st = GM.slotState(7); return st ? (st.bad || (st.s ? 'ok' : '?')) : 'empty'; }, base = { v: 6, ver: 'v0.9.30', seed: 5, world: {}, player: {} };
+      const r = [set('{"v":6,"seed":5,"wor'), set(JSON.stringify(Object.assign({}, base, { ver: 'v9.0.0' }))), set(JSON.stringify(Object.assign({}, base, { v: 4 }))), set(JSON.stringify(Object.assign({}, base, { seed: null }))), set(JSON.stringify(Object.assign({}, base, { world: 'x' }))), set(JSON.stringify(base))];
+      const rd = GM.readSave(7); localStorage.removeItem(k); r.push(GM.slotState(7) === null ? 'empty' : 'x'); if (keep === null) localStorage.removeItem(k); else localStorage.setItem(k, keep);
+      ok('v0.9.35: a slot with something in it that cannot be read (cut short, saved by a newer version, an old format, wrong types) is told apart from an empty slot; a good save still reads', r.join() === 'broken,newer,old,broken,broken,ok,empty' && rd && rd.seed === 5, r); }
+    { const base = { v: 6, seed: 3, world: {}, player: {} }, px = [X.parse(JSON.stringify(Object.assign({}, base, { seed: null }))).why, X.parse(JSON.stringify(Object.assign({}, base, { world: 'x' }))).why, X.parse(JSON.stringify(Object.assign({}, base, { ver: 'v9.0.0' }))).why, X.parse(JSON.stringify(Object.assign({}, base, { v: 4 }))).why, X.parse(JSON.stringify(base)).save];
+      ok('v0.9.35: import refuses an island number that is not a number, a world that is not an object, a save from a newer version (same format, newer content) and the old v4 format — each with its own reason', /不是/.test(px[0]) && /不是/.test(px[1]) && /新的版本/.test(px[2]) && /太舊/.test(px[3]) && px[4] && px[4].seed === 3, px.map(x => typeof x === 'string' ? x.slice(0, 20) : !!x)); }
+    // 存檔裡的字不能夾帶標籤
+    { const m = GM.summary({ v: 6, seed: 9, diff: 'constructor', world: { time: 100, dayLen: 300 }, player: {}, brief: { day: Infinity, level: '<img src=x onerror="window.__xss=1">', deaths: '<b>' }, savedAt: 'x' });
+      const sv = { seed: 1, player: { gates: { a: { nm: '<img src=x>津' } }, deadText: '甲<br>乙', feats: [{ text: '<script>x</script>' }] }, brief: { level: '<i>' }, world: { plq: [['1,1', '<s>名']] } }; GM.tame(sv);
+      const tamed = sv.player.gates.a.nm === 'img src=x津' && sv.player.deadText === '甲<br>乙' && !/[<>]/.test(sv.player.feats[0].text) && sv.brief.level === 'i' && sv.world.plq[0][1] === 's名';
+      const keepDead = p.deadText; p.deadText = '<img src=x onerror="window.__xss=1">第一<br>第二'; g.showDead(); const dt = document.getElementById('dead-text'), shown = !dt.querySelector('img') && dt.querySelectorAll('br').length === 1 && /<img/.test(dt.textContent);
+      document.getElementById('dead').classList.add('hidden'); g.paused = false; p.deadText = keepDead;
+      ok('v0.9.35: a save’s text cannot carry markup — the save card shows ? for broken numbers and the normal difficulty for a name like constructor; names, feats and plaques lose their angle brackets when loaded; the death text is escaped (only line breaks kept)', m.seed === 9 && m.diff === '一般' && m.day === '?' && m.level === '?' && m.deaths === 0 && m.whenText === '' && m.dayText === '第 ? 日' && tamed && shown && !window.__xss, { m, tamed, shown }); }
+    // 壞掉的數值讀回來照預設補；座標不是整數不再卡死；不認得的字、生靈、魔王不讀
+    { const t0 = performance.now(), c1 = w.clear(0.5, 0, 5, 0), c2 = w.clear(NaN, 0, 3, 3), quick = performance.now() - t0 < 200;
+      const keep = JSON.parse(localStorage.getItem(GM.slotKey(g.slot))), s1 = JSON.parse(JSON.stringify(keep));
+      s1.player.x = 0.5; s1.player.hp = null; s1.player.cour = null; s1.player.hpMax = 'x'; s1.player.fight = { id: '無名', hp: 5 }; s1.world.diff = Object.assign({}, s1.world.diff, { [(ox + 9) + ',' + (oy + 9)]: '龘' }); s1.ents = [{ t: '龘', x: 1, y: 1 }];
+      let threw = ''; try { g.load(s1); } catch (err) { threw = err.message; } const P = g.player, fixed = P.x === g.spawn.x && P.y === g.spawn.y && P.hpMax === 100 && P.hp === 100 && P.cour === 0 && P.fight === null && !g.world.diff.has((ox + 9) + ',' + (oy + 9)) && !g.ents.list.some(e => e.type === '龘');
+      document.getElementById('toasts').innerHTML = ''; g.load(keep); p.dead = false; g.save();
+      ok('v0.9.35: broken numbers in a save are repaired on load (a half-tile or null position goes to the spawn, life and courage get defaults); a line of sight with non-integer ends returns instead of looping forever; a glyph, creature or boss this version does not know is dropped', quick && typeof c1 === 'boolean' && c2 === false && !threw && fixed, { quick, c1, c2, threw, fixed }); }
+    // 兩個分頁玩同一格：後開的接手，先開的不再存
+    { const tk = 'xieyi.tab.' + g.slot; localStorage.setItem(tk, 'other-tab'); document.getElementById('toasts').innerHTML = ''; const r1 = g.save(), said = /別的分頁/.test(document.getElementById('toasts').textContent);
+      localStorage.setItem(tk, g.tabId); g.tabGone = false; const r2 = g.save();
+      ok('v0.9.35: when another tab has taken over this slot, this tab stops saving (and says so once) instead of quietly overwriting that tab’s progress', r1 === false && said && r2 !== false, { r1, said, r2 }); document.getElementById('toasts').innerHTML = ''; }
+    // 囊滿：帶耐久的網、新穀做的菜不再以為疊得上去
+    { const full = (first) => { p.bag = [first]; while (g.bagUsed() < g.slots()) p.bag.push({ n: '石子', c: 64 }); g.barSig = ''; };
+      full({ n: '漁網', c: 2 }); const a1 = g.canAdd('漁網', 1), a2 = g.canAdd('漁網', 1, { dur: 5, rf: 0 });
+      put(ox + 2, oy, '水'); w.addNet(ox + 2, oy, 1, w.time, 10, 0); g.takeOk = true; g.msgText = ''; g.useNet({ x: ox + 2, y: oy }); const kept = !!w.netAt(ox + 2, oy) && g.count('漁網') === 2 && /囊已滿/.test(g.msgText); g.takeOk = false;
+      if (w.netAt(ox + 2, oy)) w.removeNet(w.netAt(ox + 2, oy));
+      full({ n: '稷粥', c: 10, q: 'old' }); const b1 = g.canAdd('稷粥', 2, { q: 'new' }), b2 = g.canAdd('稷粥', 2, { q: 'old' }), b3 = g.canAdd('陶釜', 1);
+      ok('v0.9.35: with the bag full, a used net (it keeps its wear, so it needs its own slot) is not taken back and vanished, and a dish of new grain does not count on stacking onto old-grain dishes; a clay pot (not a tool) no longer counts on the tool row', a1 && !a2 && kept && !b1 && b2 && !b3, { a1, a2, kept, b1, b2, b3 }); }
+    // 獸不走進人站的那格；誰都不走出紙邊
+    { E.list = []; E.px = p.x; E.py = p.y; const wolf = E.add('狼', ox + 1, oy, { moveT: 99, calm: 9 }); let onMe = 0;
+      for (let i = 0; i < 300; i++) { wolf.x = ox + 1; wolf.y = oy; if (i % 2) E.wander(wolf, false, null); else E.stepTo(wolf, ox, oy, false, false); if (wolf.x === ox && wolf.y === oy) onMe++; }
+      const R = G.WORLD_R, edge = !E.canStand('鷹', R, 0, false) && !E.canStand('雕', 0, -R - 1, false) && !E.canStand('魚', R + 5, R + 5, false);
+      ok('v0.9.35: a beast never steps onto the tile you stand on (after a pounce it used to wander onto you, where you could not hit it); nothing walks or flies off the edge of the paper', onMe === 0 && edge, { onMe, edge }); }
+    // 燈四邊是櫃、山不算屋裡：淋得到雨；有磚圍著才算
+    { const lx = ox - 2, ly = oy - 2; put(lx, ly, '燈'); put(lx - 1, ly, '山'); put(lx + 1, ly, '櫃'); put(lx, ly - 1, '山'); put(lx, ly + 1, '山');
+      const open = w.covered(lx, ly) && !w.roofed(lx, ly); put(lx, ly - 1, '磚'); const brick = w.roofed(lx, ly);
+      put(lx, ly, '土');   // 燈拆掉（world.set 會把它從燈的名單裡拿掉），下面再把格子還原
+      ok('v0.9.35: a lamp boxed in by a chest and rocks is not “indoors” — rain and hail still reach it; with a brick in its walls it is (the same rule as standing indoors)', open && brick, { open, brick }); }
+    // 數值提醒跟死在同一幀：提醒先關
+    { g.warnOpen = true; document.getElementById('warn').classList.remove('hidden'); const keepDead = p.deadText; g.showDead(); const closed = !g.warnOpen && document.getElementById('warn').classList.contains('hidden');
+      document.getElementById('dead').classList.add('hidden'); g.paused = false; p.deadText = keepDead;
+      ok('v0.9.35: when a stat warning and death come in the same frame, the warning is closed under the death screen (it used to stay open after respawn while the world ran)', closed, closed); }
+    for (const [k, v] of touched) { if (v === null) w.diff.delete(k); else w.diff.set(k, v); } w.ver++;
+    p.bag = keepBag; p.sel = keepSel; p.x = p.rx = keepX; p.y = p.ry = keepY; E.list = keepList; g.barSig = ''; g.buildBag(); }
+  // ============ v0.9.34 極端測試的修正：一幀出錯不凍住、弓弋貼身照射、影子的毒窒、魔王零頭的命、測試格不鎖血；回頭、換難度、水裡睡、鵬、雷劈狸、海上收鷹、飛著暫停、百年 ============
+  { const keepTools = p.tools, keepTool = p.tool, keepX = p.x, keepY = p.y, keepFx = p.fx, keepFy = p.fy, keepSta = p.sta, keepCour = p.cour, keepList = g.ents.list.slice(), touched = new Map(), E = g.ents;
+    const put = (x, y, ch) => { const k = x + ',' + y; if (!touched.has(k)) touched.set(k, w.diff.has(k) ? w.diff.get(k) : null); w.set(x, y, ch); };
+    const ox = p.x, oy = p.y; for (let y = oy - 3; y <= oy + 3; y++) for (let x = ox - 3; x <= ox + 3; x++) put(x, y, '土');
+    const add = (t, x, y, o) => E.add(t, x, y, Object.assign({ moveT: 99, calm: 9, turnT: 99 }, o || {}));
+    // C1：一幀出錯（例如斃大魔王時整張名單換掉）照樣排下一幀；名單裡空了的位置跳過
+    { const ce = console.error, t0 = w.time, e0 = g.frameErrs || 0; let thrown = 0; console.error = () => {};
+      g.update = function (dt) { if (!thrown) { thrown = 1; throw new Error('smoke: one bad frame'); } return Object.getPrototypeOf(g).update.call(this, dt); };
+      await sleep(300); delete g.update; console.error = ce;
+      const ran = thrown === 1 && (g.frameErrs || 0) === e0 + 1 && w.time > t0;
+      E.list = []; add('狼', ox + 2, oy + 2); add('狼', ox - 2, oy + 2); add('狼', ox + 2, oy - 2); g.saw = function () { E.list = E.list.slice(0, 1); }; let threw = '';
+      try { E.update(0.016, g); } catch (err) { threw = err.message; } delete g.saw;
+      ok('v0.9.34: one frame that throws no longer freezes the game — the next frame is still scheduled and the world keeps going; a beast whose turn empties the list does not crash the rest', ran && !threw, { thrown, errs: g.frameErrs, moved: w.time > t0, threw }); }
+    // C2：拿著彈弓、弋，面前那一隻沒被瞄準挑上（剛冒出來的影子），不再拿弓身近身打
+    { p.cour = g.levelAt(31); E.list = []; p.fx = 1; p.fy = 0; p.sta = 100;
+      for (const n of ['彈弓', '青冥落羽']) { p.tools = [{ n, c: 1, dur: G.ITEMS[n].dur }]; p.tool = 0; p.atkT = 0; }
+      const res = []; for (const n of ['彈弓', '青冥落羽']) { E.list = []; p.tools = [{ n, c: 1, dur: G.ITEMS[n].dur }]; p.tool = 0; p.atkT = 0; const sh = add('豨', ox + 1, oy, { shade: '豨影', fade: 0.4 }), h0 = sh.hp; g.msgText = ''; g.pressGather(); res.push(sh.hp === h0 && /射不著/.test(g.msgText) && p.atkT === 0); }
+      ok('v0.9.34: holding the 彈弓 or 青冥落羽, a beast right in front that the aim skips (a shade still fading in) is not clubbed with the bow — it says it cannot be shot', res.every(Boolean), res); }
+    // C3：影子的毒涎、鎖喉不帶出試煉；真身的毒照舊
+    { const keepPz = [p.poisonT, p.poisonPer, p.poisonBy, p.chokeT, p.chokePer, p.chokeBy, p.trial, p.trialLockT, p.hp]; E.list = []; p.trialLockT = 0; p.hp = p.hpMax;
+      const se = add('修蛇', ox + 2, oy, Object.assign(E.snakeFresh(), { shade: '蛇影', k: 0.6, max: 1000, hp: 1000 })); p.poisonT = 0; p.poisonPer = 0; p.poisonBy = null; g.snakeSpit(se, { x: p.x, y: p.y });
+      const tagged = !!p.poisonBy && p.poisonBy.shade === true && p.poisonBy.big === false && p.poisonT > 0;
+      p.chokeT = 4; p.chokePer = 2; p.chokeBy = { name: '風影', big: false, shade: true }; p.trial = { id: '修蛇', slot: 2, at: w.time }; g.endTrial();
+      const cleared = !p.poisonT && !p.poisonPer && !p.poisonBy && !p.chokeT && !p.chokeBy;
+      p.poisonT = 5; p.poisonPer = 1.5; p.poisonBy = { name: '修蛇', big: true }; p.trial = { id: '修蛇', slot: 2, at: w.time }; g.endTrial(); const kept = p.poisonT === 5 && p.poisonBy.big;
+      ok('v0.9.34: a shade’s spit is marked as a shade’s (not a great boss’s death), and ending the trial clears a shade’s poison and choke — a real boss’s poison stays', tagged && cleared && kept, { tagged, cleared, kept });
+      [p.poisonT, p.poisonPer, p.poisonBy, p.chokeT, p.chokePer, p.chokeBy, p.trial, p.trialLockT, p.hp] = keepPz; }
+    // C4、C5：魔王剩不到萬分之一的命不再存成滿命；測試格不鎖血、不叫護駕
+    { const f4 = [g.fightHp({ hp: 0 }, 2000), g.fightHp({}, 2000), g.fightHp({ hp: 5000 }, 2000), g.fightHp({ hp: 0.00004 }, 2000), g.fightHp({ hp: 812.5 }, 2000)];
+      ok('v0.9.34: a boss saved with a sliver of life left comes back with that sliver (it used to round to 0 and read back as full); no record means full', f4[0] === 0.0001 && f4[1] === 2000 && f4[2] === 2000 && f4[3] === 0.0001 && f4[4] === 812.5, f4);
+      const keepF = p.fight, keepT = g.test, keepHp = p.hp, keepLock = p.lockT, keepGuard = p.guardT; E.list = []; const hog = add('豨', ox + 2, oy);
+      g.test = true; p.fight = { id: '封豨', solo: true, locked: false, guarded: false, at: w.time, clock: 1 }; p.hp = p.hpMax; p.lockT = 0; p.guardT = 0; g.bossHit(hog, 1e6, '力', '撞');
+      const free = !p.fight.locked && !p.lockT && !p.fight.guarded && p.fight.solo; g.test = keepT; p.fight = keepF; p.hp = keepHp; p.lockT = keepLock; p.guardT = keepGuard;
+      ok('v0.9.34: in a test slot (life never drops) a blow big enough to kill does not spend the life-lock or call a guard — the fight stays solo', free, free); }
+    // S1：渡海問了「回頭」，回到紙裡就重新算；回頭以後不能一路往外漂
+    { const R = G.WORLD_R, keepC = p.crossed, po = [g.paperOut(R - 1, 0), g.paperOut(R, 0), g.paperOut(-R - 2, -R - 1), g.paperOut(0, -R)];
+      p.crossed = true; g.update(0.001); const reset = !p.crossed;
+      const src = g.shipStep.toString(), guard = /p\.crossed && !turnOnly && this\.paperOut/.test(src); p.crossed = keepC;
+      ok('v0.9.34: after 回頭 at the edge of the paper, coming back inside lets the next crossing ask again (it never asked again and you could drift out forever); while turned back you cannot sail farther out', po + '' === '0,1,3,0' && reset && guard, { po, reset, guard }); }
+    // S2：換難度（一日長度變了）時，一頓的增益、配菜的時刻、這場雨讀過沒也跟著挪
+    { const keep = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot))), D = XIEYI.DAY, L0 = D + 60, s1 = JSON.parse(JSON.stringify(keep)), mk = Object.keys(G.MEALS)[0];
+      s1.world.dayLen = L0; s1.world.keepClock = true; s1.world.time = 10.5 * L0; s1.player.meal = { k: mk, until: 10.5 * L0 + 100, at: 10.5 * L0 - 20 }; s1.player.sideAt = 10.5 * L0 - 5;
+      g.load(s1); const P = g.player, W1 = g.world, shifted = Math.abs(P.meal.until - W1.time - 100) < 1e-6 && Math.abs(W1.time - P.meal.at - 20) < 1e-6 && Math.abs(W1.time - P.sideAt - 5) < 1e-6 && W1.time === U.r4(10.5 * D);
+      g.save(); const sv = XIEYI.Game.readSave(g.slot).player.sideAt; document.getElementById('toasts').innerHTML = ''; g.load(keep); p.dead = false; g.save();
+      ok('v0.9.34: changing difficulty (a day gets longer or shorter) moves the meal’s end, its start and the side dish’s time along with the clock, so the buff keeps its breaths; 配菜的時刻 is now saved', shifted && sv !== undefined, { shifted, sv }); }
+    // S3：泡在水裡、在船上睡不得
+    { const t0 = w.time; p.swimming = true; g.msgText = ''; g.sleep(); const no = w.time === t0 && /泡在水裡睡不得/.test(g.msgText); p.swimming = false;
+      ok('v0.9.34: you cannot sleep while swimming, even right next to a bed (or on a boat)', no, g.msgText); }
+    // S4、S5：鵬起時震、響；雷劈死守田的狸，說是狸、田邊不再生回來
+    { const keepK = p.kun, keepFeats = (p.feats || []).slice(), keepFirsts = p.firsts && Object.assign({}, p.firsts); g.renderer.shake = 0; g.pengRise(); const shook = g.renderer.shake >= 0.6; if (g.talking) g.talkPick('last');
+      p.kun = keepK; p.feats = keepFeats; p.firsts = keepFirsts; g.fx = g.fx.filter(f => f.type !== 'peng');
+      E.list = []; const ck = (ox + 2) + ',' + (oy + 2); w.cats.set(ck, { x: ox + 2, y: oy + 2, t: w.time }); const cat = add('狸', ox + 2, oy + 2, { tame: true, home: ck }); document.getElementById('toasts').innerHTML = '';
+      g.companionDied(cat, { type: '雷' }); const tt = document.getElementById('toasts').textContent, catOk = !w.cats.has(ck) && /狸死了/.test(tt) && /雷劈中了你的狸/.test(tt) && !/鷹/.test(tt) && !E.list.includes(cat);
+      ok('v0.9.34: the 鵬 rising shakes the screen with thunder again (that line had slipped into a comment); a bolt killing the cat guarding your field says it was the cat, and the cat does not spawn back', shook && catOk, { shook, catOk, tt: tt.slice(0, 80) }); document.getElementById('toasts').innerHTML = ''; }
+    // S6、S7：鵬帶船先落在海上的淼；海上收不到鷹就先不叫，上了岸再叫
+    { const keepSail = p.sailing, keepSwim = p.swimming, keepShip = p.ship, keepHold = p.hold, keepBoss = p.bosses, R = G.WORLD_R, qq = G.zones(g.seed).find(z => z.id === '大風');
+      p.swimming = false; p.hold = []; p.bosses = Object.assign({}, keepBoss); p.sailing = true; p.ship = { kind: '孤帆', n: '孤帆', hp: 100, x0: 0, y0: 0, dir: 'h' };
+      const seaOk = []; for (const dx of [-170, 0, 170, 300]) { p.x = p.rx = Math.round(U.clamp(qq.x + dx, -0.6 * R, 0.6 * R)); p.y = p.ry = Math.round(-0.78 * R); const d = g.pengDest(); seaOk.push(!!d && w.shipFootprint(d.kind, d.r.x0, d.r.y0, d.r.dir).every(([x, y]) => w.get(x, y) === '淼')); }
+      let sea = null; for (let y = Math.round(0.78 * R); y < R - 20 && !sea; y += 7) for (let x = -300; x <= 300 && !sea; x += 23) if (!g.freeNear(x, y, true, true) && w.get(x, y) === '淼') sea = [x, y];
+      E.list = []; const ea = add('鷹', ox + 1, oy, { tame: true, sta: 100 }); p.x = p.rx = sea[0]; p.y = p.ry = sea[1]; g.gatherCompanions(); const waited = ea.x === ox + 1 && ea.y === oy && !!g.flockWait;
+      p.sailing = false; p.ship = null; p.x = p.rx = ox; p.y = p.ry = oy; g.update(0.001); const came = U.cheb(ea.x, ea.y, p.x, p.y) <= 8 && !g.flockWait;
+      p.sailing = keepSail; p.swimming = keepSwim; p.ship = keepShip; p.hold = keepHold; p.bosses = keepBoss;
+      ok('v0.9.34: carrying a boat, the 鵬 sets you down on open sea (淼) rather than an inland lake or river; with no land within eight tiles the tame eagle is not sent home to the spawn — it is called over once you step ashore', seaOk.every(Boolean) && sea && waited && came, { seaOk, sea, waited, came }); }
+    // S8：飛著時暫停了，Esc 關得掉
+    { g.togglePause(); const was = g.paused; g.flight = { t: 0, dur: 16, x0: p.x, y0: p.y, x1: p.x, y1: p.y, sy: p.y }; window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', key: 'Escape', bubbles: true }));
+      const closed = was && !g.paused; g.flight = null; document.body.classList.remove('flying'); if (g.paused) g.togglePause();
+      ok('v0.9.34: paused in the middle of the 鵬’s flight, Esc closes the pause panel (all keys used to be swallowed during the flight)', closed, { was, now: g.paused }); }
+    // S9：一百年以後也寫中文數字
+    { const want = { 99: '九十九', 100: '一百', 101: '一百零一', 105: '一百零五', 110: '一百一十', 115: '一百一十五', 200: '二百', 1010: '一千零一十' }, got = {};
+      for (const y of Object.keys(want).map(Number)) { let d = (y - 1) * 360 + 100; for (let i = 0; i < 4; i++) { const m = window.CAL.month(d); if (m.year === y) break; d += (y - m.year) * 360; } const m = window.CAL.month(d); got[y] = m.year === y ? m.yearName : '?' + m.year; }
+      ok('v0.9.34: years past a hundred are written in Chinese numerals (第一百零五年), not 第105年', Object.keys(want).every(y => got[y] === '第' + want[y] + '年'), got); }
+    for (const [k, v] of touched) { if (v === null) w.diff.delete(k); else w.diff.set(k, v); } w.ver++;
+    p.tools = keepTools; p.tool = keepTool; p.x = p.rx = keepX; p.y = p.ry = keepY; p.fx = keepFx; p.fy = keepFy; p.sta = keepSta; p.cour = keepCour; p.atkT = 0; E.list = keepList; g.renderer.camInit = false; g.barSig = ''; g.buildBag(); }
+  // ============ v0.9.33 神兵雙傷 ============
+  { const keepTools = p.tools, keepTool = p.tool, keepX = p.x, keepY = p.y, keepFx = p.fx, keepFy = p.fy, keepSta = p.sta, keepCour = p.cour, keepList = g.ents.list.slice(), touched = new Map(), E = g.ents;
+    const put = (x, y, ch) => { const k = x + ',' + y; if (!touched.has(k)) touched.set(k, w.diff.has(k) ? w.diff.get(k) : null); w.set(x, y, ch); };
+    const ox = p.x, oy = p.y; for (let y = oy - 3; y <= oy + 3; y++) for (let x = ox - 3; x <= ox + 3; x++) put(x, y, '土');
+    const D = G.DEFENSE, tab = D['狼'][0] === 0.1 && D['豹'][0] === 0.1 && D['虎'][0] === 0.15 && D['豬'][0] === 0.2 && D['牛'][0] === 0.25 && D['龜'][0] === 0.5 && !D['鹿'] && !D['蛇'] && !D['蛛'] && !D['蟾'] && !D['鷹']
+      && ['狼', '豹', '虎', '豬', '牛', '龜'].every(t => D[t][1] === 0) && D['蜃'] + '' === '0.4,0' && D['齒'] + '' === '0.2,0' && D['雕'] + '' === '0.2,0.1' && D['畢'] + '' === '0.2,0.3' && D['豨'] + '' === '0.5,0.1' && D['修蛇'] + '' === '0.4,0.2' && D['大風'] + '' === '0.3,0.3' && !D['共工'];
+    ok('v0.9.33: the defence table — ordinary beasts have only a physical hide (none for the small soft ones; wolf and leopard 10%, tiger 15%, boar 20%, bison 25%, the turtle’s shell 50%); minor and great bosses have hide and ward; 共工 is not in it (its forms decide)', tab, D);
+    const give = (n) => { p.tools = [{ n, c: 1, dur: G.ITEMS[n].dur }]; p.tool = 0; p.atkT = 0; p.sta = 100; p.fx = 1; p.fy = 0; };
+    const add = (t, x, y, o) => E.add(t, x, y, Object.assign({ moveT: 99, calm: 9, turnT: 99 }, o || {}));
+    p.cour = g.levelAt(31); const raw = U.r4(g.godDmg('九閽鳴雷') * g.dmgMult());
+    E.list = []; give('九閽鳴雷'); const hog = add('豨', ox + 1, oy), hh = hog.hp; g.msgText = ''; g.hammerStrike([hog]); const hamCd = p.atkT, dHog = U.r4(hh - hog.hp);
+    const msgOk = /形 75、神 50/.test(g.msgText);   // v0.9.36 定名：形、神
+    give('燭龍焚溟'); const tt0 = add('蜃', ox + 2, oy), s0 = tt0.hp; g.fireStrike([tt0]); const fireCd = p.atkT, dShen = U.r4(s0 - tt0.hp);
+    give('青冥落羽'); E.list = []; const hp1 = add('雕', ox + 5, oy, { mode: 'circle', diveT: 99, cryT: 99 }), h1 = hp1.hp; g.bowShot(hp1); const bowCd = p.atkT, dHarpy = U.r4(h1 - hp1.hp);
+    ok('v0.9.33: all three god weapons recover in one breath (was one and a half)', hamCd === 1 && fireCd === 1 && bowCd === 1, { hamCd, fireCd, bowCd });
+    ok('v0.9.33: a god weapon’s blow splits physical and magic — 九閽鳴雷 72/48 on 封豨 (50% hide, 10% ward) lands 0.66 of it; 燭龍焚溟 36/84 on a 蜃 (40% hide) 0.88; 青冥落羽 60/60 on a 蠱雕 (20%, 10%) 0.85; the message names both parts',
+      Math.abs(dHog - U.r4(raw * 0.66)) < 1e-6 && Math.abs(dShen - U.r4(raw * 0.88)) < 1e-6 && Math.abs(dHarpy - U.r4(raw * 0.85)) < 1e-6 && msgOk, { raw, dHog, dShen, dHarpy, msg: g.msgText });
+    E.list = []; give('九閽鳴雷'); const tf = add('齒', ox + 1, oy, { fx: -1, fy: 0 }), tf0 = tf.hp; g.hammerStrike([tf]); const front = U.r4(tf0 - tf.hp);
+    give('九閽鳴雷'); tf.fx = 0; tf.fy = 1; const ts0 = tf.hp; g.hammerStrike([tf]); const side = U.r4(ts0 - tf.hp);
+    ok('v0.9.33: the 鑿齒’s shield stops only the physical part — 九閽鳴雷 from the front lands 0.448 of it (the magic goes through), from the side 0.88', Math.abs(front - U.r4(raw * 0.448)) < 1e-6 && Math.abs(side - U.r4(raw * 0.88)) < 1e-6, { front, side, raw });
+    const m = g.dmgMult(); E.list = []; give('石刀'); const b1 = add('牛', ox + 1, oy, { angry: true }), b0 = b1.hp; g.pressGather(); const knife = U.r4(b0 - b1.hp);
+    E.list = []; give('石斧'); const b2 = add('牛', ox + 1, oy, { angry: true }), b20 = b2.hp; g.pressGather(); const axe = U.r4(b20 - b2.hp);
+    ok('v0.9.33: ordinary weapons do only physical damage, cut by the hide (a 刀 on a bison: 30 × 0.75); the 斧 cleaves armour — only half the hide counts (22.5 × 0.875)', Math.abs(knife - U.r4(30 * m * 0.75)) < 1e-6 && Math.abs(axe - U.r4(22.5 * m * 0.875)) < 1e-6, { knife, axe });
+    const cx = g.codexDef({ id: '封豨' }), cg = g.codexDef({ id: '共工' }), ct = g.codexDef({ id: '鑿齒' });
+    ok('v0.9.33: 共工 takes no hide or ward (its forms decide, as before); the 魔物誌 cards name each boss’s hide and ward', g.physK({ type: '共工' }, '刀') === 1 && /甲 50%、守 10%/.test(cx) && /海、陸、空哪一相/.test(cg) && /三分之二/.test(cg) && /甲 20%、守 無/.test(ct) && /神傷穿得過/.test(ct) && !/物|法/.test(cx + ct), { cx, cg, ct });
+    for (const [k, v] of touched) { if (v === null) w.diff.delete(k); else w.diff.set(k, v); } w.ver++;
+    p.tools = keepTools; p.tool = keepTool; p.x = keepX; p.y = keepY; p.fx = keepFx; p.fy = keepFy; p.sta = keepSta; p.cour = keepCour; p.atkT = 0; E.list = keepList; }
   // ============ v0.9.31 戈收回慢、南冥落腳避開青丘 ============
   { const keepTools = p.tools, keepTool = p.tool, keepX = p.x, keepY = p.y, keepFx = p.fx, keepFy = p.fy, keepSta = p.sta, keepList = g.ents.list.slice(), touched = new Map();
     const put = (x, y, ch) => { const k = x + ',' + y; if (!touched.has(k)) touched.set(k, w.diff.has(k) ? w.diff.get(k) : null); w.set(x, y, ch); };
@@ -4160,7 +4312,7 @@ const result = await page.evaluate(async () => {
     g.ents.list = []; give('石劍'); add('豬', ox + 1, oy); g.pressGather(); const jianCd = p.atkT;
     g.ents.list = []; give('石斧'); add('豬', ox + 1, oy); g.pressGather(); const fuCd = p.atkT;
     const txt = /0\.6 息/.test(G.ITEMS['石戈'].flavor) && /0\.6 息/.test(G.ITEMS['鋼戈'].flavor) && /0\.6 息/.test(G.ITEMS['鎢鋼戈'].flavor);
-    ok('v0.9.31: the 戈 recovers slower — 0.6 breaths after a thrust (刀 and 劍 0.45, 斧 0.675); damage per hit unchanged; the item texts say so', geHit && Math.abs(geCd - 0.6) < 1e-9 && Math.abs(daoCd - 0.45) < 1e-9 && Math.abs(jianCd - 0.45) < 1e-9 && Math.abs(fuCd - 0.675) < 1e-9 && (ph - pig.hp) === U.r4(30 * g.dmgMult()) && txt, { geCd, daoCd, jianCd, fuCd, hit: ph - pig.hp, txt });
+    ok('v0.9.31: the 戈 recovers slower — 0.6 breaths after a thrust (刀 and 劍 0.45, 斧 0.675); damage per hit unchanged (a boar’s 20% hide aside, v0.9.33); the item texts say so', geHit && Math.abs(geCd - 0.6) < 1e-9 && Math.abs(daoCd - 0.45) < 1e-9 && Math.abs(jianCd - 0.45) < 1e-9 && Math.abs(fuCd - 0.675) < 1e-9 && (ph - pig.hp) === U.r4(30 * g.dmgMult() * 0.8) && txt, { geCd, daoCd, jianCd, fuCd, hit: ph - pig.hp, txt });
     for (const [k, v] of touched) { if (v === null) w.diff.delete(k); else w.diff.set(k, v); } w.ver++;
     p.tools = keepTools; p.tool = keepTool; p.x = keepX; p.y = keepY; p.fx = keepFx; p.fy = keepFy; p.sta = keepSta; p.atkT = 0; g.ents.list = keepList; }
   { const keepX = p.x, keepY = p.y, keepSail = p.sailing, keepSwim = p.swimming, keepShip = p.ship, keepHold = p.hold, keepK = p.kun, keepFeats = (p.feats || []).slice(), keepRg = p.regions, keepBoss = p.bosses, R = G.WORLD_R;
@@ -4225,8 +4377,8 @@ const result = await page.evaluate(async () => {
     const ox = p.x, oy = p.y; for (let y = oy - 4; y <= oy + 4; y++) for (let x = ox - 4; x <= ox + 4; x++) put(x, y, '土');
     const give = (n) => { p.tools = [{ n, c: 1, dur: G.ITEMS[n].dur }]; p.tool = 0; p.atkT = 0; p.sta = 100; p.fx = 1; p.fy = 0; p.x = p.rx = ox; p.y = p.ry = oy; };
     const add = (t, x, y) => g.ents.add(t, x, y, { moveT: 99, calm: 9 }), m = g.dmgMult();
-    g.ents.list = []; give('石戈'); const d1 = add('狼', ox + 2, oy - 2), h1 = d1.hp; const diag = g.geClick(d1) && p.fx === 1 && p.fy === -1 && (h1 - d1.hp) === 30 * m;
-    g.ents.list = []; give('石戈'); const d3 = add('狼', ox - 3, oy), h3 = d3.hp; const tip = g.geClick(d3) && p.fx === -1 && p.fy === 0 && Math.abs((h3 - d3.hp) - 15 * m) < 1e-9;
+    g.ents.list = []; give('石戈'); const d1 = add('狼', ox + 2, oy - 2), h1 = d1.hp; const diag = g.geClick(d1) && p.fx === 1 && p.fy === -1 && (h1 - d1.hp) === U.r4(30 * m * 0.9);   // v0.9.33：狼一成物盾
+    g.ents.list = []; give('石戈'); const d3 = add('狼', ox - 3, oy), h3 = d3.hp; const tip = g.geClick(d3) && p.fx === -1 && p.fy === 0 && Math.abs((h3 - d3.hp) - 15 * m * 0.9) < 1e-9;
     g.ents.list = []; give('石戈'); const off = add('狼', ox + 2, oy + 1), ho = off.hp; const offLine = !g.geClick(off) && off.hp === ho && p.fx === 1 && p.fy === 0;
     g.ents.list = []; give('石戈'); add('鹿', ox, oy + 1); const behind = add('狼', ox, oy + 2), hb = behind.hp; const blocked = !g.geClick(behind) && behind.hp === hb;
     g.ents.list = []; give('石戈'); put(ox, oy - 1, '磚'); const walled = add('狼', ox, oy - 2), hw = walled.hp; const wall = !g.geClick(walled) && walled.hp === hw; put(ox, oy - 1, '土');
@@ -4236,7 +4388,7 @@ const result = await page.evaluate(async () => {
     g.ents.list = []; give('石戈'); const ck = add('豬', ox + 3, oy), hc = ck.hp; await sleep(80);   // 用野豬：白天的狼等這一下會被收走
     { const r = g.renderer, T = r.tile, cx = (ck.rx + 0.5 - r.camX) * T + r.w / 2, cy = (ck.ry + 0.5 - r.camY) * T + r.h / 2, cv = document.getElementById('world'), bb = cv.getBoundingClientRect();
       cv.dispatchEvent(new MouseEvent('mousedown', { clientX: bb.left + cx, clientY: bb.top + cy, bubbles: true, button: 0 })); }
-    ok('v0.9.28: …and a real click on the canvas does it too, instead of walking over (no path is set)', Math.abs((hc - ck.hp) - 15 * m) < 1e-9 && !g.path && !g.follow, { hit: hc - ck.hp, path: !!g.path, follow: !!g.follow });
+    ok('v0.9.28: …and a real click on the canvas does it too, instead of walking over (no path is set)', Math.abs((hc - ck.hp) - 15 * m * 0.8) < 1e-9 && !g.path && !g.follow, { hit: hc - ck.hp, path: !!g.path, follow: !!g.follow });
     // v0.9.29 自查：神獸不搆；按 E 不搆鹿（點的才搆）；門擋得住；剛惹惱的才算順手砍得到
     const divine = !g.geAim({ type: '玄武', hp: 9999 }, true) && !g.geAim({ type: '白虎', hp: 9999 }) && !g.sideOk({ type: '青龍', hp: 9999 });
     g.ents.list = []; give('石戈'); const dr = add('鹿', ox + 2, oy), hd = dr.hp; const eSkip = !g.geTarget(); const clickDeer = g.geClick(dr) && dr.hp < hd;
@@ -4257,23 +4409,23 @@ const result = await page.evaluate(async () => {
     const put = (x, y, ch) => { const k = x + ',' + y; if (!touched.has(k)) touched.set(k, w.diff.has(k) ? w.diff.get(k) : null); w.set(x, y, ch); };
     const ox = p.x, oy = p.y; for (let y = oy - 3; y <= oy + 3; y++) for (let x = ox - 3; x <= ox + 4; x++) put(x, y, '土');
     const give = (n) => { p.tools = [{ n, c: 1, dur: G.ITEMS[n].dur }]; p.tool = 0; p.atkT = 0; p.sta = 100; p.fx = 1; p.fy = 0; };
-    const add = (t, x, y) => g.ents.add(t, x, y, { moveT: 99, calm: 9 }), m = g.dmgMult();
+    const add = (t, x, y) => g.ents.add(t, x, y, { moveT: 99, calm: 9 }), m = g.dmgMult(), W = 0.9;   // v0.9.33：狼有一成物盾（W），斧破甲只吃一半
     g.ents.list = []; give('石刀'); const a = add('狼', ox + 1, oy), b = add('狼', ox + 1, oy - 1), c = add('狼', ox + 1, oy + 1), far = add('狼', ox + 2, oy), h0 = a.hp; g.msgText = ''; g.pressGather();
-    const knife = [h0 - a.hp, h0 - b.hp, h0 - c.hp, h0 - far.hp], swept = knife[0] === 30 * m && knife[1] === 30 * m && knife[2] === 30 * m && knife[3] === 0 && /橫掃，也砍中了/.test(g.msgText);
+    const knife = [h0 - a.hp, h0 - b.hp, h0 - c.hp, h0 - far.hp], swept = knife[0] === U.r4(30 * m * W) && knife[1] === U.r4(30 * m * W) && knife[2] === U.r4(30 * m * W) && knife[3] === 0 && /橫掃，也砍中了/.test(g.msgText);
     g.ents.list = []; give('石刀'); add('狼', ox + 1, oy); const bi = add('牛', ox + 1, oy - 1), bh = bi.hp; g.pressGather(); const spared = bi.hp === bh && !bi.angry;
     ok('v0.9.27: a 刀 sweeps the three tiles in front (straight and both diagonals) — each wolf takes one full hit, the one two tiles away none; a calm bison on the side is not hit', swept && spared, { knife, spared, msg: g.msgText });
-    g.ents.list = []; give('石劍'); const s1 = add('狼', ox + 1, oy), s2 = add('狼', ox + 2, oy), sh = s1.hp; g.pressGather(); const sword = (sh - s1.hp) === 40 * m && (sh - s2.hp) === 40 * m;
-    g.ents.list = []; give('石斧'); const x1 = add('狼', ox + 1, oy), xh = x1.hp; g.pressGather(); const axe = Math.abs((xh - x1.hp) - 15 * 1.5 * m) < 1e-9 && Math.abs(p.atkT - 0.45 * 1.5) < 1e-9;
+    g.ents.list = []; give('石劍'); const s1 = add('狼', ox + 1, oy), s2 = add('狼', ox + 2, oy), sh = s1.hp; g.pressGather(); const sword = (sh - s1.hp) === U.r4(40 * m * W) && (sh - s2.hp) === U.r4(40 * m * W);
+    g.ents.list = []; give('石斧'); const x1 = add('狼', ox + 1, oy), xh = x1.hp; g.pressGather(); const axe = Math.abs((xh - x1.hp) - 15 * 1.5 * m * 0.95) < 1e-9 && Math.abs(p.atkT - 0.45 * 1.5) < 1e-9;
     ok('v0.9.27: a 劍 thrusts through the one in front to the tile behind (both take a full hit); an 斧 hits half again as hard but swings half again as slow (same damage per breath)', sword && axe, { sword, axe, atkT: p.atkT });
     g.ents.list = []; give('石戈'); const q1 = add('狼', ox + 1, oy), q2 = add('狼', ox + 2, oy), q3 = add('狼', ox + 3, oy), qh = q1.hp; g.msgText = ''; g.pressGather();
-    const thrust = (qh - q1.hp) === 30 * m && (qh - q2.hp) === 30 * m && Math.abs((qh - q3.hp) - 15 * m) < 1e-9 && /這一戈刺過去/.test(g.msgText) && /戈尖，減半/.test(g.msgText), thrustMsg = g.msgText;
-    g.ents.list = []; give('石戈'); const g1 = add('狼', ox + 2, oy), gh = g1.hp; g.msgText = ''; g.pressGather(); const reach = (gh - g1.hp) === 30 * m && /搆到兩格外/.test(g.msgText);
-    g.ents.list = []; give('石戈'); const t1 = add('狼', ox + 3, oy), th = t1.hp; g.msgText = ''; g.pressGather(); const tip = Math.abs((th - t1.hp) - 15 * m) < 1e-9 && /戈尖搆到三格外/.test(g.msgText) && /只吃一半/.test(g.msgText);
+    const thrust = (qh - q1.hp) === U.r4(30 * m * W) && (qh - q2.hp) === U.r4(30 * m * W) && Math.abs((qh - q3.hp) - 15 * m * W) < 1e-9 && /這一戈刺過去/.test(g.msgText) && /戈尖，減半/.test(g.msgText), thrustMsg = g.msgText;
+    g.ents.list = []; give('石戈'); const g1 = add('狼', ox + 2, oy), gh = g1.hp; g.msgText = ''; g.pressGather(); const reach = (gh - g1.hp) === U.r4(30 * m * W) && /搆到兩格外/.test(g.msgText);
+    g.ents.list = []; give('石戈'); const t1 = add('狼', ox + 3, oy), th = t1.hp; g.msgText = ''; g.pressGather(); const tip = Math.abs((th - t1.hp) - 15 * m * W) < 1e-9 && /戈尖搆到三格外/.test(g.msgText) && /只吃一半/.test(g.msgText);
     g.ents.list = []; give('石戈'); put(ox + 1, oy, '磚'); const g2 = add('狼', ox + 2, oy), gh2 = g2.hp; g.pressGather(); const wall = g2.hp === gh2; put(ox + 1, oy, '土');
-    g.ents.list = []; give('石戈'); put(ox + 2, oy, '磚'); const w1 = add('狼', ox + 1, oy), w3 = add('狼', ox + 3, oy), wh = w3.hp; g.pressGather(); const wall2 = (wh - w1.hp) === 30 * m && w3.hp === wh; put(ox + 2, oy, '土');
+    g.ents.list = []; give('石戈'); put(ox + 2, oy, '磚'); const w1 = add('狼', ox + 1, oy), w3 = add('狼', ox + 3, oy), wh = w3.hp; g.pressGather(); const wall2 = (wh - w1.hp) === U.r4(30 * m * W) && w3.hp === wh; put(ox + 2, oy, '土');
     const recs = ['grind', 'forge', 'forgew'].every(id => G.RECIPES.find(r => r.id === id).choose.some(n => G.ITEMS[n] && G.ITEMS[n].tool === '戈')) && G.ITEMS['鎢鋼戈'].tung && g.toolGroup('石戈') === 'weapon' && g.meltYield('鋼戈').out === '鐵';
     ok('v0.9.27: the new 戈 (stone, steel, tungsten — as heavy as the 刀) thrusts three tiles in a line: the first two take a full hit, the third (the tip) half; with the front empty it reaches two or three tiles ahead; a wall stops it there; it is a weapon, forged and repaired like the others', thrust && reach && tip && wall && wall2 && recs, { thrust, reach, tip, wall, wall2, recs, thrustMsg, msg: g.msgText });
-    g.ents.list = []; give('石刀'); const hog = add('豨', ox + 1, oy - 1), hh = hog.hp; g.pressGather(); const once = (hh - hog.hp) === 30 * m;
+    g.ents.list = []; give('石刀'); const hog = add('豨', ox + 1, oy - 1), hh = hog.hp; g.pressGather(); const once = (hh - hog.hp) === U.r4(30 * m * 0.5);   // v0.9.33：封豨物盾五成
     ok('v0.9.27: a big boss (封豨, two by two) under a 刀 sweep that covers two of its tiles still takes one hit — boss balance unchanged', once, { hit: hh - hog.hp, m });
     g.ents.list = keepList; p.tools = keepTools; p.tool = keepTool; p.x = keepX; p.y = keepY; p.fx = keepFx; p.fy = keepFy; p.sta = keepSta; p.atkT = 0;
     for (const [k, v] of touched) { if (v === null) w.diff.delete(k); else w.diff.set(k, v); } w.ver++; }
@@ -4530,7 +4682,7 @@ const result = await page.evaluate(async () => {
     ok('v0.9.21: a growing field writes its grain character stroke by stroke (稻15 黍12 稷15 麥11 菽12 strokes, Taiwan counts) — the share written follows the days grown, more strokes show more ink, and the map draws it', okCounts && okCoords && mono && cached && grows && drawn, { counts, fr, cached, grows, drawn }); }
   // ============ v0.9.21 存檔瘦身：差異層與計時器寫成兩串字（dz、tz），舊寫法照讀 ============
   { const W = window.World, keepDiff = new Map(w.diff), keepTimers = new Map(w.timers);
-    const cells = [[-37, -5, '土'], [-36, -5, '田'], [-35, -5, '磚'], [-30, -5, '門'], [12, -5, '白'], [-3, 0, '路'], [500, 4, '磚'], [-800, 799, '沙'], [3, 3, '木屋']];
+    const cells = [[-37, -5, '土'], [-36, -5, '田'], [-35, -5, '磚'], [-30, -5, '門'], [12, -5, '白'], [-3, 0, '路'], [500, 4, '磚'], [-800, 799, '沙'], [3, 3, '玄武']];   // 兩個字的（v0.9.35 起差異層只留字庫認得的字，原本的「木屋」不在字庫裡，改用玄武）
     for (const [x, y, ch] of cells) w.diff.set(x + ',' + y, ch);
     w.timers.set('-7,9', { to: '木', at: U.r4(w.time + 123.4567), from: '土' }); w.timers.set('8,-2', { to: '草', at: U.r4(w.time + 0.0001), from: '灰' }); w.timers.set('9,-2', { to: '林', at: U.r4(w.time + 0.0001), from: '木屋' });
     const sv = JSON.parse(JSON.stringify(w.serialize())), packed = typeof sv.dz === 'string' && typeof sv.tz === 'string' && sv.diff === undefined && sv.timers === undefined && !!sv.dp;
@@ -4546,6 +4698,10 @@ const result = await page.evaluate(async () => {
       const X = XIEYI.Xfer, newer = X.parse(JSON.stringify({ v: 7, ver: 'v9.9', seed: 1, world: {}, player: {} })), v5 = X.parse(JSON.stringify({ v: 5, seed: 1, world: { diff: {} }, player: {} })), v6 = X.parse(JSON.stringify({ v: 6, seed: 1, world: { dz: '' }, player: {} }));
       ok('v0.9.21 自查: a save that has both dz and an old diff keeps both (the old cells on top); saves are now v6 — an older build (which only knows v5) refuses them instead of reading an empty world; v5 and v6 both import here, a newer v7 is refused with a word about it', merged && !!newer.why && /新的版本/.test(newer.why) && !!v5.save && !!v6.save, { merged, newer: newer.why, v5: !!v5.save, v6: !!v6.save }); }
     w.diff = keepDiff; w.timers = keepTimers; w.ver++; }
+  { // v0.9.37：改名前匯出的檔（game: 山海有形）照樣匯得進來
+    g.save(); const full = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot))), oldName = XIEYI.Xfer.parse(JSON.stringify({ kind: 'xieyi-save', game: '山海有形', server: '測試服', slot: g.slot, exportedAt: '2026-10-30T00:00:00Z', save: full }));
+      ok('v0.9.37: a file exported before the rename (game: 山海有形) still imports — only kind: xieyi-save matters; new exports say 墨畫蒼生', !!oldName.save && oldName.save.seed === full.seed && oldName.save.seed === g.seed, oldName.why);
+  }
   // ============ v0.9.3 存檔瘦身：走過的地圖存成一串字（滿塊兩字、沒滿的一列一列記），舊的十六進位寫法照樣讀得進來 ============
   { const w = g.world, keep = w.explored; let sd = 11; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
     const same = (a, b) => { const live = (m) => [...m].filter(([, v]) => v.some(x => x)), la = live(a); if (la.length !== live(b).length) return false; for (const [k, v] of la) { const c = b.get(k); if (!c) return false; for (let i = 0; i < 32; i++) if (c[i] !== v[i]) return false; } return true; };   // 全空的塊不算（舊寫法會留著）
@@ -4789,7 +4945,7 @@ try {
     ok2('v0.9.3: 匯出 opens the export window for that slot (island, difficulty, day, courage, size)', ex0.open && /第三格/.test(ex0.title) && /島 #314/.test(ex0.text) && /千字/.test(ex0.text) && ex0.sel === '3', ex0);
     const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 5000 }), page.click('#xfer-btns button:first-child')]);
     const fname = dl.suggestedFilename(), file = JSON.parse(await (await import('node:fs')).promises.readFile(await dl.path(), 'utf8'));
-    ok2('v0.9.3: outside claude.ai, 存成檔案 downloads 山海有形-第三格-島314-第N日.json holding the whole slot', /^山海有形-第三格-島314-第\d+日\.json$/.test(fname) && file.kind === 'xieyi-save' && file.slot === 3 && file.save.seed === 314 && file.save.player.cour === 4321 && typeof file.save.world.ex === 'string', fname);
+    ok2('v0.9.3: outside claude.ai, 存成檔案 downloads 墨畫蒼生-第三格-島314-第N日.json (v0.9.37 renamed) holding the whole slot', /^墨畫蒼生-第三格-島314-第\d+日\.json$/.test(fname) && file.kind === 'xieyi-save' && file.slot === 3 && file.save.seed === 314 && file.save.player.cour === 4321 && typeof file.save.world.ex === 'string', fname);
     await page.click('#xfer-btns button:nth-child(2)'); await page.waitForTimeout(60);
     const area = await page.evaluate(() => { const a = document.getElementById('xfer-area'); return { shown: !a.classList.contains('hidden'), ro: a.readOnly, ok: (() => { try { return JSON.parse(a.value).save.seed; } catch (e) { return null; } })(), noconv: a.hasAttribute('data-noconv') }; });
     ok2('v0.9.3: 複製文字 shows the same save as text (read-only, never turned into 简体)', area.shown && area.ro && area.ok === 314 && area.noconv, area);
@@ -4856,6 +5012,29 @@ try {
     const ver = await page.evaluate(() => { XIEYI.game.save(); return JSON.parse(localStorage.getItem('xieyi.save.v5')).ver; });
     ok2('v0.9.20: a save now records the version it was written by (ver), so the next update knows which saves are older', played && /^v\d+\.\d+\.\d+$/.test(ver), ver);
     await page.evaluate(() => { localStorage.clear(); localStorage.setItem('xieyi.backup', 'v0.9.20'); });
+  }
+  // v0.9.35：讀不出來的存檔不當空格；存檔裡夾帶的標籤不會在起始頁執行
+  {
+    const key = (n) => n > 1 ? 'xieyi.save.v5.' + n : 'xieyi.save.v5';
+    await page.goto(base, { waitUntil: 'load' });
+    await page.evaluate(([k3, k4, k5]) => { localStorage.setItem('xieyi.backup', 'v0.9.20'); localStorage.setItem(k3, '{"v":6,"seed":5,"world":{"time":1'); localStorage.setItem(k4, JSON.stringify({ v: 6, ver: 'v9.0.0', seed: 4, diff: 'normal', world: { time: 1000 }, player: {} }));
+      localStorage.setItem(k5, JSON.stringify({ v: 6, ver: 'v0.9.30', seed: 55, diff: 'constructor', world: { time: 1000 }, player: { cour: 0 }, brief: { level: '<img src=x onerror="window.__xss=1">', deaths: '<b>' } })); localStorage.setItem('xieyi.slot', '3'); }, [key(3), key(4), key(5)]);
+    await page.goto(base, { waitUntil: 'load' }); await page.waitForTimeout(150);
+    const c = await page.evaluate(() => { const card = (n) => document.querySelector('.save-card[data-slot="' + n + '"]'); return { c3: card(3).className + '|' + card(3).textContent, c4: card(4).textContent, c5: card(5).textContent, xss: !!window.__xss, img: !!card(5).querySelector('img'), hint: document.getElementById('new-hint').textContent }; });
+    await page.keyboard.press('Enter'); await page.waitForTimeout(150);
+    const e1 = await page.evaluate((k3) => ({ raw: (localStorage.getItem(k3) || '').slice(0, 10), start: !document.getElementById('start').classList.contains('hidden'), game: !!(window.XIEYI && window.XIEYI.game) }), key(3));
+    await page.click('#btn-new'); await page.waitForTimeout(80);
+    const e2 = await page.evaluate((k3) => ({ raw: (localStorage.getItem(k3) || '').slice(0, 10), btn: document.getElementById('btn-new').textContent, start: !document.getElementById('start').classList.contains('hidden') }), key(3));
+    ok2('v0.9.35: a save that cannot be read shows as a broken (or newer-version) save, not an empty slot — Enter leaves it alone and 落筆 asks first; it can be exported as raw text', /bad/.test(c.c3) && /讀不出來/.test(c.c3) && /匯出原文/.test(c.c3) && /新版/.test(c.c4) && /要按兩次/.test(c.hint) && e1.raw === '{"v":6,"se' && e1.start && !e1.game && e2.raw === '{"v":6,"se' && /覆蓋第三格/.test(e2.btn) && e2.start, { c3: c.c3.slice(0, 60), c4: c.c4.slice(0, 40), hint: c.hint, e1, e2 });
+    ok2('v0.9.35: markup inside a save (an imported one, say) is shown as text on the save card, never run', !c.xss && !c.img && /島 #55/.test(c.c5) && /膽氣第 \? 重/.test(c.c5) && /一般/.test(c.c5), { c5: c.c5.slice(0, 80), xss: c.xss });
+    await page.evaluate((keys) => { for (const k of keys) localStorage.removeItem(k); localStorage.removeItem('xieyi.slot'); }, [key(3), key(4), key(5)]);
+  }
+  // v0.9.37：改名《墨畫蒼生》——起始頁、紅印（墨畫在右、蒼生在左）、分頁標題、生存之道；頁面上不再有山海有形
+  {
+    await page.goto(base, { waitUntil: 'load' }); await page.waitForTimeout(100);
+    const n = await page.evaluate(() => { const seal = document.getElementById('seal'), sp = [...seal.children].map(e => getComputedStyle(e).gridColumnStart + '/' + getComputedStyle(e).gridRowStart);
+      return { h1: document.querySelector('#start h1').textContent, title: document.title, seal: seal.textContent, sp: sp.join(' '), help: document.querySelector('#help h2').textContent, old: document.body.textContent.indexOf('山海有形') }; });
+    ok2('v0.9.37: the game is called 墨畫蒼生 — start page, seal (墨畫 right column, 蒼生 left), tab title and 生存之道; 山海有形 is gone from the page', /^墨[畫画][蒼苍]生$/.test(n.h1) && /^墨[畫画][蒼苍]生 · /.test(n.title) && /^墨[畫画][蒼苍]生$/.test(n.seal) && n.sp === '2/1 2/2 1/1 1/2' && /^墨[畫画][蒼苍]生 · /.test(n.help) && n.old === -1, n);
   }
   // 起始頁上的「生存之道」在起始頁上面（v0.5.6 前被起始頁蓋住）；起始頁沒有手柄設定
   await page.goto(base, { waitUntil: 'load' });

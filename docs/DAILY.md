@@ -1039,6 +1039,62 @@
 
 ---
 
+## 二十五、v0.9.38：Steam 的試玩
+
+使用者：第一章前面一點點做 Steam 上的免費試玩，第一章付費，第二章打算做 DLC（先放一邊，「把免費版和第一章做好先」）。名字查過沒有重名；GitHub 先轉私有（已轉）；免費版照我的建議。
+
+- **試玩的範圍**：只有本島，玩到第十三夜過完、第十四日天亮就停在「待續」。理由：魄從第十三夜起出來（一般難度），是本島最大的轉折；十三天不睡約 65–91 分鐘，在常見建議的 30–90 分鐘裡。洞裡那片青鱗指向東海，當結尾的懸念。
+- **擋住的**：造船（孤帆、方舟那兩列寫「試玩造不了船」）、放船、落水撐船、上船。只要出不了本島，地界、外島、大魔王自然碰不到。
+- **存檔**：照常寫、格式不變，完整版讀得進——試玩的「匯出這一局」存成檔案，完整版起始頁「匯入存檔」就從那個早晨接著玩；桌面版的存檔資料夾是固定的 `xieyi-shanhai`，同一台電腦上試玩與完整版用同一份。起始頁上過了試玩範圍的存檔（過了第十三夜的天亮、人不在本島）只能匯出或刪。
+- **怎麼打包**：`python3 scripts/build-single.py --demo` 出 `dist/xieyi-demo.html`（把 server.js 換成 `{ name: '試玩', test: [], demo: { nights: 13 } }`）；同一份程式，不另開分支。
+
+### 還沒定的
+
+- **簡單難度第二十一夜才有魄**：試玩到第十三夜，簡單的人碰不到魄；困難第九夜就有。要不要改成「各難度第一個有魄的夜過完」，等使用者定。
+- **網頁的正式服什麼時候換成試玩**：換了以後，測試的朋友手上過了第十三夜的存檔只能匯出（不會刪掉）。這要上線時做，先請他們匯出。
+- **英文名**：使用者定 **InkWild**（2026-11-03；候選還有 Written Wilds、All Beings in Ink，查過都沒同名，但 Ink 開頭的 Inkulinati、Inkbound、Inkshade 與 *Wilds* 都在附近）。上 Steam 的流程寫在 `docs/STEAM-RELEASE.md`。
+
+### 缺口
+
+- 試玩長度的建議與遊玩時間中位數是二手資料（轉述 Zukowski 的調查），原文沒看到。
+- 試玩版目前只有網頁一份；Steam 上的試玩還要桌面版的打包（字型打包、存檔改成檔案、吐槽與匯出換成桌面的做法），列在 `docs/STEAM.md`。
+
+## 二十六、v0.9.39：回饋信箱
+
+使用者有網域 `gambitaura.com`，想開 hello 與 admin 兩個信箱，讓玩家寄回饋。
+
+- **怎麼做的**：DNS 本來就在 Cloudflare（網站是 GitHub Pages），所以用 **Cloudflare Email Routing**：免費、只收不發，兩條規則把 hello@、admin@ 轉到開發的人的信箱；啟用時它自己加了三筆 MX、SPF、DKIM（`cf2024-1._domainkey`），使用者另加了 DMARC（`p=none`，報告寄 admin@）。從外面查過都生效；網站的 A、AAAA、CNAME 沒動。Catch-all 關著，拼錯的地址直接退。
+- **分工**（建議，使用者照做）：hello@ 公開（商店頁的 Support Email、遊戲裡、網站），admin@ 只給帳號用，免得垃圾信把 Steamworks 的通知埋掉。
+- **遊戲裡**：「吐槽」多一顆「寫信」鈕（`Say.mail()`／`mailUrl()`、`SAY_MAIL`）：開郵件程式寄到 hello@，主旨帶版號，內文是三個問題加上 `Say.ctx()`（哪一服、版號、島號、第幾日、難度），太長截到一千八百字；同時複製一份、寫出信箱，郵件程式沒跳出來就自己寄。桌面版的殼把 `mailto:` 交給系統（`desktop/main.js` 的 `outside()`）。claude.ai 上的「留言」照舊。
+
+### 能上 Steam 的只有試玩版與正式版（使用者定）
+
+- 測試服（測試庫、帶測試格）不能給到 Steam。兩份都在正式庫打：測試庫改好、使用者說上線、搬到正式庫，再從正式庫打 Steam 的版本。所以**試玩預覽的 Artifact**（測試庫打的）只是給人看，Steam 的試玩要等這一版上線後在正式庫重打。
+- 擋法：`desktop/copy-game.mjs --steam`（`npm run pack:steam:win`／`:linux`、`pack:steam-demo:win`／`:linux`）先查這個庫的 `src/server.js` 是正式服、沒有測試格，再查包進去的那一份是正式服（或試玩服）、沒有測試格，不合就停（結束碼 2）、不寫 `app/index.html`。測試庫裡兩種都打不出來；正式庫裡拿到測試庫留下的 `dist/`、或正式版與試玩版的檔案拿反了，也打不出來（七種情況都試過）。平常的 `pack:win`／`pack:linux` 不查，CI 照舊；測試庫 Actions 的成品名字帶 `-TEST-SERVER-not-for-Steam`。
+- 擋不住的：有人手動把測試庫的 `dist/` 連同正式服的 `server.js` 一起改。這不是防人，是防手滑。
+
+### exe 的公司名：SteJoy（使用者定，2026-11-03）
+
+使用者：Windows 版測過沒問題；公司名寫 SteJoy 或 SteJoyLab，看 SteJoy 能不能用（網路上有同名的部落客、餐館）。
+
+- **查到的**：同名的是迦納 Akosombo 一家 2014 年開的餐館（Stejoy Restaurant）；遊戲、軟體、Steam 上沒找到叫 SteJoy 的開發商。美國商標的彙整網站上沒有 SteJoy，最近的是 STEJOYKE（第 25 類衣物）、STEEPJOY（家用品、化妝品），字不一樣、類別也不一樣。`stejoy.com`、`stejoylab.com`、`.games`、`.studio` 在 DNS 都查不到，`.com` 的註冊局（RDAP）回 404，看起來沒人註冊。
+- **判斷**：exe 的公司名、Steam 的開發商欄只是寫出來的名字，不用登記；會出事的是跟同一類商品（遊戲、軟體是第 9 類，娛樂服務第 41 類）的既有商標太像。一家外國餐館與部落客不在這一類。所以用 SteJoy。**SteJoyLab 當備胎其實不太管用**：Lab 是描述性的字，真有人在遊戲類註冊了 SteJoy，SteJoyLab 一樣會被認為近似。
+- 做法：`desktop/package.json` 的 `author` 是 SteJoy（打包工具拿它當 CompanyName），打包指令帶 `--app-copyright`；在這裡打了一次 Windows 版，讀 exe 的資訊：CompanyName SteJoy、LegalCopyright「Copyright © 2026 SteJoy」。
+
+### 缺口
+
+- **商標資料庫沒有逐一查**：搜尋只到美國商標的彙整網站；USPTO、台灣智慧局、中國商標局、WIPO 的資料庫要自己進去查 SteJoy（第 9、41 類）。這不是法律意見；要註冊商標或做大，問商標代理人。
+- ~~**網域**~~：使用者當天買下 `stejoy.com`，信箱改過去（v0.9.40，見下）。
+- exe 的版本號還是 `0.26.0`、FileDescription（工作管理員裡顯示的名字）還是 `MoHuaCangSheng`，跟執行檔名要不要改 InkWild 一起定。
+- **用 hello@ 的名義回信**還沒接（換到 stejoy.com 也一樣，Email Routing 只收不發）：Email Routing 不能寄。選項是 Gmail「以這個地址寄信」接第三方 SMTP（Brevo 免費一天三百封）、Cloudflare 自己的 Email Sending（公開測試、要 Workers 付費方案）、Zoho Mail 免費版（換掉 MX）、Google Workspace（付費）。有二手報導說 Gmail 從 2027 年 1 月起停掉第三方地址的「以這個地址寄信」，我沒找到 Google 的正式公告。
+- **claude.ai 的框裡**點「寫信」開不開得了郵件程式，看那一頁的沙箱給不給；開不了也已經複製、寫出地址。桌面版的 `mailto:` 沒在有郵件程式的機器上實測，CI 的桌面冒煙測試也不會開郵件程式。
+- 公開的地址遲早會收到垃圾信；量大了再在 Cloudflare 或信箱那頭加篩選。
+
+### v0.9.40：信箱改到 stejoy.com（使用者定）
+
+- 使用者買了 `stejoy.com`（DNS 在同一個 Cloudflare 帳號），照 gambitaura.com 的做法開 Email Routing：`hello@stejoy.com`、`admin@stejoy.com` 兩條規則轉到開發的人的信箱、Catch-all 關著。從外面查過 MX（route1–3）、SPF、DKIM（`cf2024-1`）都生效；DMARC 還沒加。
+- 遊戲裡吐槽的「寫信」改寄 `hello@stejoy.com`（`SAY_MAIL`）；admin@ 照舊不寫進遊戲。`gambitaura.com` 的兩個地址留著照樣收信（已經寄過去的、別處寫過的不會掉），只是不再對外寫。
+
 ## 附：引用與缺口
 
 - 天文：Jean Meeus, *Astronomical Algorithms*，第 25 章低精度太陽位置。

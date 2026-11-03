@@ -1,0 +1,274 @@
+# InkWild（墨畫蒼生）· 上架 Steam 的流程
+
+> 寫於 2026-11-03（v0.9.38 之後）。使用者的 Steam 是英文介面，所以畫面上的按鈕、欄位、頁面名稱一律寫英文原文。
+> 規劃：**免費 Demo**（第一章的前面一點點：只有本島、玩到第十三夜過完）→ **付費本體**（第一章）→ 第二章做 DLC（先放著）。
+> 遊戲這邊還要做的工程在 `docs/STEAM.md`；這份只講 Steamworks 上的流程與時程。
+>
+> **出處說明**：Steamworks 官方文件（partner.steamgames.com）在寫這份的雲端環境裡連不上，以下是用搜尋引擎只搜那個網域、讀它給的摘要整理的，每一段都附了原頁網址。數字（天數、尺寸、比例）照摘要抄，**送出前請在 Steamworks 後台對一次原頁**；摘要彼此矛盾的地方另外標出來了。
+
+---
+
+## 0. 名詞對照
+
+| 英文（Steamworks 上看到的） | 意思 |
+|---|---|
+| **Steamworks** | 開發者後台，網址 partner.steamgames.com |
+| **Steam Direct Fee** | 每上架一款產品付一次的 100 美元 |
+| **App ID** | 每款產品的編號；本體、Demo、DLC 各一個 |
+| **App Landing Page** | 一款 App 的總頁面，所有設定從這裡進 |
+| **Store Page** / **Edit Store Page** | 商店頁與它的編輯頁 |
+| **Basic Info** | 商店頁的基本資料（名稱、類型、開發商、發售日等） |
+| **Short Description** / **About This Game** | 頁首的短介紹／下面的長介紹 |
+| **Content Survey** | 內容問卷（暴力、成人內容、**AI 生成內容**等） |
+| **Coming Soon** | 「即將推出」頁，公開後玩家可以加 **Wishlist**（願望清單） |
+| **Store Page Review** / **Build Review** | Valve 審商店頁／審遊戲本身 |
+| **Release** button | 審過以後要自己按的發售鈕（不會自動發售） |
+| **Build** / **Depot** / **SteamPipe** / **steamcmd** | 上傳的遊戲檔案／檔案分組／上傳系統／上傳用的命令列工具 |
+| **Branch**（**default** branch） | 版本分支；玩家預設拿到的是 default |
+| **Set Build Live** | 把某個 Build 設成某分支的現行版 |
+| **Steam Cloud** / **Auto-Cloud** / **Root Path** | 雲端存檔／不寫程式的自動雲端／要同步的資料夾 |
+| **Demo** / **Associated Demos** / **Download Demo** button | 試玩 App／本體設定裡連結試玩的欄位／商店頁上的試玩鈕 |
+| **Steam Next Fest** | 新品節（Demo 的大型活動） |
+| **Launch Discount** | 發售首週的折扣 |
+| **Capsule**（Header / Small / Main / Vertical） | 商店用的各種封面圖 |
+| **Library Capsule / Library Hero / Library Logo** | 遊戲庫用的封面、橫幅、標誌 |
+| **Steam Deck Compatibility Review** | Steam Deck 相容性審查（Verified / Playable / Unsupported） |
+
+---
+
+## 1. 時程總表（以 2027 年 6 月新品節為目標）
+
+| 時間 | 做什麼 | 根據 |
+|---|---|---|
+| 2026-11 起 | 註冊 Steamworks、付 Steam Direct Fee、填稅務銀行身分 | 文書審核要 15–30 天；付費到能發售之間有 **30 天**等待期 |
+| 2026-12 ～ 2027-01 | 桌面版的工程（`docs/STEAM.md` 第三節）、做商店圖與預告片 | — |
+| 2027-01 ～ 02 | 送 **Store Page Review**，過了就公開 **Coming Soon**，開始累積願望清單 | 審 3–5 個工作天，建議提前 7 個工作天送 |
+| 2027-03 ～ 04 | 建 **Demo** App、上傳 Demo 的 Build | — |
+| **2027-04-25** 前 | 報名 **Steam Next Fest: June 2027** | 官方截止日 |
+| **2027-05-10** 前 | Demo 的 Build 與商店頁送審（想在媒體預覽期就上線的話） | 官方日期（有的語言版寫 5/17，以英文版為準） |
+| 2027-06-14 ～ 06-21 | 新品節進行中（太平洋時間 10:00 開始、結束） | 官方日期 |
+| **2027-06-21 之後** | 第一章本體發售：Build Review 至少提前 7 個工作天送，審過自己按 **Release** | 新品節規定本體要在 6/21 之後發售 |
+
+> 想更早一點：2027 年 2 月那場新品節報名到 **2027-01-10**，那就得在年底前把商店頁公開，時間很緊。上一份建議是 6 月那場，這裡照 6 月排。
+
+---
+
+## 2. 帳號與文書（Onboarding）
+
+> 這一段照使用者 2026-11-03 截圖的 **Steam Direct — Joining The Steamworks Distribution Program** 頁面原文核過。頁面上方寫：驗證新開發者的流程**最長可能要 30 天**。
+
+### 2.1 精靈的七步（頁面上方的分頁）
+**Introduction** → **Enter Name & Address** → **Sign NDA** → **Sign SDA** → **Pay Fee** → **Enter Payment & Tax Info** → **Welcome to Steamworks**
+
+| 步驟 | 要做什麼 | 注意 |
+|---|---|---|
+| **Enter Name & Address** | 法定名稱與聯絡資料；選用**個人（individual）**或**公司（company）**名義 | 名稱要跟**銀行戶名**、**身分證件**上的寫法**一字不差**（中文名的英文拼法照護照與銀行） |
+| **Sign NDA** | 簽 Valve 的保密協議（Washington 州法） | 簽了以後，Valve 標為機密的資料、**Valve 任何合約與合約範本的條款**（含 SDA）都不能給第三方，見 2.5 |
+| **Sign SDA** | 簽 **Steam Distribution Agreement**（發行合約） | 上架的內容有權使用、不違法、跟宣傳相符，都是在這份合約裡保證的；**條款受 NDA 保密，不抄進這個庫、不截圖外傳** |
+| **Pay Fee** | **Steam Direct Fee** 100 美元 | 可用你地區支援的付款方式，**不能用 Steam Wallet**；**30 天等待期從這一天起算** |
+| **Enter Payment & Tax Info** | 銀行、稅務問卷、身分驗證 | 見 2.2；這一段要 **15–30 天**審完 |
+| **Welcome to Steamworks** | 拿到後台權限 | 可以開始做商店頁、上傳 Build、設功能與價格 |
+
+### 2.2 先準備好的資料（頁面「Information you should have handy」）
+- **Legal name and identification**：個人用個人的、公司用公司的；名字要跟銀行收款人、證件完全一致。
+- **Payment information**：**routing number、bank account number、bank address**；**戶名要跟上面的法定名稱一樣**。用公司名義卻還沒有公司帳戶的，要先開戶才能往下。
+- **Tax information**：一份簡短的稅務問卷，決定稅務身分與**扣繳比例**：
+  1. 美國公民與美國公司：資料同 **Form W-9**；
+  2. 其他國家的個人與公司：資料同 IRS 的 **W-8 系列表格**（個人多半是 W-8BEN；頁面請你自己找法律意見確認哪一張）；
+  3. 所在國跟美國有**租稅協定（US tax treaty status）**的，要準備**本國的稅籍編號（foreign TIN）**。
+- **Identity Verification Information**：稅務問卷填完以後才會要證件；**上傳前把整段說明讀完**，證件不對只會拖長審核。
+- **Steam Direct Fee**：一款 100 美元，不退；Steam 商店與遊戲內購買的**調整後收入到 1,000 美元**後隨撥款退回；付款被退刷、退款或認定詐欺的，退費可能被扣住。
+
+### 2.3 頁面寫的整體時程（「What To Expect」）
+1. 簽電子文件。
+2. 付 App 的 deposit fee。
+3. 銀行、稅務、身分驗證——**15–30 天**。
+4. 拿到 Steamworks：做商店頁、上傳 Build、設 Steamworks 功能、填價格。
+5. 商店頁或 Build 上線前各有一次簡短的審核——**1–5 天**（別頁寫 3–5 個工作天，見 4.4、8.3）。
+6. **前幾款作品**發售前的額外規定：
+   - 付 App 費用之後要等 **30 天**才能發售（讓 Valve 核對你是誰）；
+   - **Coming Soon** 頁要公開**至少兩週**（累積願望清單、試著跟玩家溝通）。
+7. 之後發售與更新由你自己控制。
+
+### 2.4 稅務表：W-8BEN（使用者定，2026-11-03：Enter Name & Address 選了 **sole proprietorship**）
+> 以下是 IRS 表格的一般結構，不是稅務建議；Steam 的 **Tax Interview** 是問答式的，會把這些欄位一題一題問。
+
+- **為什麼是 W-8BEN**：非美國人的個人用 W-8BEN；**sole proprietorship 在美國稅法上不是獨立的實體，照個人填 W-8BEN**。**W-8BEN-E** 是給公司等實體的，不要選錯。
+- **Part I（身分）**：名字（跟 Legal Name、銀行戶名一致）、國籍（Country of citizenship）、**永久居住地址**（不能是郵政信箱或「轉交」地址）、通訊地址（不同才填）、美國稅號（SSN／ITIN，沒有就空著）、**本國稅籍編號（Foreign TIN）**、出生日期。
+- **Part II（租稅協定）**：所在國跟美國有協定的，在這裡主張協定優惠；問卷照你的國家帶出條款與比例。**沒有協定的，美國來源的收入一般扣 30%**。
+- **Part III（簽名）**：電子簽，證明以上屬實。
+- 填錯或資料對不上會拖長驗證；這一題中途不能存，先把資料準備齊再開始。
+
+### 2.5 NDA 之後，什麼不能外傳
+- NDA 定義的機密：Valve 指定為機密、或照情況應當保密的資料，**包括 Valve 未發表的產品，以及 Valve 任何合約、合約範本的條款**；不能給第三方，只能為了跟 Valve 的生意用；不能逆向 Valve 給的軟體。
+- 後台頁面底下寫 **Valve Confidential** 的，都照機密對待。**不要截圖給 AI、不要寫進 GitHub、不要貼到公開的地方**；有問題用自己的話描述。
+- partner.steamgames.com/doc 的**公開文件**不在此限（不登入也看得到）。
+- 這份文件只寫公開文件與流程，**不收錄 SDA 的條款**。
+
+### 2.6 頁面列的「不能上 Steam 的內容」，對本作逐條看過
+仇恨言論、真人的裸露與色情、沒標示的成人內容、誹謗、**沒有權利使用的內容**、違法內容、刻意噁心冒犯的內容、剝削兒童、惡意程式、騙取帳號或金融資料、與上架產品無關的影片、非互動的 360 VR 影片、**區塊鏈／NFT**、**靠廣告賺錢的應用**——本作都沒有。要留意的只有「有權使用」：字型（霞鶩文楷、Noto Serif TC 是 OFL）、星表（d3-celestial，BSD-3-Clause，授權全文在 `src/stars.js`）、AI 協作寫的文案（Content Survey 要申報，見 4.3）。
+
+來源：使用者截圖的 Steamworks 頁面（Steam Direct 精靈的 Introduction）；另見 [Onboarding](https://partner.steamgames.com/doc/gettingstarted/onboarding)、[FAQ](https://partner.steamgames.com/doc/gettingstarted/faq)、[Steam Direct Fee](https://partner.steamgames.com/doc/gettingstarted/appfee)
+
+---
+
+## 3. 建立 App 與名稱
+
+- **App name**：`InkWild`（英文介面、商店網址、搜尋用的基本名稱）。
+- **Localized name**：在 Steamworks Settings 為 **Traditional Chinese** 與 **Simplified Chinese** 各設「墨畫蒼生」／「墨画苍生」。官方說 Steamworks Settings 裡的本地化名稱會蓋過 Store Page 那邊同語言的名稱，商店與遊戲庫看到的會一致；沒設的語言退回基本名稱。
+- **注意**：商店頁**過了審核就不能改名**（除非解鎖 Profile Features），本地化名稱受同樣的限制，所以送審前定好。
+- Steam 上有兩個名稱欄位：**Basic Info** 裡的商店名稱（商店、搜尋用），與 **General Application Settings** 裡的名稱（遊戲庫、社群用），兩邊都要填。
+
+來源：[Store Name](https://partner.steamgames.com/doc/store/editing/name)、[Localization](https://partner.steamgames.com/doc/store/localization)、[Languages Supported on Steam](https://partner.steamgames.com/doc/store/localization/languages)
+
+---
+
+## 4. 商店頁（Store Page → Coming Soon）
+
+### 4.1 要填的
+- **Basic Info**：名稱、開發商與發行商（建議都寫 **SteJoy**，跟 exe 的公司名一致；收款與稅務照你的法定名字，兩者不衝突）、類型（Survival / Sandbox / Exploration 之類）、預定發售日（可以先寫 "Coming soon" 或一個季度）。
+- **Short Description**：頁首的一小段，幾百字元以內、純文字。**About This Game**：長介紹，可放圖與粗體。
+- **Support Info**（商店頁的支援資訊；欄位名照後台為準）：**Support Email** 填 `hello@stejoy.com`（網站等 `stejoy.com` 架了再填）。Steamworks 帳號自己的聯絡信箱用 `admin@stejoy.com`，不要跟公開的混在一起。兩個地址都是 Cloudflare Email Routing 轉進開發的人的信箱（`docs/STEAM.md` 一）。
+- **Supported Languages**：勾 **Traditional Chinese**、**Simplified Chinese** 的 Interface 與 Subtitles（沒有配音就不勾 Full Audio）。兩者都在 **Full Platform Support** 那一級，API 代碼是 `tchinese`、`schinese`。**不要勾 English**，除非真的做了英文版（商店頁只能寫發售時有的東西）。
+- **System Requirements**：Windows（之後加 Linux）最低與建議配置。
+- **Content Survey**：見 4.3。
+
+### 4.2 圖（尺寸以官方目前的模板為準，官方說舊尺寸已不收）
+| 欄位 | 尺寸 | 必要 |
+|---|---|---|
+| **Header Capsule** | 920×430 | 必要 |
+| **Small Capsule** | 462×174（標誌縮小也要看得清） | 必要 |
+| **Main Capsule** | 1232×706 | 必要 |
+| **Vertical Capsule** | 748×896 | 必要 |
+| **Screenshots** | 至少 **5 張**、1920×1080 以上、16:9；**只能是遊戲畫面**，不能放概念圖、得獎標誌、宣傳文字；全部截圖加 GIF 總共 15MB 以下；至少 4 張標「適合所有年齡」 | 必要 |
+| **Trailer** | 至少 **1 支**，最高 1920×1080，30 或 60 fps，5,000 Kbps 以上，.mp4／.mov／.wmv | 必要 |
+| **Page Background** | 1438×810 | 選填 |
+| **Library Capsule** | 600×900 | 必要 |
+| **Library Hero** | 3840×1240 | 必要 |
+| **Library Logo** | 寬 1280 或高 720 的 PNG | 必要 |
+| **Library Header Capsule** | 920×430（沒給就用商店的） | 必要 |
+
+> 本作的畫面全是字，截圖要選「看得出在玩什麼」的：砌屋、夜裡魄在外面、鼎、大地圖、第一隻虎。概念圖、標題畫不能算截圖。
+
+### 4.3 Content Survey 的 AI 那一題
+- 官方把 AI 內容分兩類：**Pre-Generated**（開發時用 AI 做、隨遊戲出貨的內容）與 **Live-Generated**（遊戲執行時才產生的）。
+- 本作：碑文、結語、說明文字、程式多是 AI 協作寫成 → 屬 **Pre-Generated**，要勾並說明；遊戲執行時不產生 AI 內容 → **Live-Generated 不勾**。
+- 2026 年 Valve 改寫規則（新聞報導）：只有**玩家會接觸到的內容**要申報，寫程式、修 bug 這類只用在開發上的工具不用。
+- 勾了以後要保證有權使用、內容不違法也不侵權；Valve 審的時候跟一般內容一樣審。
+
+### 4.4 送審與公開
+1. 填好後按 **Submit for Review**（Store Page Review）。**一般 3–5 個工作天**，官方建議比想公開的日子**至少早 7 個工作天**送。
+2. 過了以後自己按公開，頁面變成 **Coming Soon**，開始有人加 **Wishlist**。
+3. **規定：新產品發售前，Coming Soon 頁至少要公開滿兩週。**發售日排進 14 天以內後，要改發售日得聯絡 Valve。
+4. 公開與發售需要 **Publish app changes to Steam**、**Manage pricing and discounts** 兩項權限（個人帳號是 Admin 就有）。
+
+來源：[Store Page Written Description](https://partner.steamgames.com/doc/store/page/description)、[Store Graphical Assets](https://partner.steamgames.com/doc/store/assets/standard)、[Graphical Assets - Overview](https://partner.steamgames.com/doc/store/assets)、[Library Assets](https://partner.steamgames.com/doc/store/assets/libraryassets)、[Trailers](https://partner.steamgames.com/doc/store/trailer)、[Content Survey](https://partner.steamgames.com/doc/gettingstarted/contentsurvey)、[Coming Soon](https://partner.steamgames.com/doc/store/coming_soon)、[Review Process](https://partner.steamgames.com/doc/store/review_process)、[Release Process](https://partner.steamgames.com/doc/store/releasing)
+
+---
+
+## 5. 遊戲檔案（Build）：上傳、雲端、Steam Deck
+
+### 5.1 上傳（SteamPipe）
+- **在哪台電腦做**（2026-11-03 查與試的結果）：
+  - **Windows 版的打包**：mac、Windows 都行。`@electron/packager` 20 用純 JS 的 resedit 寫 exe 的資訊，不用 Wine；在沒有 Wine 的 Linux 上打過四次、exe 的 ProductName 寫進去了（mac 跟 Linux 同一類）。
+  - **Linux 版的打包與上傳**：要在 **mac 或 Linux** 上。Windows 的檔案系統記不住可執行位元，`MoHuaCangSheng`、`chrome_crashpad_handler` 會失去 +x，Steam 那邊會不會補上沒查到原文，不要賭。GitHub Actions 的成品下載回來也一樣（upload-artifact 的 zip 不保留權限，要改傳 tar）。
+  - **上傳（steamcmd）**：Valve 有 mac 版 steamcmd；它在 Apple Silicon 上跑不跑得順，Valve 的頁這個環境連不上、沒核到。mac 上的 steamcmd 出問題就改用 Windows 筆電上傳 **Windows 的 Depot**（Linux 的 Depot 仍從 mac 傳）。
+  - **測試**：Windows 版發售前一定要在 **Windows 筆電**上從 Steam 裝來玩一遍（先上傳到私人的 beta 分支）：存檔資料夾、中文字型與輸入法、全螢幕、Steam 覆蓋層。mac 跑不了 Windows 版。
+  - **打包時偶爾失敗**：這次試了十次，兩次在下載 Electron 時失敗（訊息只看得到 AssertionError），重跑就過；碰到時重跑一次。
+0. **只上傳正式版與試玩版，測試服不能給到 Steam**（使用者定，v0.9.39）。上傳的檔案一律在**正式庫**打：`npm run pack:steam:win`（正式版）、`npm run pack:steam-demo:win`（試玩版），它們先查這個庫是正式服、包進去的沒有測試格，不合就不打（`desktop/README.md`）。測試庫 Actions 打出來的成品名字帶 `-TEST-SERVER-not-for-Steam`，不要拿去傳。
+1. 在 App Admin 設 **Depots**：建議 Windows、Linux 各一個 Depot（Electron 打包的兩個資料夾）。
+2. 用 **steamcmd** 跑 `+run_app_build <app_build.vdf>`，VDF 裡寫 **AppID** 與 **DepotID**、各 Depot 對應的資料夾。
+3. 上傳完在 **Builds** 頁看得到這個 Build。
+4. **default** 分支**不能用腳本自動 Set Live**，要在 App Admin 的 Builds 頁手動設；遊戲發售後，設 default 的現行版還要多一步驗證（手機 Steam Guard 或簡訊）。測試用的分支（beta branch）可以用 VDF 的 `SetLive` 自動設。
+5. 安裝時出現「Invalid content configuration」，通常是那個分支還沒有現行的 Build。
+
+### 5.2 Steam Cloud（Auto-Cloud）
+- 在 **Steam Cloud Settings** 開 Auto-Cloud，設 **Root Path**：Windows 用 `WinAppDataRoaming`（`%USERPROFILE%\AppData\Roaming\`）、Linux 用 `LinuxXdgDataHome`（`$XDG_DATA_HOME/`），**Subdirectory** 填 `xieyi-shanhai`（我們固定的存檔資料夾），**Pattern** 填 `*.json`（存檔改成檔案以後）。
+- 新建的 Root Path 預設是否跨平台，官方摘要彼此矛盾，設的時候看清楚。容量上限（Quota）也在 Steam Cloud Settings 設。
+- **前提**：存檔現在在 Electron 的 localStorage（LevelDB）裡，不能直接給 Auto-Cloud 同步，要先改成一格一個 JSON 檔（`docs/STEAM.md` 第三節）。
+
+### 5.3 Steamworks API（成就等，可以晚一點做）
+- Electron 用 **steamworks.js**：`init(appId)`，或放一個 `steam_appid.txt`；Overlay 要在 `main.js` 最後叫 `electronEnableSteamOverlay()`。
+- 它的 README 範例為了在畫面那一層（renderer）呼叫，開了 `nodeIntegration`、關了 `contextIsolation`，這跟我們 `desktop/main.js` 目前的安全設定相反。**建議只在 main process 用它，經 preload 用 IPC 開幾個函式給遊戲**，不要放寬安全設定。
+- 成就的函式名稱要照 steamworks.js 目前的 README 再核一次。
+
+### 5.4 Steam Deck
+- 要先過一般的 **Build Review**，才能申請 **Steam Deck Compatibility Review**；Valve 一週左右測完，結果先給你看，約一週後自動公開。
+- 評等是 **Verified**／**Playable**／**Unsupported**。Linux 版有問題時 Valve 改用 Windows 版跑 Proton 測。
+- 本作要注意：全用鍵盤滑鼠、字小。Deck 上要能用手把或觸控才可能拿 Verified；手柄支援目前封存著（`archive/gamepad/`），要不要恢復到時候再決定。
+
+來源：[Uploading to Steam](https://partner.steamgames.com/doc/sdk/uploading)、[Builds](https://partner.steamgames.com/doc/store/application/builds)、[Branches](https://partner.steamgames.com/doc/store/application/branches)、[Steam Cloud](https://partner.steamgames.com/doc/features/cloud)、[Steam Deck Compatibility Review](https://partner.steamgames.com/doc/steamhardware/compat)、steamworks.js 的說明轉引自 [Summer Engine 的教學](https://www.summerengine.com/de/make-great-games/threejs-game-on-steam.md)
+
+---
+
+## 6. Demo
+
+1. 進本體的 **App Landing Page** → **All associated packages, DLC, demos and tools** → 頁頂 **Add Demo**。
+2. 新的 App 在 **General Application Settings** 把類型設成 **Demo**，填本體的 App ID。
+3. 上傳 Demo 的 Build：在**正式庫**跑 `python3 scripts/build-single.py --demo`，再 `npm run pack:steam-demo:win`（見 5.1 第 0 條；試玩預覽的 Artifact 是測試庫打的，只給人看，不上 Steam）。
+4. **要不要另開 Demo 的商店頁**（二選一）：
+   - **另開**：可以寫試玩自己的介紹、語言、功能；要另給**至少 1 支試玩的預告片與至少 5 張試玩的截圖**；有自己的頁就能收**使用者評論**（但沒有自己的社群中心）。
+   - **不另開**（在 Basic Info 關掉）：只給圖，Demo 只出現在本體頁上的按鈕。**就算不另開，Demo 的商店資料還是要送審。**
+5. **Demo 先發售**，再到本體的 **Special Settings** → **Associated Demos** 填 Demo 的 App ID，**重新 Publish 本體的商店頁**，本體頁上才會出現 **Download Demo** 鈕。
+6. Demo 不收 Steam Direct Fee（從本體底下建立）。
+
+來源：[Demos](https://partner.steamgames.com/doc/store/application/demos)、[Applications](https://partner.steamgames.com/doc/store/application)
+
+---
+
+## 7. Steam Next Fest: June 2027
+
+- **日期**：2027-06-14 10:00 PDT ～ 06-21 10:00 PDT。
+- **報名**：從**本體**的 App Landing Page 報，**2027-04-25 23:59 PDT 截止**。
+- **資格**：
+  - 開發者帳號狀況良好；
+  - **本體的商店頁已公開**（Coming Soon）；
+  - 活動開始時 **Demo 已公開可玩**（建議至少提早 30 分鐘上線）；
+  - 報名的作品**不能是已上架內容的 Prologue、Chapter 1 或類似試玩版**——我們的 Demo 掛在未發售的本體底下，沒問題；**不要另開一個免費的「Chapter 1」或「序章」當獨立遊戲**；
+  - 本體要在 **2027-06-21 之後**發售；
+  - **一款遊戲只能參加一次新品節。**
+- **媒體預覽**：想在媒體預覽期就上線，Demo 的 Build 與商店資料要在 **2027-05-10** 前送審。
+- **官方預告片**：想被剪進官方預告片，本體商店頁要有至少一支公開的預告片。
+
+來源：[Steam Next Fest: June 2027](https://partner.steamgames.com/doc/marketing/upcoming_events/nextfest/june_2027)、[Steam Next Fest](https://partner.steamgames.com/doc/marketing/upcoming_events/nextfest?language=english)
+
+---
+
+## 8. 定價與發售
+
+### 8.1 定價
+- 填一個 **USD 基本價**，用 Steamworks 內建的三種換算方式產生各幣別的價格，也可以自己調；Steam 沒有本地價格的地區（如 USD_LATAM、USD_SASIA）可以另給較低的美元價。
+- 最低價不能低於 0.99 美元那一檔的換算；有任何幣別低於 Steam 的最低交易價，就排不了折扣。
+
+### 8.2 折扣規則
+- **Launch Discount**：發售時開始，7–14 天；官方建議 10–15%，**最多 40%**；**只能在發售前設好**。
+- 一般折扣 10–95%、1–14 天；**發售後 30 天內**、**任何幣別漲價後 30 天內**都不能打折（Launch Discount 除外）。季節特賣不受冷卻期擋，但發售與漲價後的 30 天照樣不行。
+- 官方提醒：剛發售幾週就打五折、七五折，對原價買的人不好。
+
+### 8.3 發售
+1. Build 要接近最終版、商店頁寫的功能都要有、**商店頁列的每個作業系統都要開得起來**。
+2. **商店頁要先送審，Build 才能送審**。Build Review 一般 3–5 個工作天，官方要你**至少預留 7 個工作天**。
+3. 兩份檢查清單（Store Presence、Build & Configuration）都綠了、發售日到了，**自己按 Release**——審過不會自動發售。
+
+來源：[Pricing](https://partner.steamgames.com/doc/store/pricing)、[Discounting](https://partner.steamgames.com/doc/marketing/discounts)、[Release Process](https://partner.steamgames.com/doc/store/releasing)、[Review Process](https://partner.steamgames.com/doc/store/review_process)、[Release Options](https://partner.steamgames.com/doc/store/types)
+
+---
+
+## 9. 你現在可以先做的（不用等程式）
+
+1. 註冊 Steamworks、跑 Onboarding、付 InkWild 的 Steam Direct Fee（30 天等待期從付費起算，越早付越好）。
+2. 開始想商店頁：Short Description、About This Game（繁中、簡中各一份）、要放哪幾張截圖、預告片要剪什麼。
+3. 確認稅務身分（W-9 或 W-8BEN）與收款銀行。
+4. ~~回饋信箱~~：做好了（`hello@stejoy.com` 公開、`admin@stejoy.com` 帳號用；2026-11-03 先在 gambitaura.com 設、同一天改到 stejoy.com）。
+
+我這邊接著做 `docs/STEAM.md` 第三節的桌面版工程：字型打包、存檔改成檔案、桌面版的 Demo、匯出與吐槽換成桌面的做法。
+
+---
+
+## 10. 缺口
+
+- **原頁沒讀到**：以上都是搜尋引擎對官方頁的摘要；在 Claude 的雲端環境設定裡把 `partner.steamgames.com` 加進 Allowed domains，我就能逐頁對原文。
+- **矛盾的數字**：文書審核時間，精靈頁寫 15–30 天、最長 30 天，FAQ 摘要寫 2–7 個工作天；審核時間，精靈頁寫 1–5 天，Release Process 寫 3–5 個工作天；新品節媒體預覽的送審日（英文版 5/10、有的語言版 5/17）；Auto-Cloud 新 Root Path 預設是否跨平台。都以後台與英文原頁為準。
+- ~~30 天等待期~~：使用者截圖的精靈頁原文核過了——付 App 費用之後要等 30 天才能發售，適用於前幾款作品。
+- **steamworks.js** 的用法是從第三方教學轉引，函式名稱要對它的 GitHub README。
+- **稅**：扣繳比例看你的稅務居住地，這份沒寫，也不該由我判斷。

@@ -90,14 +90,17 @@
    - **Coming Soon** 頁要公開**至少兩週**（累積願望清單、試著跟玩家溝通）。
 7. 之後發售與更新由你自己控制。
 
-### 2.4 稅務表：W-8BEN（使用者定，2026-11-03：Enter Name & Address 選了 **sole proprietorship**）
-> 以下是 IRS 表格的一般結構，不是稅務建議；Steam 的 **Tax Interview** 是問答式的，會把這些欄位一題一題問。
+### 2.4 稅務表：W-9（2026-11-04 使用者定；11-03 原本照 W-8BEN 寫，填問卷時照實際身分改成 W-9）
+> 以下是 IRS 表格的一般結構，不是稅務建議。Steam 的 **Tax Interview** 是問答式的（**Start → Profile → Consents → Status → Review → Sign & Submit**），會把這些欄位一題一題問。
 
-- **為什麼是 W-8BEN**：非美國人的個人用 W-8BEN；**sole proprietorship 在美國稅法上不是獨立的實體，照個人填 W-8BEN**。**W-8BEN-E** 是給公司等實體的，不要選錯。
-- **Part I（身分）**：名字（跟 Legal Name、銀行戶名一致）、國籍（Country of citizenship）、**永久居住地址**（不能是郵政信箱或「轉交」地址）、通訊地址（不同才填）、美國稅號（SSN／ITIN，沒有就空著）、**本國稅籍編號（Foreign TIN）**、出生日期。
-- **Part II（租稅協定）**：所在國跟美國有協定的，在這裡主張協定優惠；問卷照你的國家帶出條款與比例。**沒有協定的，美國來源的收入一般扣 30%**。
-- **Part III（簽名）**：電子簽，證明以上屬實。
-- 填錯或資料對不上會拖長驗證；這一題中途不能存，先把資料準備齊再開始。
+- **W-9 還是 W-8BEN**：問卷問「For tax purposes, are you a U.S. citizen, U.S. resident, U.S. partnership, or U.S. corporation?」。美國公民、綠卡持有人、照實質居留測試（substantial presence test）算是居民外國人的，都是 U.S. person，答 Yes、填 **W-9**；其他個人答 No、填 **W-8BEN**（公司等實體是 W-8BEN-E）。最後是電子簽名、在偽證罰則下聲明，**照實際身分答，不是挑偏好**；也要跟自己報美國個人所得稅用的身分一致（1040 是居民、1040-NR 是非居民）。
+- **Federal Tax Classification**：選 **Sole Proprietor**，跟 Enter Name & Address 選的 sole proprietorship 一致（W-9 紙本上個人與獨資是同一格）。沒有成立 LLC 就不選 Single Member LLC。名字照法定名稱；事業名稱（DBA）只有登記過才填，exe 上的 SteJoy 只是著作權標示、沒登記就不填。
+- **稅號**：SSN；獨資另外申請了 EIN 的也可以填 EIN。號碼只填在問卷裡，不寫進這個庫、不傳給 AI。
+- **地址**：W-9 的地址是 Valve 寄年度報表（1099 之類）的地方，填**現在住、收得到信的地址**，美國的就填美國的；「永久居住地址要填稅務居住國」是 W-8BEN 才有的規定。問卷前面（Profile）、入職的 Enter Name & Address、銀行資料最好用同一個地址，對不上會拖長驗證。
+- **I am subject to Backup Withholding（BWHT）**：**不要勾**。只有收過 IRS 的通知、說你目前因為少報利息或股利要被備用扣繳，才勾（紙本 W-9 是劃掉 Part II 第 2 條）；勾了 Valve 會從撥款預扣。
+- **Exemption codes**（exempt payee、FATCA）：個人空著。
+- **W-8BEN**（非美國人才用）：Part I 身分（永久地址要填主張稅務居住那國的地址，美國住址填通訊地址）、Part II 租稅協定（要照協定第 4 條仍算那國居民才主張，不確定就不主張）、Part III 簽名。
+- 填錯或資料對不上會拖長驗證；這一題中途可能不能存，往回改用 **Previous**，少按 Exit。
 
 ### 2.5 NDA 之後，什麼不能外傳
 - NDA 定義的機密：Valve 指定為機密、或照情況應當保密的資料，**包括 Valve 未發表的產品，以及 Valve 任何合約、合約範本的條款**；不能給第三方，只能為了跟 Valve 的生意用；不能逆向 Valve 給的軟體。
@@ -116,21 +119,21 @@
 
 照順序做；每一步的細節在後面幾節。
 
-1. **Enter Payment & Tax Info**：銀行帳戶、W-8BEN、身分驗證（2.2、2.4）。文書審核 15–30 天，期間可以先做第 2–4 步。
+1. **Enter Payment & Tax Info**：銀行帳戶、W-9（非美國人是 W-8BEN）、身分驗證（2.2、2.4）。文書審核 15–30 天。**入職流程沒走完以前建不了 App**：2026-11-04 使用者的主控台只有 SDK 下載與「Continue the Onboarding Process」，寫著要先辦完 Steam Direct 的文書才拿得到 appID（「所有應用程式」會送回首頁）；送出文書後是審核期間就能建、還是要等審完，還沒核到，走完再補。**2026-11-04 稅務問卷（W-9）與身分資料已送出**：由第三方服務 TaxIdentity（Lilaham 公司）審，頁面寫最長 **30 個工作天**；審核中資料不能改，找 Valve 客服也不能加快；要補件時 Steamworks 會發訊息、主控台會出現後續步驟。**當天就要了 KYC 補件**（主控台黃條「Your tax information requires attention」）：證件的彩色照片（護照的個人資料頁；駕照或身分證要正反面），原件拍、四角完整、不裁切、沒有反光；另加一張**拿著同一份證件的自拍**（整張臉、不戴帽子眼鏡、證件看得清楚、JPEG）。用頁面給的 Dropbox 上傳連結（三十天內有效）或郵寄。每個檔各自最多 15 天處理，整體最多 30 個工作天；**黃條要等審核方核准才消失**，處理完以前重傳或重填稅務問卷會排到隊尾，別重傳。
 2. **建本體的 App**：付的費用會變成一張可以建 App 的額度。Steamworks 首頁建一個新 App，名字 `InkWild`，拿到 **App ID**（第 3 節）。
 3. **建試玩**：本體的 App Landing Page → **All associated packages, DLC, demos and tools** → **Add Demo**，拿到試玩的 App ID（第 6 節）。
-4. **設 Depot 與啟動方式**：兩個 App 各在 **SteamPipe → Depots** 建一個 Windows 的 Depot（之後要 Linux 再加一個）；**Installation → General → Launch Options** 填執行檔 `MoHuaCangSheng.exe`。
-5. **拿到要上傳的檔案**（只在正式庫打，5.1 第 0 條）。**平常從 GitHub 網頁下載**（v0.9.41 上線時使用者定）：正式庫每次合進 main，Actions 的「桌面版（Electron）」就在 Windows 機器上打好兩份、各開一次執行檔跑冒煙測試；到正式庫的 **Actions → 桌面版（Electron）→ 最新一次執行 → Artifacts** 下載 `InkWild-full-win64-版號`（正式版）與 `InkWild-demo-win64-版號`（試玩版）兩個 zip，各自解壓，資料夾裡就是要傳的內容（有 `MoHuaCangSheng.exe`）。保留三十天；過期了或要重打，在同一頁按 **Run workflow**（分支 main）。電腦上什麼都不用裝。
+4. **設 Depot 與啟動方式**：兩個 App 各在 **SteamPipe → Depots** 建一個 Windows 的 Depot（之後要 Linux 再加一個）；**Installation → General → Launch Options** 填執行檔 `InkWild.exe`（v0.9.43 起的名字；v0.9.42 以前叫 `MoHuaCangSheng.exe`）。
+5. **拿到要上傳的檔案**（只在正式庫打，5.1 第 0 條）。**平常從 GitHub 網頁下載**（v0.9.41 上線時使用者定）：正式庫每次合進 main，Actions 的「桌面版（Electron）」就在 Windows 機器上打好兩份、各開一次執行檔跑冒煙測試；到正式庫的 **Actions → 桌面版（Electron）→ 最新一次執行 → Artifacts** 下載 `InkWild-full-win64-版號`（正式版）與 `InkWild-demo-win64-版號`（試玩版）兩個 zip，各自解壓，資料夾裡就是要傳的內容（有 `InkWild.exe`；v0.9.42 以前是 `MoHuaCangSheng.exe`）。保留三十天；過期了或要重打，在同一頁按 **Run workflow**（分支 main）。電腦上什麼都不用裝。
    要在自己電腦上打也行（要裝 Python 3、Node.js 22、Git）：
    ```bash
    # 正式庫的根目錄
    python3 scripts/build-single.py && python3 scripts/build-single.py --demo
    cd desktop && npm ci
-   npm run pack:steam:win        # 正式版 → desktop/out/steam/MoHuaCangSheng-win32-x64/
-   npm run pack:steam-demo:win   # 試玩版 → desktop/out/steam-demo/MoHuaCangSheng-win32-x64/
+   npm run pack:steam:win        # 正式版 → desktop/out/steam/InkWild-win32-x64/
+   npm run pack:steam-demo:win   # 試玩版 → desktop/out/steam-demo/InkWild-win32-x64/
    ```
    這兩個資料夾裡的東西，跟網頁下載的一樣。
-6. **上傳**：從 Steamworks 下載 **Steamworks SDK**，用裡面的 `tools/ContentBuilder`：把上面的資料夾放進 `content/`，照 App ID、Depot ID 寫 `app_build_*.vdf` 與 `depot_build_*.vdf`，跑 `steamcmd +login <帳號> +run_app_build <vdf> +quit`（5.1）。正式版、試玩各傳各的。
+6. **上傳**：從 Steamworks 下載 **Steamworks SDK**，用裡面的 `tools/ContentBuilder`：把上面的資料夾放進 `content/`，照 App ID、Depot ID 寫 `app_build_*.vdf` 與 `depot_build_*.vdf`，跑 `steamcmd +login <帳號> +run_app_build <vdf> +quit`（5.1）。正式版、試玩各傳各的。mac 或 Windows 都能傳（mac 用 `builder_osx/steamcmd.sh`，Apple Silicon 先裝 Rosetta 2，見 5.1）。
 7. **先上私人分支測**：在 **Builds** 頁把剛傳的 Build 設到一個 beta 分支，用 Windows 筆電從 Steam 裝來玩一遍（存檔、中文、全螢幕、覆蓋層），沒問題再設到 default（5.1 第 4 條：default 要在網頁上手動設）。
 8. **商店頁與送審**：商店頁（第 4 節）至少公開「即將推出」兩週；試玩先發售，再到本體掛上 Demo（第 6 節）。
 
@@ -195,8 +198,8 @@
 ### 5.1 上傳（SteamPipe）
 - **在哪台電腦做**（2026-11-03 查與試的結果）：
   - **Windows 版的打包**：mac、Windows 都行。`@electron/packager` 20 用純 JS 的 resedit 寫 exe 的資訊，不用 Wine；在沒有 Wine 的 Linux 上打過四次、exe 的 ProductName 寫進去了（mac 跟 Linux 同一類）。
-  - **Linux 版的打包與上傳**：要在 **mac 或 Linux** 上。Windows 的檔案系統記不住可執行位元，`MoHuaCangSheng`、`chrome_crashpad_handler` 會失去 +x，Steam 那邊會不會補上沒查到原文，不要賭。GitHub Actions 的成品下載回來也一樣（upload-artifact 的 zip 不保留權限，要改傳 tar）。
-  - **上傳（steamcmd）**：Valve 有 mac 版 steamcmd；它在 Apple Silicon 上跑不跑得順，Valve 的頁這個環境連不上、沒核到。mac 上的 steamcmd 出問題就改用 Windows 筆電上傳 **Windows 的 Depot**（Linux 的 Depot 仍從 mac 傳）。
+  - **Linux 版的打包與上傳**：要在 **mac 或 Linux** 上。Windows 的檔案系統記不住可執行位元，`InkWild`、`chrome_crashpad_handler` 會失去 +x，Steam 那邊會不會補上沒查到原文，不要賭。GitHub Actions 的成品下載回來也一樣（upload-artifact 的 zip 不保留權限，要改傳 tar）。
+  - **上傳（steamcmd）**：**mac 傳得了 Windows 的 Depot**（Depot 裡只是檔案，給哪個作業系統是後台設的）。2026-11-04 下載 Valve 的 `steamcmd_osx.tar.gz` 拆開查過：`steamcmd` 只有 **x86_64**、帶 Valve Corporation 的 Developer ID 簽章、最低 macOS 10.7——**Apple Silicon 要先裝 Rosetta 2**（`softwareupdate --install-rosetta --agree-to-license`），沒裝會報 `bad CPU type in executable`。它第一次執行會自我更新，更新後是不是原生 arm64 沒試（這個環境沒有 mac）。Valve 的文件頁（partner.steamgames.com、developer.valvesoftware.com）這個環境連不上：SDK 裡 mac 的資料夾叫 `builder_osx` 是照第三方教學寫的，沒有的話把上面那個 tar 解到 `ContentBuilder/builder_osx/` 一樣用。mac 上要注意的兩個坑：Finder 打開過的資料夾會多 `.DS_Store`，上傳前刪掉；文字編輯（TextEdit）預設存 RTF，VDF 用終端機寫。Apple 說過 macOS 27 之後 Rosetta 只留一部分（給舊遊戲），到時 mac 的 steamcmd 若還是 x86_64，就改用 Windows 筆電傳 **Windows 的 Depot**（Linux 的 Depot 仍從 mac 傳）。
   - **測試**：Windows 版發售前一定要在 **Windows 筆電**上從 Steam 裝來玩一遍（先上傳到私人的 beta 分支）：存檔資料夾、中文字型與輸入法、全螢幕、Steam 覆蓋層。mac 跑不了 Windows 版。
   - **打包時偶爾失敗**：這次試了十次，兩次在下載 Electron 時失敗（訊息只看得到 AssertionError），重跑就過；碰到時重跑一次。
 0. **只上傳正式版與試玩版，測試服不能給到 Steam**（使用者定，v0.9.39）。上傳的檔案一律在**正式庫**打：`npm run pack:steam:win`（正式版）、`npm run pack:steam-demo:win`（試玩版），它們先查這個庫是正式服、包進去的沒有測試格，不合就不打（`desktop/README.md`）。測試庫 Actions 打出來的成品名字帶 `-TEST-SERVER-not-for-Steam`，不要拿去傳。
@@ -207,9 +210,14 @@
 5. 安裝時出現「Invalid content configuration」，通常是那個分支還沒有現行的 Build。
 
 ### 5.2 Steam Cloud（Auto-Cloud）
-- 在 **Steam Cloud Settings** 開 Auto-Cloud，設 **Root Path**：Windows 用 `WinAppDataRoaming`（`%USERPROFILE%\AppData\Roaming\`）、Linux 用 `LinuxXdgDataHome`（`$XDG_DATA_HOME/`），**Subdirectory** 填 `xieyi-shanhai`（我們固定的存檔資料夾），**Pattern** 填 `*.json`（存檔改成檔案以後）。
-- 新建的 Root Path 預設是否跨平台，官方摘要彼此矛盾，設的時候看清楚。容量上限（Quota）也在 Steam Cloud Settings 設。
-- **前提**：存檔現在在 Electron 的 localStorage（LevelDB）裡，不能直接給 Auto-Cloud 同步，要先改成一格一個 JSON 檔（`docs/STEAM.md` 第三節）。
+- **存檔已經是檔案了**（v0.9.43）：桌面版把每個 `xieyi.*` 鍵寫成 `userData/saves/鍵.sav`（Windows：`%APPDATA%\xieyi-shanhai\saves\`；Linux：`~/.config/xieyi-shanhai/saves/`），開機時檔案為準（`src/disk.js`、`desktop/main.js`）。「繼續遊戲」`xieyi.live.sav` 每十息寫一次，八格 `xieyi.save.v5*.sav` 只在「存到」與落筆時寫。
+- 在 **Steam Cloud Settings** 開 Auto-Cloud，加一條 **Root Path**：
+  - Windows：根目錄 `WinAppDataRoaming`、**Subdirectory** `xieyi-shanhai/saves`、**Pattern** `*.sav`、不要遞迴（`saves-backup` 是本機的備份，不同步；寫到一半的暫存檔是 `.sav.tmp`，樣式抓不到）。
+  - 之後出 Linux 版：Electron 在 Linux 的 userData 是 `~/.config`，根目錄要選 **XDG 設定資料夾**那一個（`LinuxXdgConfigHome`），**不是** `LinuxXdgDataHome`（那是 `~/.local/share`，原本這裡寫錯）；後台沒有這個選項就用 `LinuxHome`、子資料夾寫 `.config/xieyi-shanhai/saves`。Steam Deck 跑 Windows 版（Proton）時走 Windows 那一條。
+  - 這幾個根目錄的名字是照記得的寫的（Valve 的文件頁這個環境連不上），設的時候以後台下拉選單為準。
+- **Quota**：存檔一格多半幾十 KB 到幾百 KB，九個存檔加幾個小設定檔；容量給 50 MB、檔數給 50 很寬裕。
+- 新建的 Root Path 預設是否跨平台，官方摘要彼此矛盾，設的時候看清楚。
+- 兩台電腦各自改了同一格：Steam 用戶端開遊戲時會問玩家要留哪一邊；遊戲本身只保證開機時以檔案為準（`docs/DAILY.md`〈二十九〉缺口）。
 
 ### 5.3 Steamworks API（成就等，可以晚一點做）
 - Electron 用 **steamworks.js**：`init(appId)`，或放一個 `steam_appid.txt`；Overlay 要在 `main.js` 最後叫 `electronEnableSteamOverlay()`。

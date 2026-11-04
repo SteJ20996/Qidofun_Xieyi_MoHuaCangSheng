@@ -4746,8 +4746,63 @@ try {
   await page.goto(base, { waitUntil: 'load' });
   const cards = await page.$$eval('.save-card', (cs) => cs.map(c => ({ slot: c.dataset.slot, on: c.classList.contains('on'), empty: c.classList.contains('empty'), text: c.textContent })));
   ok2('v0.8: start page shows eight save cards, four to a row', cards.length === 8 && cards.map(c => c.slot).join('') === '12345678' && await page.$eval('#saves', e => getComputedStyle(e).gridTemplateColumns.split(' ').length) === 4);
-  { const tm = await page.evaluate(() => { const m = document.getElementById('title-mark'); if (!m) return null; const r = m.getBoundingClientRect(), spans = [...document.querySelectorAll('#start h1 span')].map(s => s.getBoundingClientRect()), lore = document.querySelector('#start .lore').getBoundingClientRect(), panel = document.querySelector('#start .panel').getBoundingClientRect(); return { paths: m.querySelectorAll('path').length, shown: getComputedStyle(m).display !== 'none' && r.width > 40, rightOfTitle: spans.every(s => s.right <= r.left), aboveLore: r.bottom <= lore.top, inPanel: r.right <= panel.right && r.top >= panel.top, label: m.getAttribute('aria-label') }; });
-    ok2('v0.9.42: the start page carries the 山鷹離峰 emblem (logo E) at the top right — clear of the title and the lore, inside the panel', !!tm && tm.paths === 2 && tm.shown && tm.rightOfTitle && tm.aboveLore && tm.inPanel && tm.label === '山鷹離峰', tm); }
+  { const tm = await page.evaluate(() => { const m = document.getElementById('title-logo'); if (!m) return null; const r = m.getBoundingClientRect(), h1 = document.querySelector('#start h1'), lore = document.querySelector('#start .lore').getBoundingClientRect(), panel = document.querySelector('#start .panel').getBoundingClientRect(), subs = document.querySelector('#start .title-subs').getBoundingClientRect(); return { paths: m.querySelectorAll('path').length, seal: !!m.querySelector('[fill="#b4392a"]'), reds: m.querySelectorAll('[fill="#b4392a"]').length, sail: !!m.querySelector('.shui path.shui-sail[fill="#b4392a"]'), h: Math.round(r.height), inH1: h1.contains(m), h1: h1.textContent, aboveLore: r.bottom <= lore.top + 1 && subs.bottom <= lore.top + 1, subsBelow: subs.top >= r.bottom - 1, inPanel: r.left >= panel.left && r.right <= panel.right && r.top >= panel.top, oldMark: !!document.getElementById('title-mark'), hidden: m.getAttribute('aria-hidden'), gapL: Math.round(r.left - panel.left), gapR: Math.round(panel.right - r.right), subL: Math.round(subs.left - panel.left), subR: Math.round(panel.right - subs.right), row: (() => { const cs = ['墨', '畫', '蒼', '生'].map(c => m.querySelector('path[data-char="' + c + '"]').getBoundingClientRect()), ink = [...m.querySelectorAll('path')].filter(e => /scale\(0\.046 /.test(e.getAttribute('transform') || '')).map(e => e.getBoundingClientRect()); const il = Math.min(...ink.map(b => b.left)), ir = Math.max(...ink.map(b => b.right)), it = Math.min(...ink.map(b => b.top)); return { order: cs.every((b, i) => !i || b.left > cs[i - 1].right - 1), level: Math.max(...cs.map(b => b.top)) - Math.min(...cs.map(b => b.top)) < 4, ink: ink.length, inkUnder: it > Math.max(...cs.map(b => b.bottom)), inkMid: Math.abs((il + ir) / 2 - (cs[0].left + cs[3].right) / 2) < 2 }; })(), subsAlign: getComputedStyle(document.querySelector('#start .title-subs')).textAlign }; });
+    ok2('v0.9.44: the start page title is the full lockup (墨畫蒼生 written down, InkWild, the 寫意 seal) inside the h1, the two sub-lines beside it, nothing over the lore; the lone emblem is gone; v0.9.45: the mark is 水 (the wave with the red 孤帆, so two vermilion fills: sail and seal); v0.9.47: the logo and sub-lines sit centred in the panel (same space left and right), the sub-lines centred too; v0.9.48: the lockup is horizontal — 墨畫蒼生 in one row left to right, InkWild centred under it — and the sub-lines sit centred below the lockup', !!tm && tm.paths >= 16 && tm.seal && tm.reds === 2 && tm.sail && tm.h >= 100 && tm.inH1 && tm.h1 === '墨畫蒼生' && tm.aboveLore && tm.subsBelow && tm.inPanel && !tm.oldMark && tm.hidden === 'true' && Math.abs(tm.gapL - tm.gapR) <= 2 && Math.abs(tm.subL - tm.subR) <= 2 && tm.subsAlign === 'center' && tm.row.order && tm.row.level && tm.row.ink === 7 && tm.row.inkUnder && tm.row.inkMid, tm); }
+  { // v0.9.46 起始頁一筆一筆寫出水：遮罩沿橫撇、豎折、撇捺三筆描出浪，墨暈開，孤帆最後駛進來；收尾後拿掉遮罩，跟原圖逐點相同
+    const sh = await page.evaluate(() => { const m = document.getElementById('title-logo'), g = m.querySelector('.shui'), mk = m.querySelector('mask#shui-ink'), w = [...m.querySelectorAll('.shui-w')];
+      const delay = (sel) => [...m.querySelectorAll(sel)].map(e => parseFloat(getComputedStyle(e).animationDelay));
+      const b = g.getBBox(), x = +mk.getAttribute('x'), y = +mk.getAttribute('y');
+      return { mask: g.getAttribute('mask'), inMask: w.length > 0 && w.every(e => mk.contains(e)), pl: w.every(e => e.getAttribute('pathLength') === '1'), s1: delay('.shui-s1'), s2: delay('.shui-s2'), s3: delay('.shui-s3'), bleed: delay('.shui-bleed'), sail: delay('.shui-sail'),
+        region: x <= b.x && y <= b.y && x + +mk.getAttribute('width') >= b.x + b.width && y + +mk.getAttribute('height') >= b.y + b.height }; });
+    const same = (a) => a.length && a.every(v => v === a[0]);
+    ok2('v0.9.46: the 水 is written stroke by stroke — the wave sits under a mask (#shui-ink) whose strokes go 橫撇, then 豎折 (two strokes at once), then 撇捺, then the ink spreads and last the 孤帆 comes in; the mask region holds the whole wave', sh.mask === 'url(#shui-ink)' && sh.inMask && sh.pl && sh.s1.length === 1 && sh.s2.length === 2 && sh.s3.length === 2 && same(sh.s2) && same(sh.s3) && sh.s1[0] < sh.s2[0] && sh.s2[0] < sh.s3[0] && sh.s3[0] < sh.bleed[0] && sh.bleed[0] <= sh.sail[0] && sh.region, sh);
+    const lp = await browser.newPage({ viewport: { width: 1280, height: 720 } }); lp.on('pageerror', (e) => errors.push('logo page: ' + e.message));
+    await lp.goto(base, { waitUntil: 'load' }); await lp.waitForSelector('#title-logo');
+    const own = () => [...document.getAnimations()].filter(a => a.effect && a.effect.target && a.effect.target.closest && a.effect.target.closest('#title-logo'));
+    const mid = await lp.evaluate((own) => { const list = eval(own)(); for (const a of list) { a.pause(); a.currentTime = 1300; } const m = document.getElementById('title-logo'), cs = (sel) => getComputedStyle(m.querySelector(sel));
+      return { n: list.length, s1: parseFloat(cs('.shui-s1').strokeDashoffset), s3: parseFloat(cs('.shui-s3').strokeDashoffset), sail: +cs('.shui-sail').opacity, bleed: +cs('.shui-bleed').opacity }; }, '(' + own.toString() + ')');
+    await lp.close();
+    // 收尾要讓動畫自己跑完（用程式暫停、拉時間過的動畫，Chromium 不會跟著 animation: none 收掉，帆會留在合成層上，那不是玩家碰得到的情形）
+    const ep = await browser.newPage({ viewport: { width: 1280, height: 720 } }); ep.on('pageerror', (e) => errors.push('logo end page: ' + e.message));
+    await ep.goto(base, { waitUntil: 'load' }); await ep.waitForSelector('#title-logo');
+    await ep.waitForFunction(() => document.querySelector('#title-logo .shui').classList.contains('inked'), null, { timeout: 10000 }).catch(() => {});
+    await ep.waitForTimeout(150);
+    const end = await ep.evaluate((own) => { const g = document.querySelector('#title-logo .shui'); return { inked: g.classList.contains('inked'), mask: getComputedStyle(g).maskImage || getComputedStyle(g).mask, left: eval(own)().length }; }, '(' + own.toString() + ')');
+    const clip = await ep.evaluate(() => { const r = document.getElementById('title-logo').getBoundingClientRect(); return { x: Math.floor(r.x), y: Math.floor(r.y), width: Math.ceil(r.width / 2), height: Math.ceil(r.height) }; });
+    const shot = await ep.screenshot({ clip });
+    await ep.evaluate(() => { const g = document.querySelector('#title-logo .shui'); g.removeAttribute('mask'); g.classList.remove('inked'); for (const e of document.querySelectorAll('#title-logo .shui-w, #title-logo .shui-bleed, #title-logo .shui-sail')) e.style.animation = 'none'; document.querySelector('#title-logo .shui-sail').style.opacity = '1'; });
+    await ep.waitForTimeout(150); const raw = await ep.screenshot({ clip });
+    ok2('v0.9.46: 1.3 s in, 橫撇 is written and 撇捺 has not started, no ink spread and no sail yet; left to run, once the sail settles the mask is dropped and the logo is pixel for pixel the artwork', mid.n >= 7 && mid.s1 < 0.01 && mid.s3 > 1 && mid.sail === 0 && mid.bleed === 0 && end.inked && /none/.test(end.mask) && shot.equals(raw), { mid, end, same: shot.equals(raw) });
+    await ep.close();
+    const rp = await browser.newPage({ viewport: { width: 1280, height: 720 }, reducedMotion: 'reduce' }); rp.on('pageerror', (e) => errors.push('reduced-motion page: ' + e.message));
+    await rp.goto(base, { waitUntil: 'load' }); await rp.waitForSelector('#title-logo');
+    const rm = await rp.evaluate((own) => { const m = document.getElementById('title-logo'), cs = (sel) => getComputedStyle(m.querySelector(sel)); return { n: eval(own)().length, mask: cs('.shui').maskImage || cs('.shui').mask, sail: +cs('.shui-sail').opacity }; }, '(' + own.toString() + ')');
+    ok2('v0.9.46: with reduced motion the 水 is simply there — no animation, no mask, the sail shown', rm.n === 0 && /none/.test(rm.mask) && rm.sail === 1, rm);
+    await rp.close(); }
+  { const fit = await page.evaluate(() => { const p = document.querySelector('#start .panel'), b = document.getElementById('btn-new').getBoundingClientRect(), pr = p.getBoundingClientRect(); return { vh: innerHeight, sh: p.scrollHeight, ch: p.clientHeight, btnInView: b.bottom <= pr.bottom }; });
+    ok2('v0.9.43: at 1280×720 the start page fits without scrolling and 落筆 is in view (it used to need a scroll)', fit.vh === 720 && fit.sh <= fit.ch + 1 && fit.btnInView, fit); }
+  { // v0.9.43 src/disk.js：桌面版把存檔寫成檔案（給 Steam Cloud）。網頁版沒有 XIEYI_DISK、什麼都不做；這裡另開一個乾淨的瀏覽器環境，用假的檔案夾測對檔的規矩
+    const web = await page.evaluate(() => !!window.XIEYI_DISK_ON);
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+    await ctx.addInitScript(() => {
+      const load = () => JSON.parse(sessionStorage.getItem('__files') || '{"xieyi.carry":"42@1:n"}');
+      const save = (f) => sessionStorage.setItem('__files', JSON.stringify(f));
+      window.XIEYI_DISK = { readAll: () => load(), write: (k, v) => { const f = load(); f[k] = v; save(f); return true; },
+        remove: (k) => { const f = load(); delete f[k]; save(f); return true; }, backup: (k, v) => { sessionStorage.setItem('__bak.' + k, v); return true; }, dir: () => '/fake/saves' };
+    });
+    const dp = await ctx.newPage(); dp.on('pageerror', (e) => errors.push('disk page: ' + e.message));
+    const origin = base.replace(/\/[^/]*$/, '');
+    await dp.goto(origin + '/style.css'); await dp.evaluate(() => { localStorage.setItem('xieyi.slot', '3'); localStorage.setItem('xieyi.carry', '1@1'); });   // 升級前就有的本機資料
+    await dp.goto(base, { waitUntil: 'load' });
+    const d1 = await dp.evaluate(() => { const f = JSON.parse(sessionStorage.getItem('__files')); return { on: !!window.XIEYI_DISK_ON, carry: localStorage.getItem('xieyi.carry'), bak: sessionStorage.getItem('__bak.xieyi.carry'), slotFile: f['xieyi.slot'], mark: localStorage.getItem('xieyi.disk'), tab: Object.keys(f).filter(k => /tab|disk|resume/.test(k)) }; });
+    ok2('v0.9.43: first start with save files — the file wins (the local copy goes to a backup first), a key only in localStorage is written as a file; the web game has no disk layer', !web && d1.on && d1.carry === '42@1:n' && d1.bak === '1@1' && d1.slotFile === '3' && d1.mark === '1' && !d1.tab.length, { web, d1 });
+    const d2 = await dp.evaluate(() => { const f = () => JSON.parse(sessionStorage.getItem('__files')); localStorage.setItem('xieyi.carry', '7@2'); const a = f()['xieyi.carry']; localStorage.removeItem('xieyi.carry'); const b = f()['xieyi.carry']; sessionStorage.setItem('x', 'y'); return { a, b, sess: 'x' in f() }; });
+    ok2('v0.9.43: every later write and delete of a xieyi.* key goes to its file too (sessionStorage is left alone)', d2.a === '7@2' && d2.b === undefined && !d2.sess, d2);
+    await dp.evaluate(() => { const f = JSON.parse(sessionStorage.getItem('__files')); delete f['xieyi.slot']; sessionStorage.setItem('__files', JSON.stringify(f)); });   // 別台電腦刪掉了
+    await dp.reload({ waitUntil: 'load' });
+    const d3 = await dp.evaluate(() => localStorage.getItem('xieyi.slot'));
+    ok2('v0.9.43: a key whose file was deleted elsewhere is deleted here too once this machine has synced before', d3 === null, d3);
+    await ctx.close(); }
   ok2('the newest save (slot 1) is selected by default', cards[0].on && cards.slice(1).every(c => !c.on));
   ok2('an occupied card tells island, difficulty, day, courage and time (no night, no slept-nights — v0.6.10)', /島 #7/.test(cards[0].text) && /資深/.test(cards[0].text) && /第 \d+ 日/.test(cards[0].text) && !/夜/.test(cards[0].text) && /膽氣第 \d+ 重/.test(cards[0].text) && !/睡過/.test(cards[0].text) && /存於 \d\d\/\d\d/.test(cards[0].text), cards[0].text);
   ok2('slot 3 shows its own island, difficulty and courage', /島 #99/.test(cards[2].text) && /大師/.test(cards[2].text) && /膽氣第 5 重/.test(cards[2].text), cards[2].text);
@@ -5096,7 +5151,7 @@ try {
       const sv = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot))); o.saved = sv && sv.brief && sv.brief.day; o.beyond = XIEYI.Game.demoBeyond(sv);
       return o;
     });
-    ok2('v0.9.38: in the demo you cannot build, launch or deploy a ship (it says the sea is in the full game); the 13th night warns it is the last; at dawn of day 14 the game stops on 待續 — saved, Esc does not unpause, and the save now counts as past the demo', r.demo && r.nights === 13 && /試玩/.test(r.craft) && r.boats === 0 && /試玩/.test(r.launch) && /試玩/.test(r.deploy) && r.lastNight && r.stillOn && r.done && /第十三夜過去了/.test(r.text) && /第 14 日/.test(r.recap) && r.noPause && r.saved === 14 && /第十三夜/.test(r.beyond), r);
+    ok2('v0.9.38: in the demo you cannot build, launch or deploy a ship (it says the sea is in the full game); the 13th night warns it is the last; at dawn of day 14 the game stops on 待續 (v0.9.46: which says the island\'s wood makes a 孤帆 and the full game goes to sea) — saved, Esc does not unpause, and the save now counts as past the demo', r.demo && r.nights === 13 && /試玩/.test(r.craft) && r.boats === 0 && /試玩/.test(r.launch) && /試玩/.test(r.deploy) && r.lastNight && r.stillOn && r.done && /第十三夜過去了/.test(r.text) && /本島的木頭夠造一艘孤帆；完整版裡，膽氣夠了就出海。/.test(r.text) && /第 14 日/.test(r.recap) && r.noPause && r.saved === 14 && /第十三夜/.test(r.beyond), r);
     await page.evaluate(() => { localStorage.clear(); localStorage.setItem('xieyi.backup', 'v0.9.20'); });
   }
   // 起始頁上的「生存之道」在起始頁上面（v0.5.6 前被起始頁蓋住）；起始頁沒有手柄設定

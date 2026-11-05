@@ -3016,6 +3016,34 @@ const result = await page.evaluate(async () => {
     const again = R.lightShape(w, lx + 0.5, ly + 0.5, 6); w.set(lx + 5, ly + 5, '石'); const fresh = R.lightShape(w, lx + 0.5, ly + 0.5, 6);
     ok('…cached until the ground changes', again === sh && fresh !== sh);
     for (let dy = -7; dy <= 7; dy++) for (let dx = -7; dx <= 7; dx++) w.set(lx + dx, ly + dy, w.base(lx + dx, ly + dy)); }
+  // ============ v0.9.52：擋光的字墊實底；窗被照到就整格亮（不再被旁邊的磚角投出一塊黑） ============
+  { const R = g.renderer, lx = p.x - 30, ly = p.y - 30; for (let dy = -7; dy <= 7; dy++) for (let dx = -7; dx <= 7; dx++) w.set(lx + dx, ly + dy, '草');
+    for (let dx = -3; dx <= 3; dx++) w.set(lx + dx, ly - 2, dx === 2 ? '窗' : '磚');
+    const sh = R.lightShape(w, lx + 0.5, ly + 0.5, 6), rects = []; for (let i = 0; sh && i < sh.rects.length; i += 2) rects.push(sh.rects[i] + ',' + sh.rects[i + 1]);
+    const inside = (x, y) => { const pl = sh.poly; let c = false; for (let i = 0, j = pl.length - 2; i < pl.length; j = i, i += 2) { const xi = pl[i], yi = pl[i + 1], xj = pl[j], yj = pl[j + 1]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
+    const notch = !inside(lx + 2.1, ly - 1.1);   // 窗格的左上角：從燈芯看過去被左邊那塊磚的角遮住
+    ok('v0.9.52: a window the lamp can see is lit as a whole tile (the ray polygon alone left a dark notch where the brick corner shades it)', rects.includes((lx + 2) + ',' + (ly - 2)) && notch && rects.includes((lx + 1) + ',' + (ly - 2)), [rects.length, notch]);
+    for (let dy = -7; dy <= 7; dy++) for (let dx = -7; dx <= 7; dx++) w.set(lx + dx, ly + dy, w.base(lx + dx, ly + dy));
+    const t0 = w.time, D = XIEYI.DAY; w.time = Math.floor(w.time / D) * D + D * 0.5; g.sunC = null;
+    const cells = [['磚', [220, 194, 162]], ['甓', [200, 207, 212]], ['墟', [210, 207, 201]], ['門', null]], keep = [];
+    for (let i = 0; i < cells.length; i++) { const x = p.x - 3 + i * 2, y = p.y - 3; keep.push([x, y, w.get(x, y)]); w.set(x, y, cells[i][0]); }
+    w.set(p.x - 3, p.y - 1, '草'); keep.push([p.x - 3, p.y - 1, '草']);
+    R.camX = p.rx + 0.5; R.camY = p.ry + 0.5; R.draw(g, 0, performance.now() / 1000);
+    const T = R.tile, ox = R.w / 2 - R.camX * T, oy = R.h / 2 - R.camY * T, cv = document.getElementById('world'), cx2 = cv.getContext('2d'), dpr = R.dpr;
+    const at = (x, y) => { const d = cx2.getImageData(Math.round((ox + x * T + T * 0.12) * dpr), Math.round((oy + y * T + T * 0.12) * dpr), 1, 1).data; return [d[0], d[1], d[2]]; };
+    const got = cells.map((c, i) => at(p.x - 3 + i * 2, p.y - 3)), paper = at(p.x - 3, p.y - 1);
+    const near = (a, b) => a.every((v, k) => Math.abs(v - b[k]) <= 18);
+    ok('v0.9.52: 磚 甓 墟 — the tiles that block light — sit on a solid base (light brown, blue-grey, grey), so they read as blocks, not as words on lit paper', cells.every((c, i) => !c[1] || near(got[i], c[1])) && !near(paper, cells[0][1]), [got, paper]);
+    ok('v0.9.53: a door has no block under it — it is drawn like a window, on the bare paper', near(got[3], paper), [got[3], paper]);
+    for (const [x, y, ch] of keep) w.set(x, y, ch); w.time = t0; g.sunC = null; }
+  // ============ v0.9.53：門跟窗一樣透光（使用者定）：光照得出去、獸看得進來；戈照舊刺不穿門 ============
+  { const R = g.renderer, lx = p.x - 30, ly = p.y - 30; for (let dy = -7; dy <= 7; dy++) for (let dx = -7; dx <= 7; dx++) w.set(lx + dx, ly + dy, '草');
+    for (let dx = -3; dx <= 3; dx++) w.set(lx + dx, ly - 2, dx === 0 ? '門' : '磚');
+    const sh = R.lightShape(w, lx + 0.5, ly + 0.5, 6), rects = []; for (let i = 0; sh && i < sh.rects.length; i += 2) rects.push(sh.rects[i] + ',' + sh.rects[i + 1]);
+    const inside = (x, y) => { const pl = sh.poly; let c = false; for (let i = 0, j = pl.length - 2; i < pl.length; j = i, i += 2) { const xi = pl[i], yi = pl[i + 1], xj = pl[j], yj = pl[j + 1]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
+    const through = inside(lx + 0.5, ly - 3.5) && w.clear(lx, ly, lx, ly - 4), wall = !inside(lx + 2.5, ly - 3.5) && !w.clear(lx + 2, ly, lx + 2, ly - 4);
+    ok('v0.9.53: a door lets light and sight through like a window — the lamp lights the ground beyond it and can be seen through it; the brick beside it still blocks both; the door tile itself is lit whole', !G.DB['門'].opaque && through && wall && rects.includes(lx + ',' + (ly - 2)), [through, wall, rects.length]);
+    for (let dy = -7; dy <= 7; dy++) for (let dx = -7; dx <= 7; dx++) w.set(lx + dx, ly + dy, w.base(lx + dx, ly + dy)); }
   // ============ v0.6.8：玩家看得到的數一律整數，零頭攢著補（每下 53.13 → −53 −53 −53 −53 −54 …） ============
   { const pd = g.ents.add('豹', p.x + 30, p.y + 30, { moveT: 99, calm: 99 }); pd.hp = 1000; const seq = [];
     for (let i = 0; i < 8; i++) { pd.hp -= 53.13; seq.push(g.shown('dmg', 53.13, pd)); }
@@ -4762,6 +4790,7 @@ try {
         sail: t('.shui-sail'), sailEnd: end('.shui-sail'), sailm0: t('.shui-sailm'), bleed: t('.shui-bleed'), bleedEnd: end('.shui-bleed'), fdur: Math.max(...els('.shui-f').map(e => sec(cs(e).animationDuration))),
         region: (() => { const b = g.getBBox(), x = +mk.getAttribute('x'), y = +mk.getAttribute('y'); return x <= b.x && y <= b.y && x + +mk.getAttribute('width') >= b.x + b.width && y + +mk.getAttribute('height') >= b.y + b.height; })() };
       for (const k of steps) { r[k] = t('.shui-' + k); r[k + 'End'] = end('.shui-' + k); r['c' + k] = clipOf('.shui-' + k); }
+      { const n = (m.querySelector('.shui-band').getAttribute('d').match(/-?[\d.]+/g) || []).map(Number); r.bandDir = n.length >= 4 && n[0] > n[n.length - 2] && n[1] < n[n.length - 1]; }   // v0.9.51：蜃身從右上起筆、往左下撇
       for (const k of ['band', 'crest', 'body', 'boat', 'head']) r['f' + k] = t('.shui-f' + k);
       return r; });
     const okOrder = sh.band < sh.crest && sh.crest < sh.body && sh.body < sh.hull && sh.hull < sh.mast && sh.mast < sh.sail && sh.sail < sh.head && sh.head < sh.bleed;
@@ -4769,7 +4798,7 @@ try {
     const okFill = le(sh.bandEnd, sh.fband) && le(sh.fband + sh.fdur, sh.crest) && le(sh.crestEnd, sh.fcrest) && le(sh.fcrest + sh.fdur, sh.body) && le(sh.bodyEnd, sh.fbody) && le(sh.fbody + sh.fdur, sh.hull)
       && le(Math.max(sh.hullEnd, sh.mastEnd), sh.fboat) && le(sh.fboat + sh.fdur, sh.sail) && le(sh.sailm0, sh.sail) && le(sh.sailEnd, sh.head) && le(sh.headEnd, sh.fhead) && le(sh.fhead + sh.fdur, sh.bleed);
     const okClip = sh.cband === 'shui-cband:poly shui-cshen:ink' && sh.ccrest === 'shui-ccrest:ink' && sh.cbody === 'shui-cbody:ink' && sh.chull === 'shui-cboat:ink' && sh.cmast === 'shui-cboat:ink' && sh.chead === 'shui-cshen:ink';
-    ok2('v0.9.46: the 水 is written stroke by stroke under a mask (#shui-ink) that holds the whole wave; v0.9.50: in the order the user drew — ① the 蜃 body (the long middle stroke, arching over the top of the head to the tip above the notch), ② the crest, ③ the wave body (the inner curl with it), ④ the hull, ⑤ the mast, ⑥ the sail hoisted, ⑦ the 蜃 head last; each stroke is clipped to its own part of the ink (the 蜃 body cut from the head at the neck by a polygon) and that part settles (.shui-f*) right after its strokes end, before the next step starts — nothing is filled in later; the v0.9.49 black cover and boat fade are gone', sh.mask === 'url(#shui-ink)' && sh.inMask && sh.pl && sh.n === 7 && sh.curl === 1 && !sh.old && sh.sailm && sh.region && okOrder && okFill && okClip, sh);
+    ok2('v0.9.46: the 水 is written stroke by stroke under a mask (#shui-ink) that holds the whole wave; v0.9.51: the 蜃 body is written from upper right to lower left; v0.9.50: in the order the user drew — ① the 蜃 body (the long middle stroke, arching over the top of the head to the tip above the notch), ② the crest, ③ the wave body (the inner curl with it), ④ the hull, ⑤ the mast, ⑥ the sail hoisted, ⑦ the 蜃 head last; each stroke is clipped to its own part of the ink (the 蜃 body cut from the head at the neck by a polygon) and that part settles (.shui-f*) right after its strokes end, before the next step starts — nothing is filled in later; the v0.9.49 black cover and boat fade are gone', sh.mask === 'url(#shui-ink)' && sh.inMask && sh.pl && sh.n === 7 && sh.curl === 1 && !sh.old && sh.sailm && sh.region && okOrder && okFill && okClip && sh.bandDir, sh);
     const lp = await browser.newPage({ viewport: { width: 1280, height: 720 } }); lp.on('pageerror', (e) => errors.push('logo page: ' + e.message));
     await lp.goto(base, { waitUntil: 'load' }); await lp.waitForSelector('#title-logo');
     const own = () => [...document.getAnimations()].filter(a => a.effect && a.effect.target && a.effect.target.closest && a.effect.target.closest('#title-logo'));

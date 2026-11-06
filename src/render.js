@@ -177,7 +177,7 @@
         }
         shape = { poly, walls };
       }
-      if (this.shapeCache.size > 400) this.shapeCache.clear();
+      if (this.shapeCache.size > 400) { let n = 200; for (const k of this.shapeCache.keys()) { this.shapeCache.delete(k); if (--n <= 0) break; } }   // v0.9.62：滿了丟最早的一半（原本整個清掉，人身上的光一直挪、清了那一幀每盞燈都要重算）
       this.shapeCache.set(key, { ver, shape }); return shape;
     }
     // 光照圖：夜色那張先鋪滿夜色，每道光在它照得到的多邊形裡挖一個放射漸層的洞（多道光一層層挖，跟以前一樣）；暖光那張照同樣的形狀塗上光的顏色
@@ -273,6 +273,12 @@
       ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(cx - bw / 2, cy - bh / 2, bw, bh, T * 0.3); else ctx.rect(cx - bw / 2, cy - bh / 2, bw, bh); ctx.fill(); ctx.stroke(); ctx.restore();
       const side = Math.min(W, H), size = T * side * 0.95;
       this.drawGlyph('舟', hurt < 0.34 ? G.INK.red : G.INK.brown, cx, cy + bob, size, Math.sin(now * 1.5) * 0.04, aboard ? 0.6 : 0.95, W / side, H / side);
+      if (rec.bed) {   // 方舟上的床（v0.9.59）：bed 照南北長的擺法記第幾格，東西長時兩數對調
+        const bx = h ? rec.bed[1] : rec.bed[0], by = h ? rec.bed[0] : rec.bed[1], x = cx - W * T / 2 + (bx + 0.5) * T, y = cy + bob - H * T / 2 + (by + 0.5) * T;
+        ctx.save(); ctx.fillStyle = 'rgba(243,235,216,0.78)'; ctx.strokeStyle = 'rgba(110,72,45,0.45)'; ctx.lineWidth = 1.5; ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(x - T * 0.42, y - T * 0.42, T * 0.84, T * 0.84, T * 0.16); else ctx.rect(x - T * 0.42, y - T * 0.42, T * 0.84, T * 0.84); ctx.fill(); ctx.stroke(); ctx.restore();
+        this.drawGlyph('床', DB['床'].ink, x, y, T * 0.78, 0, 0.95);
+      }
       if (warded) this.drawGlyph('骨', G.INK.red, cx, cy - bh / 2 + T * 0.1, T * 0.42, 0, 0.9);
       ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     }
@@ -294,9 +300,18 @@
       const b = lum(base), s0 = lum(stroke), f = lum(hex(fin)); return f - s0 > 1 ? U.clamp((b - s0) / (f - s0), 0, 1) : 1;
     }
     haloGlyph(ch, c, px, py, size, alpha, blur) {   // 只畫一個字外圍的光暈、不畫字本身（v0.9.56）：字畫在畫布外，影子挪回原處
-      if (alpha <= 0.001) return; const ctx = this.ctx, s = this.dpr, OFF = 4096; ctx.save(); ctx.setTransform(s, 0, 0, s, 0, 0);
-      ctx.shadowColor = 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + Math.min(1, alpha).toFixed(3) + ')'; ctx.shadowBlur = blur; ctx.shadowOffsetX = OFF * s; ctx.shadowOffsetY = 0;
-      ctx.drawImage(this.glyph(ch, '#000'), px - OFF - size * 0.65, py - size * 0.65, size * 1.3, size * 1.3); ctx.restore();
+      if (alpha <= 0.001) return; const ctx = this.ctx, s = this.dpr, b = this.haloBmp(ch, c, size, blur), a0 = ctx.globalAlpha;
+      ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = a0 * Math.min(1, alpha);
+      ctx.drawImage(b.c, (px - size * 0.65) * s - b.pad, (py - size * 0.65) * s - b.pad); ctx.restore();
+    }
+    haloBmp(ch, c, size, blur) {   // v0.9.62：光暈先模糊好存成點陣（照字、燈色、大小、模糊分檔），之後只貼圖——原本每塊每幀用 shadowBlur 現畫，燈多磚多的夜裡佔了一半的時間
+      const s = this.dpr, D = Math.max(1, Math.round(size * 1.3 * s)), B = Math.max(0, Math.round(blur)), key = ch + '|' + c.join(',') + '|' + D + '|' + B;
+      const m = this.haloCache || (this.haloCache = new Map()); let o = m.get(key); if (o) return o;
+      if (m.size > 256) m.clear();
+      const pad = Math.ceil(B * 1.6) + 2, W = D + pad * 2, cv = document.createElement('canvas'); cv.width = cv.height = W;
+      const x = cv.getContext('2d'), OFF = 4096; x.shadowColor = 'rgb(' + c[0] + ',' + c[1] + ',' + c[2] + ')'; x.shadowBlur = B; x.shadowOffsetX = OFF; x.shadowOffsetY = 0;
+      x.drawImage(this.glyph(ch, '#000'), pad - OFF, pad, D, D);
+      o = { c: cv, pad }; m.set(key, o); return o;
     }
     cover(x, y, cx, cy, r) {   // 格子 [x, x+1]×[y, y+1] 有幾成落在以 (cx, cy) 為心、半徑 r 的圓裡（v0.9.56）：全在外 0、全在裡 1，其餘橫著切三十二條、每條照弦長算
       const nx = Math.max(x, Math.min(cx, x + 1)) - cx, ny = Math.max(y, Math.min(cy, y + 1)) - cy, r2 = r * r; if (nx * nx + ny * ny >= r2) return 0;
@@ -1128,6 +1143,8 @@
       }
       // —— 雷光（v0.9.15）：落雷那一下整個畫面一白
       if (this.flash > 0) { ctx.save(); ctx.fillStyle = 'rgba(250,250,244,' + Math.min(0.55, this.flash) + ')'; ctx.fillRect(0, 0, w, h); ctx.restore(); this.flash -= dt; }
+      // —— 打盹（v0.9.59 不寐）：眼皮一沉，上下兩片暗下來又睜開
+      { const dz = g.player.dozeT || 0; if (dz > 0) { const k = Math.sin(Math.PI * U.clamp(1 - dz, 0, 1)), lid = h * 0.5 * k; ctx.save(); ctx.fillStyle = 'rgba(18,13,8,' + (0.55 + 0.4 * k) + ')'; ctx.fillRect(0, 0, w, lid); ctx.fillRect(0, h - lid, w, lid); ctx.fillStyle = 'rgba(18,13,8,' + 0.35 * k + ')'; ctx.fillRect(0, 0, w, h); ctx.restore(); } }
       // —— 紙邊的舊色，以及身體的訊號：掉血泛紅、中毒泛綠、神志不清泛藍
       const vg = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.45, w / 2, h / 2, Math.max(w, h) * 0.75);
       vg.addColorStop(0, 'rgba(80,60,30,0)'); vg.addColorStop(1, 'rgba(80,60,30,0.32)');

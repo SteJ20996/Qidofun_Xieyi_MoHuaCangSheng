@@ -159,8 +159,9 @@ const result = await page.evaluate(async () => {
 
   // ============ E. 睡覺、發酵、醉果 ============
   g.ents.list = g.ents.list.filter(e => e.type !== '魄');
-  setDay(0.83); const dayBefore = g.day(); p.warm = 40; p.sta = 20; g.sleep(); await sleep(30);
+  setDay(0.83); const dayBefore = g.day(); p.warm = 40; p.sta = 20; p.awake = 4.2; g.sleep(); await sleep(30);
   ok('sleeping in a bed skips to morning', g.day() === dayBefore + 1 && p.warm === 100 && p.sta === p.staMax && g.stats.nights === 1, [g.day(), p.warm]);
+  ok('v0.9.59 不寐: one sleep wipes out the days awake (and the penalty with it)', p.awake === 0 && g.wakeK() === 0, p.awake);
   setDay(0.83); const ghost = g.ents.add('魄', p.x + 3, p.y, { moveT: 99 }); const t1 = w.time; g.sleep();
   ok('cannot sleep with a ghost nearby', w.time === t1, g.msgText); g.ents.remove(ghost);
   setDay(0.83); p.san = 50; g.sleep(); await sleep(30);
@@ -200,15 +201,22 @@ const result = await page.evaluate(async () => {
   g.removeItem('火把', 9); hold('木'); g.addItem('燈帽', 1);
   ok('a lamp hat in the bag gives no light until worn', g.lightRadius() === 0);
   hold('燈帽'); g.pressPlace(); const hat = p.worn['帽'];
-  ok('worn on the head (beside the helmet) it lights with its 400-second candle', hat && hat.fuel === 400 && g.lightRadius() === 2 && p.worn['盔'] === null, hat && hat.fuel);
+  ok('worn on the head (beside the helmet) it lights with its 500-second candle (v0.9.61: was 400)', hat && hat.fuel === 500 && g.lightRadius() === 2 && p.worn['盔'] === null, hat && hat.fuel);
   hat.fuel = 0.3; await until(() => hat.fuel <= 0, 3000);
   ok('when the candle burns out the hat goes dark', hat.fuel === 0 && g.lightRadius() === 0);
   g.addItem('蠟燭', 1); hold('蠟燭'); g.useItem();
-  ok('a candle refills the hat', hat.fuel === 400 && g.count('蠟燭') === 0 && g.lightRadius() === 2);
+  ok('a candle refills the hat (to 500)', hat.fuel === 500 && g.count('蠟燭') === 0 && g.lightRadius() === 2);
   hold('木'); hat.fuel = 300; w.set(p.x + 2, p.y + 2, '燈'); await sleep(400);
   ok('with another light within three tiles the hat candle does not burn', hat.fuel === 300, hat.fuel);
   w.set(p.x + 2, p.y + 2, '白'); await sleep(300);
   ok('away from other lights it burns again', hat.fuel < 300, hat.fuel);
+  { hold('木'); p.worn['帽'].fuel = 320; g.save(); const svh = JSON.parse(localStorage.getItem('xieyi.live')), old = JSON.parse(JSON.stringify(svh)); old.ver = 'v0.9.60'; g.load(old); const h1 = p.worn['帽'] && p.worn['帽'].fuel; g.load(svh); const h2 = p.worn['帽'] && p.worn['帽'].fuel;
+    ok('v0.9.61: a hat saved before v0.9.61 keeps a quarter more of its candle (320 → 400); one saved now is left as it is', h1 === 400 && h2 === 320, [h1, h2]); }
+  { const svh = JSON.parse(localStorage.getItem('xieyi.live')), old = JSON.parse(JSON.stringify(svh)), sk = (p.x + 40) + ',' + (p.y + 40); old.ver = 'v0.9.60';
+    old.player.bag.push({ n: '櫃', c: 1, store: [{ n: '燈帽', c: 1, fuel: 100 }, { n: '櫃', c: 1, store: [{ n: '燈帽', c: 1, fuel: 80 }] }] }); old.world.bags = Object.assign({}, old.world.bags || {}, { [sk]: [{ n: '燈帽', c: 1, fuel: 240 }] });
+    g.load(old); const ch = p.bag.find(s => s.n === '櫃' && s.store), a = ch && ch.store.find(s => s.n === '燈帽'), inner = ch && ch.store.find(s => s.n === '櫃'), b = inner && inner.store && inner.store.find(s => s.n === '燈帽'), sack = w.bags.get(sk), c = sack && sack[0];
+    const r = [a && a.fuel, b && b.fuel, c && c.fuel]; g.load(svh);
+    ok('v0.9.62: the v0.9.61 hat bonus also reaches hats in a carried chest, a chest inside it, and a sack on the ground (they were skipped)', r[0] === 125 && r[1] === 100 && r[2] === 300, r); }
   g.takeOff('帽'); g.removeItem('燈帽', 1); hold('木');
   // 白天：林裡凍住，林外煙滅
   w.time = DAY * 13 + DAY * 0.48;
@@ -3037,7 +3045,8 @@ const result = await page.evaluate(async () => {
     ok('v0.9.53: a door has no block under it — it is drawn like a window, on the bare paper', near(got[3], paper), [got[3], paper]);
     for (const [x, y, ch] of keep) w.set(x, y, ch); w.time = t0; g.sunC = null; }
   // ============ v0.9.54：擋光的格子只亮朝光的那一半（轉角在屋裡亮四分之一）；墟的邊殘破 ============
-  { const R = g.renderer, lx = p.x - 30, ly = p.y - 30; for (let dy = -8; dy <= 8; dy++) for (let dx = -8; dx <= 8; dx++) w.set(lx + dx, ly + dy, '草');
+  { const R = g.renderer, lx = p.x - 30, ly = p.y - 30; w.rainUntil = 0; w.nextRainAt = w.time + 1e9; w.hail = null; R.rainA = 0; R.snowA = 0; R.hailA = 0; p.caveK = 0; w.fogs.clear(); w.fogCells.clear(); g.fx.length = 0;   // v0.9.62：天然的雨（真隨機）與洞窟的暗會蓋在量的像素上，先拿開（原本約一成時好時壞）
+    for (let dy = -8; dy <= 8; dy++) for (let dx = -8; dx <= 8; dx++) w.set(lx + dx, ly + dy, '草');
     for (let dx = -4; dx <= 4; dx++) w.set(lx + dx, ly - 3, dx === 2 ? '窗' : '磚');   // 燈北邊一道磚，中間一扇窗
     for (let dy = -2; dy <= 2; dy++) w.set(lx - 4, ly + dy, '磚');   // 西邊一道磚，跟北牆接成屋裡的轉角
     w.set(lx + 1, ly - 4, '磚');   // 北牆後面再一塊磚：被前面那塊擋住，不朝燈
@@ -3064,6 +3073,7 @@ const result = await page.evaluate(async () => {
   // ============ v0.9.55：夜裡擋光的字塊底不亮（跟夜色一樣）；v0.9.56：只有被燈照著的換成發光字，全畫面同時照晨昏慢慢變亮、慢慢變暗（換字，不疊字） ============
   { const R = g.renderer, t0 = w.time, D = XIEYI.DAY, keep = [], ents0 = g.ents.list, pl0 = g.playerLight, tl0 = g.torchLit, ck0 = p.caveK, ink = G.DB['磚'].ink;
     g.ents.list = []; g.playerLight = () => 0; g.torchLit = () => false; p.caveK = 0;   // 畫面裡只留一盞燈：人身上的光、生靈、洞窟的暗都先拿開
+    w.rainUntil = 0; w.nextRainAt = w.time + 1e9; w.hail = null; R.rainA = 0; R.snowA = 0; R.hailA = 0; p.caveK = 0; w.fogs.clear(); w.fogCells.clear(); g.fx.length = 0;   // v0.9.62：天然的雨（真隨機）與洞窟的暗會蓋在量的像素上，先拿開（原本約一成時好時壞）
     const put = (x, y, ch) => { keep.push([x, y, w.get(x, y)]); w.set(x, y, ch); };
     for (let dy = -12; dy <= 12; dy++) for (let dx = -18; dx <= 18; dx++) if (dx || dy) put(p.x + dx, p.y + dy, '草');
     put(p.x + 4, p.y + 1, '燈'); put(p.x + 4, p.y - 1, '磚'); put(p.x - 6, p.y - 5, '磚');   // 燈北邊兩格一塊磚；遠處一塊照不到的磚
@@ -3108,7 +3118,7 @@ const result = await page.evaluate(async () => {
   // ============ v0.9.54：成就（跟著人走、跨存檔；測試格拿不到；桌面版報給 Steam、試玩不報） ============
   { const A = window.ACH, ids = A.LIST.map(a => a.id), groups = A.GROUPS.map(x => x[0]);
     ok('v0.9.54: 52 achievements, each with a unique ASCII id (the Steamworks API name), a seal character, Chinese and English name and description, in a known group', A.LIST.length === 52 && new Set(ids).size === 52 && ids.every(id => /^[A-Z0-9_]{2,20}$/.test(id)) && A.LIST.every(a => a.ch && a.ch.length === 1 && a.name && a.desc && a.en && a.enDesc && groups.indexOf(a.g) >= 0), ids.filter(id => !/^[A-Z0-9_]{2,20}$/.test(id)));
-    const keepLS = localStorage.getItem(A.KEY), keepTest = g.test, keepS = window.XIEYI_STEAM; localStorage.removeItem(A.KEY); A.reload();
+    const keepLS = localStorage.getItem(A.KEY), keepTest = g.test, keepS = window.XIEYI_STEAM, keepT = g.achT; localStorage.removeItem(A.KEY); A.reload(); g.achT = -1e9;   // v0.9.63：每兩息的補記掃描別在這幾項中間跑（紀錄清空了，一掃就把讀檔看得出的全解鎖）
     const sent = []; window.XIEYI_STEAM = { unlock: (id) => sent.push(id), sync: (l) => sent.push('sync:' + l.length) };
     g.achQ.length = 0; g.achShowing = false; document.getElementById('achpops').innerHTML = '';   // 先前的測試解鎖、還排著的通知清掉
     g.test = true; const inTest = g.ach('KILN'); g.test = keepTest;
@@ -3123,13 +3133,157 @@ const result = await page.evaluate(async () => {
     ok('v0.9.54: what a save already shows is credited when it is read (a boss slain alone without its scroll, a vow made), and not twice', ['XIUSHE', 'SOLO', 'NOJING', 'WISH'].every(id => got.indexOf(id) >= 0) && !got.includes('FENGXI') && !g.achScan().length, got);
     const veilBefore = A.html(); p.gold = true; g.achScan(); const veilAfter = A.html();
     ok('…hidden ones read ？？？ until earned, then show their name', !/服了？服了！/.test(veilBefore) && /？？？/.test(veilBefore) && /服了？服了！/.test(veilAfter), veilAfter.length);
+    ok('v0.9.58: a hidden one not yet earned carries its small hint (始終如一／黃雀在後／不測風雲 — v0.9.60 the last two made subtler), and the hint goes once the real line shows', /始終如一，不假外力/.test(veilBefore) && /螳螂捕蟬，黃雀在後/.test(veilBefore) && /天有不測風雲/.test(veilBefore) && !/別趕盡殺絕|別急著躲/.test(veilBefore) && !/始終如一，不假外力/.test(veilAfter) && /從頭到尾大師/.test(veilAfter), veilBefore.length);
     p.bosses = keepB; p.feats = keepF; p.wish = keepW; p.gold = keepG;
     g.journalTab = 'ach'; g.toggleJournal(); await sleep(40);
     const jt = document.getElementById('journal-tabs').textContent, jb = document.getElementById('journal-body').textContent; g.toggleJournal(); g.journalTab = 'see';
     ok('v0.9.54: the journal has an 成就 page (always there) listing every group and what has been earned; the start page has an 成就 button', /成就（\d+／52）/.test(jt) && /初入紙中/.test(jb) && /大魔王/.test(jb) && /埏埴/.test(jb) && !!document.getElementById('btn-ach'), jt);
     const e0 = { x: p.x + 2, y: p.y }; g.ghostBurned(e0); const bolt0 = p.hp; p.hp = 100; g.boltStrike(p.x, p.y); const boltOk = !p.dead && A.has('BOLT'); p.hp = bolt0;
     ok('v0.9.54: events unlock on the spot: a wraith burnt by a lamp (燭幽), a lightning strike survived (雷擊不死, hidden)', A.has('GHOST') && boltOk, { ghost: A.has('GHOST'), boltOk });
-    window.XIEYI_STEAM = keepS; if (keepLS === null) localStorage.removeItem(A.KEY); else localStorage.setItem(A.KEY, keepLS); A.reload(); g.achQ.length = 0; }
+    window.XIEYI_STEAM = keepS; if (keepLS === null) localStorage.removeItem(A.KEY); else localStorage.setItem(A.KEY, keepLS); A.reload(); g.achQ.length = 0; g.achT = keepT || 0; }
+  // ============ v0.9.59：不寐（第四日起罰、每日加一倍到五倍、頭三日不算、戰中四成、打盹）、方舟上的床、陸上慢一成、小印畫成圖 ============
+  { const D = window.XIEYI.DAY, t0 = w.time, keepTest = g.test, keepAw = p.awake, keepTr = p.trial, keepF = p.fight, keepX = p.x, keepY = p.y, ents0 = g.ents.list.slice();
+    g.test = false; p.fight = null; p.trial = null; g.ents.list = g.ents.list.filter(e => e.type !== '魄' && e.type !== '蜃');
+    const ks = [2.99, 3, 3.99, 4, 5.5, 6, 7, 12].map(a => { p.awake = a; return g.wakeK(); });
+    ok('v0.9.59 不寐: no penalty until three full days awake; ×1 on the fourth day, one more each day, capped at ×5 (all difficulties)', ks.join() === '0,1,1,2,3,4,5,5', ks);
+    w.time = 1.5 * D; p.awake = 0; g.wakeTick(D * 0.5); const early = p.awake;
+    w.time = 6.5 * D; p.awake = 0; g.wakeTick(D * 0.1); const plain = p.awake;
+    p.awake = 0; p.trial = { id: 'x' }; g.wakeTick(D * 0.1); const inTrial = p.awake; p.trial = null;
+    p.awake = 0; p.fight = { id: '封豨', away: false }; g.wakeTick(D * 0.1); const inFight = p.awake; p.fight = { id: '封豨', away: true }; p.awake = 0; g.wakeTick(D * 0.1); const away = p.awake; p.fight = null;
+    ok('…the first three days of a game do not count; after that a day awake counts in full, but inside a boss fight or a trial only four tenths (the 2.5× rule); walking out of the ground counts in full again', early === 0 && Math.abs(plain - 0.1) < 1e-3 && Math.abs(inTrial - 0.04) < 1e-3 && Math.abs(inFight - 0.04) < 1e-3 && Math.abs(away - 0.1) < 1e-3, { early, plain, inTrial, inFight, away });
+    const regen = (a) => { p.awake = a; p.dozeAt = w.time + 999; p.sta = 10; p.food = 95; p.warm = 95; const s0 = p.sta; g.updateStats(0.5); return p.sta - s0; };
+    const r0 = regen(0), r2 = regen(4), r5 = regen(9);
+    ok('…strength comes back 15% slower per step of the penalty (×2 → 70%, ×5 → 25%)', r0 > 0 && Math.abs(r2 / r0 - 0.7) < 0.02 && Math.abs(r5 / r0 - 0.25) < 0.02, { r0, r2, r5 });
+    const calm = (a) => { p.awake = a; p.dozeAt = w.time + 999; p.sta = p.staMax; p.food = 95; p.warm = 95; p.san = 50; g.updateStats(1); return p.san - 50; };
+    const c0 = calm(0), c1 = calm(3.2), c5 = calm(8);
+    ok('…well fed and warm no longer settles the mind: sanity stops rising and slips (×1 about 1 per 60 s, ×5 about 1 per 12 s)', c0 > 0 && c1 < 0 && c5 < c1 && Math.abs(c5 + 5 / 60) < 0.02, { c0, c1, c5 });
+    p.awake = 3.5; p.dozeT = 0; p.dozeAt = w.time - 0.01; g.wakeTick(0.01); const dozing = p.dozeT > 0 && !g.canAct();
+    const x0 = p.x; g.keys.add('KeyD'); p.moveT = 0; g.handleMove(0.05); const stuck = p.x === x0; g.keys.delete('KeyD');
+    g.hudSig = ''; g.updateHUD(); const badge = document.getElementById('debuffs').textContent;
+    g.wakeTick(1.0); const woke = !(p.dozeT > 0) && g.canAct(); p.dozeAt = 0;
+    ok('…and you doze off now and then: a second where you cannot act or walk; the corner shows 倦, the day awake and the multiplier', dozing && stuck && woke && /倦/.test(badge) && /醒著第四日/.test(badge) && /罰 1 倍/.test(badge), { dozing, stuck, woke, badge });
+    g.test = true; p.awake = 9; const testK = g.wakeK(); g.test = false;
+    ok('…a test slot is never penalised', testK === 0);
+    p.awake = 0; p.dozeT = 0; g.hudSig = ''; g.updateHUD();
+    // 陸上慢一成
+    { const wx = p.x + 1, wy = p.y; const kept = w.get(wx, wy); w.set(wx, wy, '草'); p.moveT = 0; p.fx = 1; p.fy = 0; g.tryStep(1, 0);
+      const fast = g.walkFast(), want = 0.17 / G.DB['草'].walk / g.ironSpeed() / (fast ? 1.5 : 1) / 0.9;
+      ok('v0.9.59: walking on land is a tenth slower (the step takes 1/0.9 as long; the 1.5× safe-walk still applies on top)', Math.abs(p.stepDur - want) < 1e-6, { dur: p.stepDur, want, fast });
+      p.x = p.rx = keepX; p.y = p.ry = keepY; p.moveT = 0; w.set(wx, wy, kept); }
+    // 方舟上的床
+    { const fits = (x, y) => { for (let j = -2; j <= 5; j++) for (let i = -2; i <= 5; i++) if (!g.shipWater(x + i, y + j)) return false; return true; };
+      const at = g.nearestTile(p.x, p.y, fits, 260), o = {};
+      if (at) {
+        const [sx, sy] = at; setDay(0.85);
+        p.sailing = true; p.swimming = false; p.ship = Object.assign(World.newShip('方舟'), { dir: 'v', x0: sx, y0: sy }); p.x = p.rx = sx; p.y = p.ry = sy; p.fx = 0; p.fy = 1; p.moveT = 0;
+        g.addItem('床', 1); hold('床'); const n0 = g.count('床'); g.pressPlace();
+        o.bed = JSON.stringify(p.ship.bed); o.used = n0 - g.count('床'); o.block = g.pass(sx, sy + 1); o.free = g.pass(sx + 1, sy + 1);
+        g.holdSig = ''; g.buildHold(); o.hold = !!document.querySelector('#hold .bd');
+        p.moveT = 0; g.shipStep(1, 0); o.turn = JSON.stringify([p.x, p.y, p.ship.dir, g.deckBed()]);
+        o.turnOk = p.ship.dir === 'h' && p.x === sx + 1 && JSON.stringify(g.deckBed()) === JSON.stringify([sx + 2, sy]);
+        const bed0 = JSON.stringify(p.bed), tS = w.time; p.awake = 4.5; g.ents.list = g.ents.list.filter(e => e.type !== '魄' && e.type !== '蜃'); g.sleep();
+        o.slept = w.time > tS && p.awake === 0 && JSON.stringify(p.bed) === bed0; o.msg = g.msgText;
+        const ak = (() => { g.parkShip(p.x, p.y, false, 8); p.sailing = false; for (const [k, r] of w.ships) if (r.bed && U.cheb(r.cells[0][0], r.cells[0][1], sx, sy) < 6) return k; return null; })();
+        const rec = ak && w.ships.get(ak), saved = ak && (w.serialize().ships || {})[ak];
+        o.parked = !!rec && JSON.stringify(rec.bed) === '[0,1]' && !!saved && JSON.stringify(saved.bed) === '[0,1]';
+        if (rec) { const bc = g.shipBedCell(rec, rec.cells[0][0], rec.cells[0][1], rec.dir); g.doBoard(rec, { x: bc[0], y: bc[1] }); g.offBed(); o.board = p.sailing && JSON.stringify(p.ship.bed) === '[0,1]' && !g.isDeckBed(p.x, p.y);
+          const b = g.deckBed(); p.fx = b[0] - p.x; p.fy = b[1] - p.y; g.pressGather(); const asked = !document.getElementById('takeask').classList.contains('hidden'); g.takeYes(); o.take = asked && !p.ship.bed && g.count('床') >= 1; }
+        p.sailing = false; p.ship = null;
+      }
+      ok('v0.9.59 方舟上的床: on an ark a bed goes on the deck (F), blocks that cell, shows in the hold; it turns with the ship; you sleep beside it at sea (the land bed stays your respawn); it stays with the ship when parked and saved; boarding onto it steps you aside; E takes it back', !!at && o.bed === '[0,1]' && o.used === 1 && o.block === false && o.free === true && o.hold && o.turnOk && o.slept && o.parked && o.board && o.take, o);
+      p.x = p.rx = keepX; p.y = p.ry = keepY; p.moveT = 0; }
+    // 孤帆放不下
+    { p.sailing = true; p.ship = Object.assign(World.newShip('孤帆'), { dir: 'v', x0: p.x, y0: p.y }); p.fx = 0; p.fy = 1; g.addItem('床', 1); hold('床'); const n1 = g.count('床'); g.msgText = ''; g.pressPlace();
+      ok('…a lone sail (孤帆) is too narrow for a bed', !p.ship.bed && g.count('床') === n1 && /孤帆太窄/.test(g.msgText), g.msgText); p.sailing = false; p.ship = null; g.removeItem('床', 99); }
+    // 小印畫成圖
+    { g.journalTab = 'ach'; const tP = performance.now(); g.toggleJournal(); await until(() => document.querySelectorAll('#journal-body canvas.ach-seal[data-done]').length >= 52, 15000); const paintMs = Math.round(performance.now() - tP);
+      const cs = [...document.querySelectorAll('#journal-body canvas.ach-seal')], done = cs.filter(c => c.dataset.done).length;
+      const ink = (c) => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 0) n++; return n / (d.length / 4); };
+      const got = cs.find(c => c.dataset.got === '1'), not = cs.find(c => c.dataset.got === '0');
+      g.toggleJournal(); g.journalTab = 'see';
+      g.achQ.length = 0; g.achShowing = false; document.getElementById('achpops').innerHTML = ''; g.achPop('FIRE'); await until(() => document.querySelector('#achpops canvas.ach-seal[data-done]'), 3000); const popC = document.querySelector('#achpops canvas.ach-seal'); const popInk = popC ? ink(popC) : 0;
+      ok('v0.9.59: the in-game seals are the 字有其性 pictures (the same art as Steam): all 52 drawn in the journal, earned and not earned, and in the pop-up', cs.length === 52 && done === 52 && !!not && ink(not) > 0.9 && (!got || ink(got) > 0.9) && popInk > 0.9, { n: cs.length, done, popInk, paintMs });
+      document.getElementById('achpops').innerHTML = ''; g.achShowing = false; }
+    g.test = keepTest; p.awake = keepAw; p.trial = keepTr; p.fight = keepF; w.time = t0; g.ents.list = ents0; p.x = p.rx = keepX; p.y = p.ry = keepY; p.dozeT = 0; p.dozeAt = 0; g.hudSig = ''; }
+  // ============ v0.9.62：極端測試第三輪的修正 ============
+  { // 醒著幾日、懼、亂讀得回來；讀檔不再跳「三日未眠」
+    const aw0 = p.awake; p.awake = 4.5; p.fearT = 2; p.confuseT = 1.5; g.save(); const sv = JSON.parse(localStorage.getItem('xieyi.live')); p.awake = 0; p.fearT = 0; p.confuseT = 0; p.wakeShown = 0; g.load(sv);
+    const r = { aw: p.awake, k: g.wakeK(), shown: p.wakeShown, fear: p.fearT, conf: p.confuseT, saved: sv.player.awake };
+    ok('v0.9.62: how many days you have been awake (不寐) comes back from a save — it used to reset to zero on every load; 懼 and 亂 are kept too, and loading does not pop the 三日未眠 banner again', Math.abs(r.aw - 4.5) < 1e-6 && r.k === 2 && r.shown === 2 && Math.abs(r.fear - 2) < 1e-6 && Math.abs(r.conf - 1.5) < 1e-6 && r.saved === 4.5, r);
+    p.awake = aw0 || 0; p.fearT = 0; p.confuseT = 0; p.wakeShown = 0; p.dozeT = 0; p.dozeAt = 0; g.hudSig = ''; }
+  { // 照遊戲時間漲，不照幀率
+    const D = XIEYI.DAY, t0 = w.time, aw0 = p.awake, tr0 = p.trial, f0 = p.fight; p.fight = null; p.trial = null; w.time = 4.5 * D; p.awake = 0.5;
+    for (let i = 0; i < 1440; i++) g.wakeTick(1 / 144); const a1 = p.awake - 0.5;
+    p.awake = 0.5; p.trial = { id: '封豨' }; for (let i = 0; i < 600; i++) g.wakeTick(1 / 60); const a2 = p.awake - 0.5; p.trial = tr0;
+    w.time = t0; p.awake = aw0 || 0; p.dozeAt = 0; p.dozeT = 0; p.fight = f0;
+    ok('v0.9.62: the days awake grow with game time, not with the frame rate — 1440 frames at 144 Hz add ten seconds of a day (each frame used to be rounded to four decimals: nothing at 60 Hz on 資深, nothing at 144 Hz on any difficulty); in a trial it adds four tenths of that', Math.abs(a1 - 10 / D) < 1e-7 && Math.abs(a2 - 4 / D) < 1e-7, { a1, want: 10 / D, a2 }); }
+  { // 打盹時打開介面就醒；觀星時打盹就低頭
+    p.dozeT = 1; const why = g.gazeBlock(); g.paused = true; g.frameStep(performance.now()); const d1 = p.dozeT; g.paused = false; g.frameStep(performance.now());
+    ok('v0.9.62: a doze ends when a panel opens or the game pauses (crafting used to do nothing while the doze sat frozen), and a doze lowers your gaze from the stars', d1 === 0 && /打了個盹/.test(why), { d1, why }); }
+  { // 割草驚出的蛛不落在人身上
+    const cx = p.x, cy = p.y + 1, keep = []; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const x = cx + dx, y = cy + dy; if (x === p.x && y === p.y) continue; keep.push([x, y, w.get(x, y)]); w.set(x, y, '草'); }
+    let made = 0, on = 0; for (let i = 0; i < 200; i++) { const sp = g.ents.spawnSpiderNear(cx, cy, p.x, p.y); if (sp) { made++; if (sp.x === p.x && sp.y === p.y) on++; g.ents.remove(sp); } }
+    for (const [x, y, ch] of keep) w.set(x, y, ch);
+    ok('v0.9.62: a spider startled out of cut grass never lands on your own tile (about one in eight used to)', made > 100 && on === 0, { made, on }); }
+  { // 共工的淖與焦不落在磚上
+    const bx = p.x + 3, by = p.y, was = w.get(bx, by); w.set(bx, by, '磚'); g.mud = null; g.mudSet(bx, by); const mudBrick = !!(g.mud && g.mud.has(U.key(bx, by)));
+    g.burns = []; g.gongMeteor({ type: '共工' }, [[bx, by]]); const burnBrick = (g.burns || []).some(b => b.x === bx && b.y === by);
+    w.set(bx, by, '草'); g.mudSet(bx, by); const mudGrass = !!(g.mud && g.mud.has(U.key(bx, by))); g.burns = []; g.gongMeteor({ type: '共工' }, [[bx, by]]); const burnGrass = (g.burns || []).some(b => b.x === bx && b.y === by);
+    w.set(bx, by, was); g.mud = null; g.burns = []; g.fx.length = 0;
+    ok('v0.9.62: 共工\'s mud and meteor scorch do not land on a brick (it used to be drawn as 淖／焦, looking walkable while still a wall); on grass they do', !mudBrick && !burnBrick && mudGrass && burnGrass, { mudBrick, burnBrick, mudGrass, burnGrass }); }
+  { // 戰事一了，魔王的窒、毒跟著解
+    const f0 = p.fight; p.chokeT = 3; p.chokePer = 2; p.chokeBy = { name: '大風', big: true, shade: false }; p.poisonT = 4; p.poisonPer = 1; p.poisonBy = { name: '修蛇', big: true }; p.fight = null; g.endFight(); const r1 = { choke: p.chokeT, poison: p.poisonT };
+    p.chokeT = 3; p.chokePer = 2; p.chokeBy = { name: '大風', big: true }; g.save(); const sv = JSON.parse(localStorage.getItem('xieyi.live')); g.load(sv); const r2 = { choke: p.chokeT, by: p.chokeBy };
+    p.fight = f0; p.chokeT = 0; p.chokePer = 0; p.chokeBy = null; p.poisonT = 0; p.poisonPer = 0; p.poisonBy = null;
+    ok('v0.9.62: when a boss fight ends (won, surrendered, out of time, died) the boss\'s choke and poison end too — after surrendering, the choke used to kill you outside and count as a boss death; a save made after the fight does not bring the choke back', r1.choke === 0 && r1.poison === 0 && r2.choke === 0 && !r2.by, { r1, r2 }); }
+  { // 牆角：斜著隔兩塊磚，咬不到、打不到、走不過
+    const cells = [[p.x + 1, p.y], [p.x, p.y - 1], [p.x + 1, p.y - 1]], keep = cells.map(([x, y]) => [x, y, w.get(x, y)]);
+    w.set(p.x + 1, p.y, '磚'); w.set(p.x, p.y - 1, '磚'); w.set(p.x + 1, p.y - 1, '草');
+    const E = g.ents, shut = E.cornerShut(p.x, p.y, p.x + 1, p.y - 1, '狼'), ghost = E.cornerShut(p.x, p.y, p.x + 1, p.y - 1, '魄');
+    const keepT = p.tools, keepI = p.tool; p.tools = [{ n: '石刀', c: 1, dur: 30 }]; p.tool = 0; p.atkT = 0; p.sta = p.staMax; g.barSig = '';
+    const wolf = E.add('狼', p.x + 1, p.y - 1, { moveT: 99 }); const hp0 = wolf.hp; p.fx = 1; p.fy = -1; g.msgText = ''; g.attack(wolf, { x: p.x + 1, y: p.y - 1 }); const hp1 = wolf.hp, msg = g.msgText;
+    w.set(p.x, p.y - 1, '草'); const open1 = E.cornerShut(p.x, p.y, p.x + 1, p.y - 1, '狼'); p.atkT = 0; g.attack(wolf, { x: p.x + 1, y: p.y - 1 }); const hp2 = wolf.hp;
+    E.remove(wolf); p.tools = keepT; p.tool = keepI; g.barSig = ''; for (const [x, y, ch] of keep) w.set(x, y, ch); p.fx = 0; p.fy = 1;
+    ok('v0.9.62: through a wall corner (a brick on both sides of the diagonal) a wolf cannot bite you and your blade cannot reach it, as you cannot walk through it; a wraith passes, and with one side open the diagonal works again', shut && !ghost && hp1 === hp0 && /牆角/.test(msg) && !open1 && hp2 < hp0, { shut, ghost, hp0, hp1, hp2, msg }); }
+  { // 光暈先模糊好存起來
+    const R = g.renderer; R.haloCache = null; const a = R.haloBmp('磚', [255, 200, 120], 30, 12), b = R.haloBmp('磚', [255, 200, 120], 30, 12), d = a.c.getContext('2d').getImageData(0, 0, a.c.width, a.c.height).data; let ink = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 8) ink++;
+    ok('v0.9.62: the glow around a lamp-lit wall glyph is blurred once and kept as a bitmap (it was redrawn with shadowBlur for every brick every frame — half the night\'s frame time with many lamps)', a === b && R.haloCache.size === 1 && ink > 50, { size: R.haloCache.size, w: a.c.width, ink }); }
+  { // 成就：破曉、待旦等到天亮；刳木為舟要下了水；調和試玩拿得到；兩個分頁不互蓋
+    const A = window.ACH, h0 = A.has, u0 = A.unlock, t0 = w.time, D = XIEYI.DAY, hold0 = p.hold, ships0 = w.ships, ship0 = p.ship;
+    A.has = () => false; A.unlock = () => true; const has = (id) => g.achScan().indexOf(id) >= 0;
+    w.time = 1 * D + 0.02 * D; const dawnMid = has('DAWN'); w.time = 1 * D + (g.dawnT() + 0.01) * D; const dawnSun = has('DAWN');
+    w.time = 13 * D + 0.02 * D; const n13Mid = has('NIGHT13'); w.time = 13 * D + (g.dawnT() + 0.01) * D; const n13Sun = has('NIGHT13');
+    p.hold = [{ n: '孤帆', c: 1, ship: { hp: 120 } }]; p.ship = null; w.ships = new Map(); const shipHold = has('SHIP');
+    A.has = h0; A.unlock = u0; w.time = t0; p.hold = hold0; w.ships = ships0; p.ship = ship0;
+    const free = A.LIST.map(a => a.id).filter(id => !A.has(id) && ['FU', 'LOCUST', 'BOLT'].indexOf(id) < 0), raw0 = localStorage.getItem(A.KEY);
+    let merged = null; if (free.length >= 2) { A.reload(); const o = JSON.parse(localStorage.getItem(A.KEY) || '{"v":1,"got":{}}'); o.got[free[0]] = { t: 1 }; localStorage.setItem(A.KEY, JSON.stringify(o)); A.unlock(free[1], { day: 1 }); const st = JSON.parse(localStorage.getItem(A.KEY)); merged = !!st.got[free[0]] && !!st.got[free[1]]; }
+    if (raw0 === null) localStorage.removeItem(A.KEY); else localStorage.setItem(A.KEY, raw0); A.reload();
+    ok('v0.9.62: 破曉 and 待旦 wait for the sunrise after the first and the thirteenth night (they used to come at midnight); 刳木為舟 needs a boat in the water, not just in the hold; 調和 is marked as reachable in the demo; an unlock in one tab no longer wipes one made in another', !dawnMid && dawnSun && !n13Mid && n13Sun && !shipHold && A.BY.HARMONY.demo === 1 && merged === true && !/魄頭一回/.test(A.BY.NIGHT13.desc), { dawnMid, dawnSun, n13Mid, n13Sun, shipHold, merged }); }
+  { // 手改的怪存檔讀得進
+    g.save(); const sv = JSON.parse(localStorage.getItem('xieyi.live')), bad = JSON.parse(JSON.stringify(sv)); bad.player.worn = Object.assign({}, bad.player.worn, { '帽': { n: '木', c: 1 } }); bad.player.meal = { k: '不知道', until: 1e12 }; bad.player.ship = { kind: '孤帆', hp: 10, x0: 'a', y0: 3 }; bad.player.sailing = false;
+    let err = ''; try { g.load(bad); g.hudSig = ''; g.updateHUD(); } catch (e) { err = String(e); } const res = { err, hat: p.worn['帽'], meal: p.meal, x0: p.ship && p.ship.x0 };
+    g.load(sv); g.hudSig = '';
+    ok('v0.9.62: a hand-edited save with 木 worn as a hat, a meal nobody knows and a ship whose corner is not a number loads without error — the hat and the meal are dropped, the ship\'s corner is worked out again', !res.err && !res.hat && !res.meal && res.x0 === undefined, res); }
+  // ============ v0.9.63：使用者對 v0.9.62 四個問題的答覆 ============
+  { // 一、繳住落地的照地上算
+    const a = g.skyFolk({ type: '雕', mode: 'tied' }), b = g.skyFolk({ type: '雕', mode: 'circle' }), c = g.skyFolk({ type: '大風', state: 'tied' }), d = g.skyFolk({ type: '大風', state: 'sky' });
+    ok('v0.9.63: a 蠱雕 or 大風 tied down by 青冥落羽 counts as on the ground (九閽鳴雷 full, 青冥落羽 a tenth); in the air they are still sky folk', !a && b && !c && d, { a, b, c, d }); }
+  { // 三、一次性的提示存檔
+    const w0 = p.warned; p.warned = Object.assign({}, p.warned || {}, { demoLast: true }); g.save(); const sv = JSON.parse(localStorage.getItem('xieyi.live')); p.warned = {}; g.load(sv); const kept = !!(p.warned && p.warned.demoLast);
+    p.warned = w0 || {};
+    ok('v0.9.63: one-time hints (warned) are saved, so a reload does not repeat them', kept && !!(sv.player.warned && sv.player.warned.demoLast), sv.player.warned); }
+  { // 四、讀檔甩掉追兵照蜃罰
+    const c0 = p.cour, E = g.ents; p.cour = 4000; const lv0 = g.level();
+    const wolf = E.add('狼', p.x + 3, p.y, { moveT: 99 }); wolf.chaseAt = w.time; const list = g.pursuit();
+    g.msgText = ''; g.changeDiff(g.diff.key === 'easy' ? 'normal' : 'easy'); const blocked = /追著你/.test(g.msgText); g.diffArm = null;
+    g.save(); const sv = JSON.parse(localStorage.getItem('xieyi.live')); E.remove(wolf); g.load(sv); const lv1 = g.level();
+    p.cour = 4000; const lv2a = g.level(); const wolf2 = E.add('狼', p.x + 3, p.y, { moveT: 99 }); wolf2.chaseAt = w.time - 30; const stale = g.pursuit(); g.save(); const sv2 = JSON.parse(localStorage.getItem('xieyi.live')); E.remove(wolf2); g.load(sv2); const lv2 = g.level();
+    p.cour = 4000; const tooth = E.add('齒', p.x + 6, p.y, { moveT: 99 }); const mini = g.pursuit(); E.remove(tooth);
+    p.cour = c0; g.save(); g.hudSig = ''; g.courSig = '';
+    ok('v0.9.63: a beast chasing you, or a 鑿齒／蠱雕／畢方 still in the fight, is written into the save; reading that save drops courage five levels, the same as an unresolved 蜃 — a beast that stopped chasing does not count, and while chased the difficulty cannot be changed', Array.isArray(list) && list.indexOf('狼') >= 0 && sv.chase && sv.chase.indexOf('狼') >= 0 && lv1 === lv0 - 5 && stale === undefined && lv2 === lv2a && Array.isArray(mini) && mini.indexOf('齒') >= 0 && blocked, { list, chase: sv.chase, lv0, lv1, stale, lv2a, lv2, mini, blocked, msg: g.msgText }); }
+  { // 二、成就的說明寫明條件
+    const B = window.ACH.BY;
+    ok('v0.9.63: the achievement descriptions now say their conditions — 容膝／安居 houses of at most 38 tiles, 乘桴 a named landmass of 400+ tiles, 八荒 the boss territories only once you accept the fight (不周山 also needs the three soul rings)', /三十八格/.test(B.SHELTER.desc) && /三十八格/.test(B.HOME.desc) && /四百格/.test(B.ISLE.desc) && /應戰/.test(B.ZONES.desc) && /魂環/.test(B.ZONES.desc) && /38 tiles/.test(B.SHELTER.enDesc), [B.SHELTER.desc, B.ISLE.desc, B.ZONES.desc]); }
   // ============ v0.9.54：二十八宿都記得到（尾宿在北緯 32° 最高只有 18.5°，原本過不了 25°） ============
   { const Sk = g.sky || window.XIEYI.sky, list = Sk && Sk.xiuNow ? Sk.xiuNow(g) : [], wei = list.find(a => a.n === '尾宿');
     const keepX = p.xiu; p.xiu = {}; const fake = [{ n: '尾宿', alt: wei ? wei.top - 2 : 16, top: wei ? wei.top : 18.5, south: true, mer: 0.5 }, { n: '心宿', alt: 20, top: 33, south: true, mer: 0.6 }]; g.noteXiu(fake);
@@ -4934,7 +5088,7 @@ try {
     await ctx.addInitScript(() => {
       const load = () => JSON.parse(sessionStorage.getItem('__files') || '{"xieyi.carry":"42@1:n"}');
       const save = (f) => sessionStorage.setItem('__files', JSON.stringify(f));
-      window.XIEYI_DISK = { readAll: () => load(), write: (k, v) => { const f = load(); f[k] = v; save(f); return true; },
+      window.XIEYI_DISK = { readAll: () => sessionStorage.getItem('__fail') ? null : load(), write: (k, v) => { const f = load(); f[k] = v; save(f); return true; },
         remove: (k) => { const f = load(); delete f[k]; save(f); return true; }, backup: (k, v) => { sessionStorage.setItem('__bak.' + k, v); return true; }, dir: () => '/fake/saves' };
     });
     const dp = await ctx.newPage(); dp.on('pageerror', (e) => errors.push('disk page: ' + e.message));
@@ -4949,6 +5103,17 @@ try {
     await dp.reload({ waitUntil: 'load' });
     const d3 = await dp.evaluate(() => localStorage.getItem('xieyi.slot'));
     ok2('v0.9.43: a key whose file was deleted elsewhere is deleted here too once this machine has synced before', d3 === null, d3);
+    { // v0.9.62：本機比較新的留本機的；成就兩邊併起來；讀不到資料夾那一回拿掉記號，下次照第一次對，這一回玩的不被刪
+      await dp.evaluate(() => { localStorage.setItem('xieyi.save.v5.4', JSON.stringify({ savedAt: 2000, who: 'local' })); localStorage.setItem('xieyi.ach', JSON.stringify({ v: 1, got: { FIRE: { t: 1 } } }));
+        const f = JSON.parse(sessionStorage.getItem('__files')); f['xieyi.save.v5.4'] = JSON.stringify({ savedAt: 1000, who: 'file' }); f['xieyi.ach'] = JSON.stringify({ v: 1, got: { DAWN: { t: 2 } } }); sessionStorage.setItem('__files', JSON.stringify(f)); });
+      await dp.reload({ waitUntil: 'load' });
+      const d4 = await dp.evaluate(() => { const f = JSON.parse(sessionStorage.getItem('__files')), ach = JSON.parse(localStorage.getItem('xieyi.ach')); return { local: JSON.parse(localStorage.getItem('xieyi.save.v5.4')).who, file: JSON.parse(f['xieyi.save.v5.4']).who, bak: sessionStorage.getItem('__bak.xieyi.save.v5.4'), ach: Object.keys(ach.got).sort().join(','), achFile: Object.keys(JSON.parse(f['xieyi.ach']).got).sort().join(',') }; });
+      ok2('v0.9.62: when both sides have a save and they differ, the newer one (by its save time) wins — a newer local save is written back to the file (the older file goes to the backup), where before the file always won; achievements from both sides are merged', d4.local === 'local' && d4.file === 'local' && /file/.test(d4.bak || '') && d4.ach === 'DAWN,FIRE' && d4.achFile === 'DAWN,FIRE', d4);
+      await dp.evaluate(() => sessionStorage.setItem('__fail', '1')); await dp.reload({ waitUntil: 'load' });
+      const d5 = await dp.evaluate(() => { localStorage.setItem('xieyi.save.v5.5', JSON.stringify({ savedAt: 3000, who: 'offline' })); return { fail: !!window.XIEYI_DISK_FAIL, on: !!window.XIEYI_DISK_ON, mark: localStorage.getItem('xieyi.disk'), note: document.getElementById('backup-note').textContent, hidden: document.getElementById('backup-note').classList.contains('hidden') }; });
+      await dp.evaluate(() => sessionStorage.removeItem('__fail')); await dp.reload({ waitUntil: 'load' });
+      const d6 = await dp.evaluate(() => { const f = JSON.parse(sessionStorage.getItem('__files')); return { local: localStorage.getItem('xieyi.save.v5.5'), file: f['xieyi.save.v5.5'], mark: localStorage.getItem('xieyi.disk') }; });
+      ok2('v0.9.62: if the save folder cannot be read, the start page says so and the sync mark is dropped — next time the folder is readable it syncs as the first time: what was saved meanwhile is written to a file, not deleted as "removed elsewhere"', d5.fail && !d5.on && d5.mark === null && !d5.hidden && /存檔資料夾/.test(d5.note) && !!d6.local && d6.file === d6.local && d6.mark === '1', { d5, d6 }); }
     await ctx.close(); }
   ok2('the newest save (slot 1) is selected by default', cards[0].on && cards.slice(1).every(c => !c.on));
   ok2('an occupied card tells island, difficulty, day, courage and time (no night, no slept-nights — v0.6.10)', /島 #7/.test(cards[0].text) && /資深/.test(cards[0].text) && /第 \d+ 日/.test(cards[0].text) && !/夜/.test(cards[0].text) && /膽氣第 \d+ 重/.test(cards[0].text) && !/睡過/.test(cards[0].text) && /存於 \d\d\/\d\d/.test(cards[0].text), cards[0].text);
@@ -4979,6 +5144,17 @@ try {
     await page.evaluate(() => { const g = XIEYI.game; g.save(3); g.mark = { n: 3, t: g.world.time }; g.save(); }); }
   await page.goto(base, { waitUntil: 'load' });
   ok2('the last played slot is selected after reload', await page.$eval('.save-card.on', c => c.dataset.slot) === '3');
+  { // v0.9.62：讀回較早的存檔點再玩，另一格同一局玩得比較久，不算「已存」；別的分頁動過存檔，按下去先重讀、不照舊快照
+    const keep = await page.evaluate(() => ({ s3: localStorage.getItem('xieyi.save.v5.3'), live: localStorage.getItem('xieyi.live') }));
+    await page.evaluate(() => { const k = 'xieyi.save.v5.3', s = JSON.parse(localStorage.getItem(k)); s.played = (s.played || 0) + 1000; localStorage.setItem(k, JSON.stringify(s)); });
+    await page.goto(base, { waitUntil: 'load' });
+    const lt = await page.$eval('#live', e => e.textContent);
+    await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('xieyi.live')); s.savedAt = Date.now() + 5; s.played = (s.played || 0) + 3; localStorage.setItem('xieyi.live', JSON.stringify(s)); });   // 別的分頁剛存了一回
+    await page.click('#live .live-go'); await page.waitForTimeout(150);
+    const st = await page.evaluate(() => ({ game: !!window.XIEYI, hint: document.getElementById('new-hint').textContent }));
+    ok2('v0.9.62: when you go back to an earlier save point and play on, another slot of the same game that was played longer no longer counts as "this moment is saved"; and if another tab saved while this start page was open, the first press re-reads the slots instead of playing the stale copy', /還沒存進格子的進度/.test(lt) && !st.game && /別的分頁/.test(st.hint), { lt: lt.slice(0, 140), st });
+    await page.evaluate((k) => { localStorage.setItem('xieyi.save.v5.3', k.s3); localStorage.setItem('xieyi.live', k.live); }, keep);
+    await page.goto(base, { waitUntil: 'load' }); }
   { await page.click('.diffrow button[data-diff="easy"]'); const de = await page.$eval('#diff-desc', e => e.textContent); await page.click('.diffrow button[data-diff="hard"]'); const dh = await page.$eval('#diff-desc', e => e.textContent); await page.click('.diffrow button[data-diff="normal"]'); const dn = await page.$eval('#diff-desc', e => e.textContent);
     ok2('v0.6.10: the difficulty note tells how long a day is (四百二十／三百六十／三百息)', /一日四百二十息/.test(de) && /一日三百六十息/.test(dn) && /一日三百息/.test(dh), [de, dn, dh]);
     const hint = await page.$eval('#diff-hint', e => ({ t: e.textContent, vis: getComputedStyle(e).display !== 'none', hard: e.classList.contains('hard') }));
@@ -5059,7 +5235,7 @@ try {
       E.list = E.list.filter(e => e.type === '鷹' && e.tame);
       const free = (x, y) => g.pass(x, y) && !E.at(x, y) && !w.shipAt(x, y), d = [[1, 0], [-1, 0], [0, 1], [0, -1]].find(([dx, dy]) => free(p.x + dx, p.y + dy));
       const step = () => { const x0 = p.x, y0 = p.y; p.moveT = 0; const ok = g.tryStep(d[0], d[1]), o = { ok, dur: p.stepDur, walk: w.info(p.x, p.y).walk }; p.x = p.rx = x0; p.y = p.ry = y0; return o; };
-      const k = (o) => o.dur / (0.17 / (o.walk > 0 ? o.walk : 0.6) / g.ironSpeed());   // 跟原本的步子比
+      const k = (o) => o.dur / (0.17 / (o.walk > 0 ? o.walk : 0.6) / g.ironSpeed() / 0.9);   // 跟原本的步子比（v0.9.59 起陸上一步多花 1/0.9，先除掉，這裡只量快五成）
       const a = step(); out.open = k(a);
       const tx = p.x + d[0], ty = p.y + d[1], t0 = w.get(tx, ty), slow = Object.keys(G.DB).find(c => G.DB[c].walk > 0 && G.DB[c].walk < 0.7 && G.DB[c].kind !== 'water' && !G.DB[c].bog && !G.DB[c].stair && G.DB[c].kind !== 'object');
       w.set(tx, ty, slow); const b = step(); out.slow = [slow, b.walk, k(b), b.ok]; w.set(tx, ty, t0);

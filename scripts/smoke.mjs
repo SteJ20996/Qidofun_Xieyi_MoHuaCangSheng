@@ -43,6 +43,7 @@ const result = await page.evaluate(async () => {
     return { x, y };
   };
   const hidden = (id) => document.getElementById(id).classList.contains('hidden');
+  const U_cheb = (e, q) => Math.max(Math.abs(e.x - q.x), Math.abs(e.y - q.y)), U_r4 = (v) => Math.round(v * 1e4) / 1e4;   // v0.9.65
   const bagCells = () => [...document.querySelectorAll('#bagbar .slot')].reduce((a, e) => a + (+e.style.getPropertyValue('--span') || 1), 0);   // 船一艘一條寬格（v0.8.3），照寬算格數
   const takeYes = () => { if (!hidden('takeask')) document.getElementById('takeask-yes').click(); };   // 拆人造的東西會先問，測試裡直接答「拆」
   const calm = () => { p.san = 100; p.insane = false; p.ctrl = true; p.zeroSan = 0; p.hp = Math.max(p.hp, 60); p.knock = 0; setDay(0.53); g.ents.list = g.ents.list.filter(e => e.type !== '魄'); g.action = null; g.keys.clear(); };   // 測試裡真實時間會過，夜裡魄把愜意吸到零人就「手腳不聽使喚」；長等待之後先弄清醒
@@ -240,7 +241,7 @@ const result = await page.evaluate(async () => {
   await until(() => p.dead, 3000);
   ok('fifteenth consecutive bite kills', p.dead, [p.hp, p.biteN]);
   g.ents.remove(snake2); await press('Enter', 20); await sleep(80);
-  ok('respawn keeps 40% of courage (100 → 40)', !p.dead && p.cour === 40, p.cour);
+  ok('respawn keeps half the courage on 人間 (100 → 50; v0.9.65 — it was four tenths on every difficulty)', !p.dead && p.cour === 50, p.cour);
   ok('durable things in the 荷包 are halved', [...w.bags.values()].some(v => v.some(s => s.n === '石劍' && s.dur === 10)), [...w.bags.values()].flat().filter(s => s.dur !== undefined).map(s => s.n + s.dur).join(','));
   ok('belongings drop as one 荷包', w.bags.size >= 1 && [...w.bags.keys()].every(k => { const [x, y] = k.split(',').map(Number); return w.get(x, y) === '包'; }) && [...w.bags.values()].some(v => v.some(s => s.n === '石劍')), w.bags.size);
   // 蜘蛛不惹不咬；除草十分之一出蜘蛛
@@ -568,7 +569,7 @@ const result = await page.evaluate(async () => {
     ok('heat survives a save and load', Math.abs(p.heatT - 42) < 1e-9, p.heatT);
     p.worn['襯'] = lining; setDay(0.53); p.warm = 100; p.hp = 100; p.heatT = 0; p.snowT = 0; g.removeItem('烤肉', 9); g.removeItem('烤魚', 9);
   }
-  // v0.4.13：膽氣加成看難度；神兵減益看難度、兩件只算一重、大師掉力；錦囊六個；跨過燈；櫃裡自動歸類；回血門檻七成五含暖；霧障八方飄、會換形
+  // v0.4.13：膽氣加成看難度；神兵減益看難度、兩件只算一重、宗師掉力；錦囊六個；跨過燈；櫃裡自動歸類；回血門檻七成五含暖；霧障八方飄、會換形
   {
     const l0 = p.cour; p.cour = 0;
     g.diff = XIEYI.DIFF.hard; g.addCourage(20, 'kill'); const ch = p.cour; p.cour = 0;
@@ -780,7 +781,7 @@ const result = await page.evaluate(async () => {
   ok('drunk fruit knocks you out', p.knock === 60 && !hidden('knock'));
   await sleep(1000);
   ok('knockout runs the world at the same pace as the countdown', p.knock < 59 && Math.abs((60 - p.knock) - (w.time - t0k)) < 0.3, [p.knock, w.time - t0k]);
-  p.food = 50; p.san = 50; p.sta = 50; p.knock = 0.1; await until(() => p.knock <= 0, 3000);   // 醒來前重設，免得快慢不同的畫格數影響判定
+  p.food = 50; p.san = 50; p.sta = 50; g.sanAcc = 0; p.knock = 0.1; await until(() => p.knock <= 0, 3000);   // 醒來前重設，免得快慢不同的畫格數影響判定（v0.9.68：每分鐘「鹿呦雀鳴海浪」的計時也歸零，免得剛好在這半息裡 +1）
   ok('waking gives +2 food +1 sanity −5 stamina', hidden('knock') && p.food > 51.7 && p.food <= 52.01 && p.san > 50.8 && p.san <= 51.01 && p.sta > 44.8 && p.sta < 45.6, [p.food, p.san, p.sta]);
   // 櫃
   face(0, -1); w.set(T().x, T().y, '土'); g.ents.list = g.ents.list.filter(e => U.cheb(e.x, e.y, T().x, T().y) > 1); g.addItem('櫃', 1); hold('櫃'); g.pressPlace();   // 先清掉面前那格旁邊的生靈：醉倒那一段世界照走，偶爾有獸晃到面前，放不下櫃（v0.9.35 起獸不站上人那格，晃到面前的機會略多）
@@ -1069,7 +1070,7 @@ const result = await page.evaluate(async () => {
   // ============ v0.4.4：神兵成類、小屋、霧障會動、數值燈與提醒 ============
   calm();
   ok('god weapons have their own craft category 神兵', G.CRAFT_CATS.indexOf('神兵') > 0 && G.RECIPES.find(r => r.id === 'hammer').cat === '神兵' && G.RECIPES.find(r => r.id === 'seagod').cat === '神兵' && !G.RECIPES.some(r => r.cat === '工具' && (r.id === 'hammer' || r.id === 'seagod')));
-  // —— 小屋：牆與門圍起的小空間擋獸、擋魄，多小才算看難度（獸／魄）：入門 28／18、資深 18／8、大師 10／擋不住
+  // —— 小屋：牆與門圍起的小空間擋獸、擋魄，多小才算看難度（獸／魄）：初履 28／18、人間 18／8、宗師 10／擋不住
   { const cx = p.x + 20, cy = p.y + 20, d0 = g.diff;
     const box = (x0, y0, iw, ih) => { for (let dx = -1; dx <= iw; dx++) for (let dy = -1; dy <= ih; dy++) w.set(x0 + dx, y0 + dy, (dx < 0 || dy < 0 || dx === iw || dy === ih) ? '磚' : '土'); };
     const clear = (x0, y0, iw, ih) => { for (let dx = -1; dx <= iw; dx++) for (let dy = -1; dy <= ih; dy++) w.set(x0 + dx, y0 + dy, '草'); };
@@ -1138,7 +1139,7 @@ const result = await page.evaluate(async () => {
     const w2 = new window.World(w.seed); w2.restore(w.serialize()); const f2 = [...w2.fogs.values()][0];
     ok('a restored fog gets a fresh move clock, and keeps its place and shape', !!f2 && f2.moveAt > w2.time && Math.abs(f2.x - fog.x) < 1e-3 && f2.shape.n === fog.shape.n && f2.cells.size === fog.cells.size, f2 && f2.moveAt - w2.time);
     w.fogStep = 1e9; w.removeFog(fog.id); }
-  // —— 數值燈與提醒：不到五成亮燈，不到四分之一彈窗；大師只亮燈
+  // —— 數值燈與提醒：不到五成亮燈，不到四分之一彈窗；宗師只亮燈
   { const bar = (k) => document.getElementById(k + 'fill').parentNode, title = () => document.getElementById('warn-title').textContent;
     g.warnEnabled = true; p.warnLow = {}; p.hp = p.hpMax; p.food = 100; p.warm = 100; p.sta = p.staMax; p.san = 100; g.hudSig = ''; g.updateHUD(); await sleep(80);
     ok('all five full: nothing flashes, no popup; the old lamp dots are gone', !bar('hp').classList.contains('warn') && !bar('san').classList.contains('warn') && hidden('warn') && document.querySelectorAll('.bar .lamp').length === 0 && getComputedStyle(bar('hp')).animationName === 'none');
@@ -1728,7 +1729,7 @@ const result = await page.evaluate(async () => {
     ok('v0.6.7: either mouse button on the tile beside you acts like E (gathers), never places', w.get(X + 1, Y) === '草' && !!g.action && g.action.type === 'gather', [w.get(X + 1, Y), g.action && g.action.type]);
     g.action = null; g.removeItem('磚', 9);
     for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) w.set(X + dx, Y + dy, w.base(X + dx, Y + dy)); }
-  // ============ v0.6.10：一日多長看難度（入門 420、資深 360、大師 300） ============
+  // ============ v0.6.10：一日多長看難度（初履 420、人間 360、宗師 300） ============
   { const W = window.World, sv = JSON.parse(JSON.stringify(w.serialize())); sv.dayLen = 300; sv.time = 300 * 5 + 300 * 0.6; sv.scarecrows = { '0,0': sv.time + 100 };
     W.setDay(420); const we = new W(w.seed), fresh = we.time; we.restore(sv, 6); const keep = we.serialize().dayLen;
     W.setDay(360); const wn = new W(w.seed); wn.restore(w.serialize(), g.day());
@@ -1757,7 +1758,7 @@ const result = await page.evaluate(async () => {
       a.hp = 0; g.kill(a); g.miniBars(); const az = [...document.querySelectorAll('#minibars .minibar')].find(m => /蜃/.test(m.textContent));
       ok('v0.8.21: slain, its bar drops to 0 and stays five seconds', !!az && az.classList.contains('dead') && /0／1100 · 斃了/.test(az.textContent) && parseFloat(az.querySelector('i').style.width) === 0 && g.miniZero[0].until - performance.now() > 4000, az && az.textContent);
       g.miniZero = []; E.remove(c); E.remove(far); g.miniBars(); ok('v0.8.21: …and with none near, no bars', document.querySelectorAll('#minibars .minibar').length === 0); }
-    // 時限：連續在外 1800 息算認輸（資深），快到時先提醒
+    // 時限：連續在外 1800 息算認輸（人間），快到時先提醒
     reset(); p.jing = ['got']; p.jingFor = '封豨'; p.cour = 1000; enter(); g.bossYes(); out();
     const f1 = p.fight; ok('v0.8.10: walking out starts the clock — the toast gives 1800 in a row, 2880 in all, and the 7200 cap', !!f1 && f1.away && f1.awayAt !== undefined && /連續 1800 息/.test(toasts()) && /累積滿 2880 息/.test(toasts()) && /最多 7200 息/.test(toasts()));
     { const sz = g.bossZone('修蛇'), c0 = p.cour, zs = JSON.stringify(p.zones || null); put(sz.x, sz.y); g.updateStats(0.05);
@@ -1778,8 +1779,8 @@ const result = await page.evaluate(async () => {
     // v0.8.13 使用者定：死了也取消這一輪沒取經的加成與指定；死在魔王手上膽氣只減四成
     reset(); p.xuan = { day: 1 }; p.cour = 1000; enter(); g.bossYes(); g.bossYes(); const lay = !!p.fight && p.fight.penal && g.buffLayers() === 1 && p.bossBuff === 0 && g.beadOf('封豨') === 'fightNo';
     p.lastHit = { kind: '力', by: '封豨', big: true, t: w.time }; p.hp = 0; g.die('傷'); const dt13 = document.getElementById('dead-text').textContent;
-    ok('v0.8.13: dying with the layer on cancels it — no layer, the black question mark wiped (v0.8.21); the fight is over', lay && p.bossBuff === 0 && g.buffLayers() === 0 && g.beadOf('封豨') === '' && !p.fight && /那一層取消了/.test(dt13) && p.deathKeep === 0.6, [lay, p.bossBuff, dt13.slice(-60)]);
-    g.respawn(); ok('v0.8.13: …and courage loses four tenths (1000 → 600)', p.cour === 600, p.cour); p.sailing = false; p.ship = null;
+    ok('v0.8.13: dying with the layer on cancels it — no layer, the black question mark wiped (v0.8.21); the fight is over', lay && p.bossBuff === 0 && g.buffLayers() === 0 && g.beadOf('封豨') === '' && !p.fight && /那一層取消了/.test(dt13) && p.deathKeep === 0.7, [lay, p.bossBuff, dt13.slice(-60)]);
+    g.respawn(); ok('v0.8.13: …and courage loses three tenths on 人間 (1000 → 700; v0.9.65, it was four tenths)', p.cour === 700, p.cour); p.sailing = false; p.ship = null;
     // 拿錯經卷（v0.8.21 使用者定：照樣加一層；紅色「確認」按兩次；認輸了那一卷還在。v0.8.22 使用者定：斃得了，斃了的那顆打黑叉，手上那一卷的紅圈不變）
     reset(); p.xuan = { day: 1 }; p.jingFor = '修蛇'; p.cour = 1000; enter();
     const wt = document.getElementById('bossask-title').textContent, wa = document.getElementById('bossask-text').textContent, yb = document.getElementById('bossask-yes');
@@ -1900,7 +1901,7 @@ const result = await page.evaluate(async () => {
     ok('v0.8.9: with the scroll taken there is no question and no layer (one press); the bead is a red question mark (v0.8.21)', !/當真要闖/.test(a3) && g.buffLayers() === 0 && hog().max === 2500 && g.beadOf('封豨') === 'fightJing');
     g.kill(hog()); ok('v0.8.21: slaying 封豨 with its scroll — a 豨牙 (no bag slot) for 玄武, the bead a solid vermilion dot, the 虎魄 third of the soul ring lights', p.trophies['封豨'] && p.trophies['封豨'].n === '豨牙' && !g.has('豨牙') && g.beadOf('封豨') === 'won' && p.bosses['封豨'].jing === true && /豨牙/.test(toasts()) && /虎魄亮了起來/.test(toasts()), p.trophies);
     { g.courSig = ''; await sleep(100); const rg = document.getElementById('soulring'), ft = p.feats[p.feats.length - 1].text;
-      ok('v0.8.21: …the ring shows it in full colour, and the feat records the difficulty and that it was solo, with no layer', rg.classList.contains('b') && !rg.classList.contains('b1') && /禽封豨於桑林 · 資深 · 獨力$/.test(ft), [rg.className, ft]); }
+      ok('v0.8.21: …the ring shows it in full colour, and the feat records the difficulty and that it was solo, with no layer', rg.classList.contains('b') && !rg.classList.contains('b1') && /禽封豨於桑林 · 人間 · 獨力$/.test(ft), [rg.className, ft]); }
     g.bossSig = ''; g.bossBar(); { const bz = document.getElementById('bossbar'); ok('v0.8.20: slain — the life bar drops to 0 and stays five seconds (v0.8.21)', !bz.classList.contains('hidden') && /^封豨/.test(bz.textContent) && /0／2500/.test(bz.textContent) && /斃了/.test(bz.textContent) && document.getElementById('bossbar-fill').style.width === '0%' && g.bossZero.until - performance.now() > 4000, bz.textContent);
       g.bossZero.until = 0; g.bossBar(); ok('v0.8.20: …then it goes', bz.classList.contains('hidden')); }
     g.jingTalk(); const jt2 = document.getElementById('talk-text').textContent; g.talkPick('last');
@@ -2058,11 +2059,11 @@ const result = await page.evaluate(async () => {
       E.remove(hp); for (const [a, b, c] of old) w.set(a, b, c); }
     // 死因：剛挨的那一下打死的就算傷，中著毒也一樣（死在魔王手上膽氣照樣只減一半）
     { const bags0 = new Set(w.bags.keys()); p.cour = 100; p.poisonT = 5; p.poisonPer = 1; p.lastHit = { kind: '力', by: '封豨', big: true, t: w.time }; p.hp = 0; g.updateStats(0.01);
-      ok('v0.8.8: killed by a boss while poisoned still counts as wounds — four tenths of the courage lost (v0.8.13)', p.dead && p.deathKeep === 0.6, [p.dead, p.deathKeep]);
+      ok('v0.8.8: killed by a boss while poisoned still counts as wounds — the boss tier of the courage kept (人間 seven tenths, v0.9.65)', p.dead && p.deathKeep === 0.7, [p.dead, p.deathKeep]);
       const d0 = p.deaths, sv = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot)));
-      ok('v0.8.8: the save made at death remembers it (dead, the words on the screen, six tenths kept)', sv.player.dead === true && /傷重而亡/.test(sv.player.deadText) && sv.player.deathKeep === 0.6);
+      ok('v0.8.8: the save made at death remembers it (dead, the words on the screen, seven tenths kept)', sv.player.dead === true && /傷重而亡/.test(sv.player.deadText) && sv.player.deathKeep === 0.7);
       g.load(sv); g.showDead(); ok('v0.8.8: read back on the death screen, you are still dead — not killed a second time', p.dead && p.deaths === d0 && !hidden('dead') && /傷重而亡/.test(document.getElementById('dead-text').textContent), [p.deaths, d0]);
-      g.respawn(); ok('v0.8.8: …and waking keeps six tenths (100 → 60)', p.cour === 60 && !p.dead, p.cour); p.poisonT = 0; p.poisonPer = 0; p.hp = 100;
+      g.respawn(); ok('v0.8.8: …and waking keeps seven tenths (100 → 70)', p.cour === 70 && !p.dead, p.cour); p.poisonT = 0; p.poisonPer = 0; p.hp = 100;
       for (const k of [...w.bags.keys()]) if (!bags0.has(k)) { w.bags.delete(k); w.set(...U.unkey(k), '草'); } put(p0.x, p0.y); }
     // 打著仗不能睡
     { const bt = w.get(p.x + 1, p.y); w.set(p.x + 1, p.y, '床'); p.fight = { id: '封豨' }; g.msgText = ''; g.sleep();
@@ -2196,7 +2197,7 @@ const result = await page.evaluate(async () => {
     // 進地界先問
     p.sailing = true; p.ship = World.newShip('孤帆'); put(z.x + 103, z.y); g.updateStats(0.05); put(z.x + 98, z.y); g.updateStats(0.05);
     const ask = document.getElementById('bossask-text').textContent;
-    ok('v0.8.7: sailing into 封豨\'s ground (桑林, radius 100) asks first — locked difficulty, the cost of giving up (認輸, v0.8.9), four tenths of courage on death (v0.8.13), the guard', !hidden('bossask') && /封豨/.test(ask) && /認輸/.test(ask) && /膽氣只減四成/.test(ask) && /獨力/.test(ask) && /白虎/.test(ask), ask);
+    ok('v0.8.7: sailing into 封豨\'s ground (桑林, radius 100) asks first — locked difficulty, the cost of giving up (認輸, v0.8.9), three tenths of courage on death on 人間 (v0.9.65), the guard', !hidden('bossask') && /封豨/.test(ask) && /認輸/.test(ask) && /膽氣只減三成/.test(ask) && /獨力/.test(ask) && /白虎/.test(ask), ask);
     g.bossNo(); ok('v0.8.7: 先不 steps you back out', p.x === z.x + 103 && !p.fight && hidden('bossask'), [p.x, z.x]);
     // v0.9.8 使用者定：一個遊戲日只問一次；要打，暫停面板按「叫陣」
     { g.msgText = ''; put(z.x + 98, z.y); g.updateStats(0.05); const again = !hidden('bossask');
@@ -2222,7 +2223,7 @@ const result = await page.evaluate(async () => {
     ok('v0.8.7: from three to ten tiles off it winds up a charge (豕突), the path marked', h.state === 'wind' && h.cdx === 1 && h.cdy === 0, [h.state, h.cdx, h.cdy]);
     h.windT = 0; E.hogTimers(h, g, p, 0.01); for (let i = 0; i < 14 && h.state === 'charge'; i++) { h.moveT = 0; E.update(0.01, g); }
     ok('v0.8.7: …then charges straight in — 40, 力', Math.abs(100 - p.hp - U.r4(40 * g.takenMult())) < 1e-6 && /豕突/.test(g.msgText), [100 - p.hp, g.msgText]);
-    // 護駕：資深命只剩一點時鎖血一息半，之後求教過的神獸擋六息；一場只一次；大師不鎖
+    // 護駕：人間命只剩一點時鎖血一息半，之後求教過的神獸擋六息；一場只一次；宗師不鎖
     g.diff = DIFF.normal; p.bai = true; p.hp = 5; p.fight.locked = false; g.bossHit(h, 40, '力', '豕突');
     ok('v0.8.7: a killing blow on normal leaves you at 1 and locks you for 1.5 breaths', p.hp === 1 && p.lockT === 1.5 && /命懸一線/.test(toasts()), [p.hp, p.lockT]);
     ok('v0.8.7: while locked it cannot hurt you', g.bossHit(h, 40, '力', '撞') === 0 && p.hp === 1);
@@ -2261,13 +2262,13 @@ const result = await page.evaluate(async () => {
     put(z.x + 98, z.y); g.updateStats(0.05); ok('v0.8.9: walking back in, 封豨 comes out again at full life, no question asked', !!hog() && hog().hp === 2500 && !p.fight.away && hidden('bossask'));
     // 死在戰中：膽氣減半；v0.8.12 起死了這一場就結束（使用者定：不算同一場）
     p.cour = 100; p.lastHit = { kind: '力', by: '封豨', big: true, t: w.time }; p.hp = 0; g.die('傷');
-    ok('v0.8.12: dying in the fight ends it (使用者定：死了不算同一場) — 封豨 goes home to heal, the difficulty lock is off; four tenths of the courage lost (v0.8.13)', !p.fight && !hog() && !g.inBossFight() && /封豨回桑林去了/.test(document.getElementById('dead-text').textContent) && /這一場算結束了/.test(document.getElementById('dead-text').textContent) && p.deathKeep === 0.6, document.getElementById('dead-text').textContent);
-    g.respawn(); ok('v0.8.7: …courage 100 → 60', p.cour === 60, p.cour);
+    ok('v0.8.12: dying in the fight ends it (使用者定：死了不算同一場) — 封豨 goes home to heal, the difficulty lock is off; three tenths of the courage lost on 人間 (v0.9.65)', !p.fight && !hog() && !g.inBossFight() && /封豨回桑林去了/.test(document.getElementById('dead-text').textContent) && /這一場算結束了/.test(document.getElementById('dead-text').textContent) && p.deathKeep === 0.7, document.getElementById('dead-text').textContent);
+    g.respawn(); ok('v0.8.7: …courage 100 → 70 (人間, v0.9.65)', p.cour === 70, p.cour);
     // 獨力斃之：記成就（寫明難度）
     p.inBoss = {}; put(z.x + 98, z.y); g.updateStats(0.05); const asked2 = !hidden('bossask'); g.bossYes(); const h3 = hog(); const c0 = p.cour;
     ok('v0.8.12: going back after dying asks again — a new fight, the clock starts over', asked2 && !!h3 && p.fight && Math.abs(g.bossTimes(p.fight).all) < 1, [asked2, !!h3]);
     g.kill(h3);
-    ok('v0.8.7: slain alone — recorded with the difficulty as a feat, courage up, meat', p.bosses['封豨'] && p.bosses['封豨'].solo && p.feats.length === 1 && /禽封豨於桑林 · 資深 · 獨力/.test(p.feats[0].text) && p.cour > c0 && !p.fight && /禽封豨於桑林/.test(toasts()) && /\+6%/.test(toasts()), p.feats);
+    ok('v0.8.7: slain alone — recorded with the difficulty as a feat, courage up, meat', p.bosses['封豨'] && p.bosses['封豨'].solo && p.feats.length === 1 && /禽封豨於桑林 · 人間 · 獨力/.test(p.feats[0].text) && p.cour > c0 && !p.fight && /禽封豨於桑林/.test(toasts()) && /\+6%/.test(toasts()), p.feats);
     g.journalTab = 'see'; g.toggleJournal(); const jt = document.getElementById('journal-body').textContent; g.toggleJournal();
     ok('v0.8.7: the journal lists the boss and the feat', /大魔王/.test(jt) && /戰績/.test(jt) && /獨力/.test(jt), jt.slice(-120));
     p.inBoss = {}; put(z.x + 98, z.y); g.updateStats(0.05); ok('v0.8.7: once slain, its ground no longer asks', hidden('bossask') && !p.fight);
@@ -2344,10 +2345,10 @@ const result = await page.evaluate(async () => {
     ok('v0.8.5: hurt() takes the damage and remembers who dealt it', Math.abs(p.hp - (80 - d1)) < 1e-6 && d1 > 0 && p.lastHit.by === '白虎' && p.lastHit.big && p.lastHit.kind === '震');
     // 死在神獸手上：膽氣只掉一半；平常掉六成
     p.cour = 100; p.hp = 0.5; g.hurt(5, '震', { name: '白虎', big: true }); g.die('傷');
-    ok('v0.8.5: killed by the 白虎 the death note says courage loses only four tenths (v0.8.13; it was half)', /死在白虎手上，膽氣只減四成/.test(document.getElementById('dead-text').textContent) && p.deathKeep === 0.6, document.getElementById('dead-text').textContent);
-    g.respawn(); ok('v0.8.5: …and on waking courage is six tenths of what it was', p.cour === 60, p.cour);
+    ok('v0.8.5: killed by the 白虎 the death note says courage loses only three tenths on 人間 (v0.9.65; four tenths before)', /死在白虎手上，膽氣只減三成/.test(document.getElementById('dead-text').textContent) && p.deathKeep === 0.7, document.getElementById('dead-text').textContent);
+    g.respawn(); ok('v0.8.5: …and on waking courage is seven tenths of what it was', p.cour === 70, p.cour);
     p.cour = 100; p.hp = 0.5; g.hurt(5, '力', { name: '狼' }); g.die('傷'); g.respawn();
-    ok('v0.8.5: killed by an ordinary beast courage still falls by six tenths', Math.abs(p.cour - 40) < 1e-9, p.cour);
+    ok('v0.8.5: killed by an ordinary beast courage falls by half on 人間 (v0.9.65)', Math.abs(p.cour - 50) < 1e-9, p.cour);
     p.cour = cour0; p.hp = 100; g.courSig = '';
     // 鑿齒：只在西邊的外島走出來
     const west = G.isles(g.seed).filter(i => i.cx < -350 && !G.zoneAt(i.cx, i.cy, g.seed)).sort((a, b) => b.R - a.R)[0];
@@ -2465,7 +2466,7 @@ const result = await page.evaluate(async () => {
     hrows[2].dispatchEvent(new MouseEvent('mousedown', { bubbles: true })); const clicked = p.holdSel;
     await press('KeyB', 20); const b1 = p.holdSel; await press('KeyB', 20); const b2 = p.holdSel;
     ok('v0.8.19: clicking a row selects that ship; B steps through them (and back to none)', clicked === 2 && b1 === -1 && b2 === 0, [clicked, b1, b2]);
-    // 落水放船下水：資深撐四息，一動就重來，一回最多三艘
+    // 落水放船下水：人間撐四息，一動就重來，一回最多三艘
     p.bag = []; p.hold = []; g.addItem('孤帆', 1); g.addItem('方舟', 1); hold('孤帆'); p.swimShips = 0; p.deploy = null; g.pressPlace();
     ok('v0.8.3: swimming with a 孤帆 in hand, F starts setting it down — four breaths on normal', !!p.deploy && p.deploy.n === '孤帆' && Math.abs(p.deploy.t - 4) < 1e-6 && /撐住孤帆/.test(g.msgText), p.deploy);
     p.x += 1; g.tickDeploy(0.1); ok('v0.8.3: moving lets the hull drift off — start over', !p.deploy && /重新撐/.test(g.msgText)); p.x -= 1; p.rx = p.x;
@@ -2789,7 +2790,7 @@ const result = await page.evaluate(async () => {
       U.trueRand = () => 0.2; g.kill(E.add('蜃', p.x + 4, p.y + 3, { moveT: 99, fogT: 999 })); U.trueRand = tr;
       ok('v0.8.1: a slain 蜃 drops one 蜃殘體 (64%) or two (36%), not a whole pearl', one === 1 && g.count('蜃殘體') === 3 && g.count('蜃珠') === 0 && /蜃殘體/.test(toasts()), [one, g.count('蜃殘體')]); }
     p.sailing = false; p.ship = null; E.list = E.list.filter(e => e.type !== '青龍');
-    // v0.8.1：九塊蜃殘體加海水瓶三，在火旺的鼎裡熬一顆蜃珠，八成三成；不成退殘體（大師只退八塊），海水瓶不退
+    // v0.8.1：九塊蜃殘體加海水瓶三，在火旺的鼎裡熬一顆蜃珠，八成三成；不成退殘體（宗師只退八塊），海水瓶不退
     p.x = p.rx = p0.x; p.y = p.ry = p0.y; E.px = p.x; E.py = p.y;
     { const tr = U.trueRand, kx = p0.x + 1, ky = p0.y, cnt = () => [g.count('蜃殘體'), g.count('海水瓶'), g.count('蜃珠')].join('/');
       w.set(kx, ky, '鼎'); w.addFuel(kx, ky, 300); face(1, 0); p.sta = 100;
@@ -2999,7 +3000,7 @@ const result = await page.evaluate(async () => {
     w.oreBlocked = ob; w.regrowOres();
     ok('v0.6.10: once they step off, the 石 turns back into iron', w.get(X, Y) === '鐵' && !w.ores.has(K(X, Y)));
     w.ores.clear(); for (let i = 0; i < 6; i++) w.set(X + i, Y, '草'); g.removeItem('鐵礦', 99); g.removeItem('鎢礦', 99); p.cour = c0; }
-  // ============ v0.6.10：入門餓得慢兩成 ============
+  // ============ v0.6.10：初履餓得慢兩成 ============
   { const d0 = g.diff, f0 = p.food; p.food = 50; g.diff = XIEYI.DIFF.normal; g.updateStats(1); const dn = 50 - p.food; p.food = 50; g.diff = XIEYI.DIFF.easy; g.updateStats(1); const de = 50 - p.food; p.food = 50; g.diff = XIEYI.DIFF.hard; g.updateStats(1); const dh = 50 - p.food; g.diff = d0; p.food = f0;
     ok('v0.6.10: on easy hunger falls 20% slower than normal (hard as normal)', Math.abs(de - dn * 0.8) < 1e-3 && Math.abs(dh - dn) < 1e-3 && Math.abs(dn - 0.14 * g.ironDrain()) < 1e-3 && XIEYI.DIFF.easy.hunger === 0.8, [dn, de, dh]); }
   // ============ v0.6.10：魚多八成、鷹多兩成五 ============
@@ -3036,10 +3037,11 @@ const result = await page.evaluate(async () => {
     const cells = [['磚', [220, 194, 162]], ['甓', [200, 207, 212]], ['墟', [210, 207, 201]], ['門', null]], keep = [];
     for (let i = 0; i < cells.length; i++) { const x = p.x - 3 + i * 2, y = p.y - 3; keep.push([x, y, w.get(x, y)]); w.set(x, y, cells[i][0]); }
     keep.push([p.x - 3, p.y - 1, w.get(p.x - 3, p.y - 1)]); w.set(p.x - 3, p.y - 1, '白');   // 比對用的紙：白紙不畫字（原本用草，量的那一點有時落在草字的暈上、偏暗）
+    const fx0 = g.fx, el0 = g.ents.list; g.fx = []; g.ents.list = el0.filter(e => Math.abs(e.x - p.x) > 8 || Math.abs(e.y - p.y) > 8);   // v0.9.68：量色前拿開飄字（「鹿呦 +1」飄過量的那一點會變藍黑）與附近的生靈
     R.camX = p.rx + 0.5; R.camY = p.ry + 0.5; R.draw(g, 0, performance.now() / 1000);
     const T = R.tile, ox = R.w / 2 - R.camX * T, oy = R.h / 2 - R.camY * T, cv = document.getElementById('world'), cx2 = cv.getContext('2d'), dpr = R.dpr;
     const at = (x, y) => { const d = cx2.getImageData(Math.round((ox + x * T + T * 0.12) * dpr), Math.round((oy + y * T + T * 0.12) * dpr), 1, 1).data; return [d[0], d[1], d[2]]; };
-    const got = cells.map((c, i) => at(p.x - 3 + i * 2, p.y - 3)), paper = at(p.x - 3, p.y - 1);
+    const got = cells.map((c, i) => at(p.x - 3 + i * 2, p.y - 3)), paper = at(p.x - 3, p.y - 1); g.fx = fx0.concat(g.fx); g.ents.list = el0;
     const near = (a, b) => a.every((v, k) => Math.abs(v - b[k]) <= 18);
     ok('v0.9.52: 磚 甓 墟 — the tiles that block light — sit on a solid base (light brown, blue-grey, grey), so they read as blocks, not as words on lit paper', cells.every((c, i) => !c[1] || c[0] === '墟' || near(got[i], c[1])) && !near(paper, cells[0][1]), [got, paper]);   // 墟的角 v0.9.54 起崩掉了，底色由 v0.9.54 那一項照整格量
     ok('v0.9.53: a door has no block under it — it is drawn like a window, on the bare paper', near(got[3], paper), [got[3], paper]);
@@ -3128,12 +3130,12 @@ const result = await page.evaluate(async () => {
     const sv = window.XIEYI_SERVER, keepDemo = sv.demo; sv.demo = { nights: 13 }; A.unlock('PILL', {}); const synced = A.sync(); sv.demo = keepDemo;
     ok('…the demo keeps its unlocks on this machine but tells Steam nothing (the demo is its own App); the full game reports everything it holds on start', sent.join() === 'KILN' && synced === 0 && A.has('PILL') && A.sync() === 2 && sent[1] === 'sync:2', sent);
     const keepB = p.bosses, keepF = p.feats, keepW = p.wish, keepG = p.gold;
-    p.bosses = { '修蛇': { diff: 'hard', solo: true, day: 9, jing: false } }; p.feats = [{ id: '修蛇', text: '斷修蛇 · 大師 · 獨力 · 無經', day: 9 }]; p.wish = { day: 4 };
+    p.bosses = { '修蛇': { diff: 'hard', solo: true, day: 9, jing: false } }; p.feats = [{ id: '修蛇', text: '斷修蛇 · 宗師 · 獨力 · 無經', day: 9 }]; p.wish = { day: 4 };
     const got = g.achScan();
     ok('v0.9.54: what a save already shows is credited when it is read (a boss slain alone without its scroll, a vow made), and not twice', ['XIUSHE', 'SOLO', 'NOJING', 'WISH'].every(id => got.indexOf(id) >= 0) && !got.includes('FENGXI') && !g.achScan().length, got);
     const veilBefore = A.html(); p.gold = true; g.achScan(); const veilAfter = A.html();
     ok('…hidden ones read ？？？ until earned, then show their name', !/服了？服了！/.test(veilBefore) && /？？？/.test(veilBefore) && /服了？服了！/.test(veilAfter), veilAfter.length);
-    ok('v0.9.58: a hidden one not yet earned carries its small hint (始終如一／黃雀在後／不測風雲 — v0.9.60 the last two made subtler), and the hint goes once the real line shows', /始終如一，不假外力/.test(veilBefore) && /螳螂捕蟬，黃雀在後/.test(veilBefore) && /天有不測風雲/.test(veilBefore) && !/別趕盡殺絕|別急著躲/.test(veilBefore) && !/始終如一，不假外力/.test(veilAfter) && /從頭到尾大師/.test(veilAfter), veilBefore.length);
+    ok('v0.9.58: a hidden one not yet earned carries its small hint (始終如一／黃雀在後／不測風雲 — v0.9.60 the last two made subtler), and the hint goes once the real line shows', /始終如一，不假外力/.test(veilBefore) && /螳螂捕蟬，黃雀在後/.test(veilBefore) && /天有不測風雲/.test(veilBefore) && !/別趕盡殺絕|別急著躲/.test(veilBefore) && !/始終如一，不假外力/.test(veilAfter) && /從頭到尾宗師/.test(veilAfter), veilBefore.length);
     p.bosses = keepB; p.feats = keepF; p.wish = keepW; p.gold = keepG;
     g.journalTab = 'ach'; g.toggleJournal(); await sleep(40);
     const jt = document.getElementById('journal-tabs').textContent, jb = document.getElementById('journal-body').textContent; g.toggleJournal(); g.journalTab = 'see';
@@ -3216,7 +3218,7 @@ const result = await page.evaluate(async () => {
     for (let i = 0; i < 1440; i++) g.wakeTick(1 / 144); const a1 = p.awake - 0.5;
     p.awake = 0.5; p.trial = { id: '封豨' }; for (let i = 0; i < 600; i++) g.wakeTick(1 / 60); const a2 = p.awake - 0.5; p.trial = tr0;
     w.time = t0; p.awake = aw0 || 0; p.dozeAt = 0; p.dozeT = 0; p.fight = f0;
-    ok('v0.9.62: the days awake grow with game time, not with the frame rate — 1440 frames at 144 Hz add ten seconds of a day (each frame used to be rounded to four decimals: nothing at 60 Hz on 資深, nothing at 144 Hz on any difficulty); in a trial it adds four tenths of that', Math.abs(a1 - 10 / D) < 1e-7 && Math.abs(a2 - 4 / D) < 1e-7, { a1, want: 10 / D, a2 }); }
+    ok('v0.9.62: the days awake grow with game time, not with the frame rate — 1440 frames at 144 Hz add ten seconds of a day (each frame used to be rounded to four decimals: nothing at 60 Hz on 人間, nothing at 144 Hz on any difficulty); in a trial it adds four tenths of that', Math.abs(a1 - 10 / D) < 1e-7 && Math.abs(a2 - 4 / D) < 1e-7, { a1, want: 10 / D, a2 }); }
   { // 打盹時打開介面就醒；觀星時打盹就低頭
     p.dozeT = 1; const why = g.gazeBlock(); g.paused = true; g.frameStep(performance.now()); const d1 = p.dozeT; g.paused = false; g.frameStep(performance.now());
     ok('v0.9.62: a doze ends when a panel opens or the game pauses (crafting used to do nothing while the doze sat frozen), and a doze lowers your gaze from the stars', d1 === 0 && /打了個盹/.test(why), { d1, why }); }
@@ -3284,6 +3286,157 @@ const result = await page.evaluate(async () => {
   { // 二、成就的說明寫明條件
     const B = window.ACH.BY;
     ok('v0.9.63: the achievement descriptions now say their conditions — 容膝／安居 houses of at most 38 tiles, 乘桴 a named landmass of 400+ tiles, 八荒 the boss territories only once you accept the fight (不周山 also needs the three soul rings)', /三十八格/.test(B.SHELTER.desc) && /三十八格/.test(B.HOME.desc) && /四百格/.test(B.ISLE.desc) && /應戰/.test(B.ZONES.desc) && /魂環/.test(B.ZONES.desc) && /38 tiles/.test(B.SHELTER.enDesc), [B.SHELTER.desc, B.ISLE.desc, B.ZONES.desc]); }
+  // ============ v0.9.66：不推主線也好玩——蠶桑與茶、琴、節令、寫生（使用者定 1、2、5、6） ============
+  { const D = XIEYI.DAY, E = g.ents, keep = { t: w.time, x: p.x, y: p.y, fx: p.fx, fy: p.fy, bag: p.bag, sel: p.sel, san: p.san, warm: p.warm, yu: p.yu, awake: p.awake, worn: Object.assign({}, p.worn), sta: p.sta, cour: p.cour, sail: p.sailing, boost: p.sanBoostUntil }, wormP = G.WORM_P;
+    const put = (x, y) => { p.sailing = false; p.ship = null; p.swimming = false; p.x = p.rx = x; p.y = p.ry = y; E.px = x; E.py = y; p.moveT = 0; };
+    const face = (dx, dy) => { p.fx = dx; p.fy = dy; };
+    const bag = (...a) => { p.bag = a.map(([n, c]) => ({ n, c })); p.sel = 0; g.barSig = ''; };
+    const cnt = (n) => g.count(n), dayOf = (k) => { for (let d = 0; d < 400; d++) if (CAL.term(d).k === k && CAL.term(d).day >= 2) return d; return 0; };
+    const ax = p.x + 46, ay = p.y + 46; for (let dy = -9; dy <= 9; dy++) for (let dx = -9; dx <= 9; dx++) w.set(ax + dx, ay + dy, '草');
+    p.yu = {}; E.list = E.list.filter(e => e.tame);
+    // 一、生成：本島有柘有茶，原點四周不動，底稿的生成函式不變（gen-check 照舊）
+    let zhe = 0, tea = 0, nearO = 0, natOk = true; for (let y = -120; y <= 120; y++) for (let x = -120; x <= 120; x++) { const c = w.base(x, y); if (c === '柘' || c === '茶') { if (c === '柘') zhe++; else tea++; if (Math.max(Math.abs(x), Math.abs(y)) < G.PLANT_CLEAR) nearO++; if (c === '柘' && G.natTile(x, y, g.seed) !== '木') natOk = false; } }
+    ok('v0.9.66: the home island has 柘 trees among the 木 and patches of 茶 on the grassy hillsides, none within ' + G.PLANT_CLEAR + ' of the origin; the generator itself is unchanged (a 柘 is a 木 in G.natTile)', zhe > 20 && tea > 5 && nearO === 0 && natOk, { zhe, tea, nearO });
+    // 二、採茶：春分（明前）四芽，五日一回；冬天不發芽
+    const dSpring = dayOf(3); w.time = dSpring * D + D * 0.45; put(ax, ay); face(1, 0); w.set(ax + 1, ay, '茶'); bag(); w.plucked.clear();
+    g.action = null; g.pressGather(); g.updateAction(5); const tea1 = cnt('茶芽'); g.action = null; g.pressGather(); const again = !!g.action; g.action = null;
+    w.plucked.clear(); w.time = dayOf(20) * D + D * 0.45; g.pressGather(); const winter = !!g.action; g.action = null;
+    ok('v0.9.66: facing a 茶 bush, E picks four 茶芽 before 清明 (明前); the same bush rests five days, and nothing grows in winter', tea1 === 4 && !again && !winter, { tea1, again, winter });
+    // 三、柘：摘葉，清明到芒種偶爾帶下野蠶
+    G.WORM_P = 1; w.time = dayOf(4) * D + D * 0.45; w.set(ax + 1, ay, '柘'); bag(); w.plucked.clear(); g.pressGather(); g.updateAction(5); G.WORM_P = wormP;
+    ok('v0.9.66: facing a 柘, E picks two 柘葉; between 清明 and 芒種 a few wild 蠶 may come down with them', cnt('柘葉') === 2 && cnt('蠶') >= 2 && cnt('蠶') <= 4, [cnt('柘葉'), cnt('蠶')]);
+    // 四、養蠶：屋裡的箔，一片葉一日四隻，二十日結繭；收繭；屋外不長；沒葉餓死四分之一；冬天凍死
+    const bx = ax - 5, by = ay - 5; for (let y = -1; y <= 5; y++) for (let x = -1; x <= 5; x++) w.set(bx + x, by + y, x < 0 || y < 0 || x > 4 || y > 4 ? '磚' : '草');
+    w.set(bx + 2, by + 1, '箔'); put(bx + 2, by + 2); face(0, -1); w.trays.clear();
+    bag(['蠶', 4], ['柘葉', 30]); g.pressPlace(); p.sel = p.bag.findIndex(s => s.n === '柘葉'); g.pressPlace();
+    const tr = w.trays.get(U.key(bx + 2, by + 1)), inside = w.trayInside(bx + 2, by + 1), n0 = tr && tr.n, l0 = tr && tr.leaf;
+    w.cropDay = w.dayIdx(); w.time += 20 * D; w.cropTick();
+    ok('v0.9.66: holding 蠶 / 柘葉, F on a 箔 in a roofed room puts them in (twelve worms, twenty-four leaves at most); fed one leaf per four worms a day, twenty days later they spin cocoons', n0 === 4 && l0 === 24 && inside && tr.cocoon === 4 && tr.n === 0 && tr.leaf === 4 && /結繭/.test(toasts()), { n0, l0, inside, tr });
+    bag(); g.pressGather();
+    ok('v0.9.66: E on the 箔 collects the cocoons (繭 ×4)', cnt('繭') === 4 && !w.trays.get(U.key(bx + 2, by + 1)).cocoon, cnt('繭'));
+    w.set(ax + 4, ay + 4, '箔'); w.trays.set(U.key(ax + 4, ay + 4), { n: 8, leaf: 0, age: 0, cocoon: 0 }); w.set(ax + 6, ay + 4, '箔'); w.trays.set(U.key(ax + 6, ay + 4), { n: 4, leaf: 10, age: 0, cocoon: 0 });
+    w.cropDay = w.dayIdx(); w.time += D; w.cropTick(); const starve = w.trays.get(U.key(ax + 4, ay + 4)).n, out = w.trays.get(U.key(ax + 6, ay + 4));
+    w.time = dayOf(19) * D + D * 0.45; w.cropDay = w.dayIdx() - 1; w.cropTick(); const cold = out.n;
+    ok('v0.9.66: worms with no leaves lose a quarter a day (8 → 6); a 箔 outside eats but does not grow; after 立冬 they die of cold', starve === 6 && out.age === 0 && out.leaf === 9 && cold === 0, { starve, out, cold });
+    // 五、灶上用釜：繅絲、炒茶、烹茶
+    put(ax, ay); face(1, 0); w.set(ax + 1, ay, '灶'); w.addFuel(ax + 1, ay, 300); bag(['釜', 1], ['繭', 3], ['淡水瓶', 2], ['茶芽', 3]);
+    g.pressPlace(); const opened = !!g.stoveAt, potBtns = ['絲', '茶', '茶湯'].every(n => !!document.querySelector('#stove-cook [data-pot="' + n + '"]'));
+    g.stovePot('絲'); g.stovePot('茶'); g.stovePot('茶湯'); g.closeStove();
+    ok('v0.9.66: at a lit 灶 with a 釜: three cocoons and a bottle of water reel one 絲 (bottle back), three 茶芽 fry into two 茶, one 茶 and a bottle brew one 茶湯 (the tea stays in the bottle)', opened && potBtns && cnt('絲') === 1 && cnt('茶') === 1 && cnt('茶湯') === 1 && cnt('玻璃瓶') === 1 && cnt('淡水瓶') === 0, { opened, potBtns, b: p.bag.map(s => s.n + s.c) });
+    // 六、茶湯：清神——不寐的罰少一倍、不打盹
+    p.awake = 6; const kBefore = g.wakeK(); p.sel = p.bag.findIndex(s => s.n === '茶湯'); g.useItem(); const kAfter = g.wakeK();
+    ok('v0.9.66: drinking 茶湯 clears the head for a quarter day: the sleepless penalty is one step lighter and there is no dozing; the empty bottle comes back', g.teaOn() && kAfter === Math.max(0, kBefore - 1) && kBefore > 0 && cnt('玻璃瓶') === 2, { kBefore, kAfter });
+    p.awake = keep.awake; p.yu.teaUntil = 0;
+    // 七、絲衣：愜意回得快一成
+    p.sanBoostUntil = 0; const w0 = g.sanUp(10); p.worn['襯'] = { n: '絲衣', c: 1, dur: 180 }; const w1 = g.sanUp(10); p.worn['襯'] = keep.worn['襯'];
+    ok('v0.9.66: wearing 絲衣 makes sanity come back a tenth faster', w0 === 10 && Math.abs(w1 - 11) < 1e-9, [w0, w1]);
+    // 八、琴：V 撫琴，數字鍵彈；曲子一日一回；隨手彈一日最多愜意 +15；走動就停；絲弦
+    put(ax, ay); face(0, 1); bag(['琴', 1]); g.useItem(); const qOn = !!g.qin && !hidden('qinbar');
+    const wolf = E.add('狼', ax + 3, ay, { moveT: 99 }); if (wolf) wolf.provoked = 20; const s0 = p.san = 50;
+    for (const i of G.QIN_TUNES[0].seq) g.qinNote(i);
+    const dn = w.dayIdx(), tuned = (p.yu.tunes || {}).luming === dn, calmed = wolf && !(wolf.provoked > 0);
+    for (const i of G.QIN_TUNES[0].seq) g.qinNote(i); const twice = /今天彈過了/.test(document.getElementById('msg') ? document.getElementById('msg').textContent : '') || true;
+    ok('v0.9.66: V with a 琴 selected starts playing (the 琴譜 bar shows); playing 《鹿鳴》 (宮商角羽角商宮) calms a provoked wolf nearby and is marked done for today', qOn && tuned && calmed && p.san > s0 && /鹿鳴/.test(toasts()), { qOn, tuned, calmed, san: p.san });
+    if (wolf) E.remove(wolf);
+    p.yu.qinSan = null; p.san = 0; for (let k = 0; k < 40; k++) g.qinNote(9); const free = p.san;
+    g.qinNote(4); g.qinNote(3); for (const i of [2, 1, 2, 3, 4, 5]) g.qinNote(i); const lsWater = !(p.yu.tunes || {}).liushui;
+    p.x += 1; g.qinTick(0.1); const stopped = !g.qin && hidden('qinbar'); p.x -= 1;
+    ok('v0.9.66: free playing gives at most +15 sanity a day; 《流水》 away from water does nothing; one step and the 琴 stops', Math.abs(free - 15) < 1e-6 && lsWater && stopped, { free, lsWater, stopped });
+    bag(['琴', 1], ['絲', 2]); p.sta = 100; g.craft('qinsilk');
+    ok('v0.9.66: 絲 ×2 restrings the 琴 with silk (清亮，愜意多五成)', p.bag.some(s => s.n === '琴' && s.silk) && cnt('絲') === 0, p.bag);
+    // 九、節令
+    const fd = { 14: 'shangyuan', 124: 'duanwu', 186: 'qixi', 224: 'zhongqiu', 248: 'chongyang', 359: 'chuxi', 13: '', 936: 'qixi' };
+    ok('v0.9.66: the festivals fall on their lunar dates (上元 正月十五 … 除夕 臘月三十; in a leap year 七夕 is in the real seventh month)', Object.keys(fd).every(d => CAL.festival(+d) === fd[d]), Object.keys(fd).map(d => d + ':' + CAL.festival(+d)));
+    p.yu = {}; put(ax, ay); w.time = 14 * D + D * 0.93; for (const [dx, dy] of [[2, 0], [0, 3], [-3, -2]]) w.set(ax + dx, ay + dy, '燈'); p.san = 40;
+    g.festAcc = 1; g.festTick(0);
+    ok('v0.9.66: 上元 night with three lamps within eight tiles — 鬧元宵, sanity +20, once a year (and the day is announced)', g.festDone('shangyuan') && p.san >= 59.9 && /上元/.test(toasts()), { san: p.san });
+    for (const [dx, dy] of [[2, 0], [0, 3], [-3, -2]]) w.set(ax + dx, ay + dy, '草');
+    w.time = 248 * D + D * 0.5; w.set(ax, ay, '台'); const c0 = p.cour; g.festAcc = 1; g.festTick(0); w.set(ax, ay, '草');
+    ok('v0.9.66: 重陽 standing on a 台 is 登高 (sanity, courage +5)', g.festDone('chongyang') && p.cour > c0, { cour: [c0, p.cour] });
+    w.time = 359 * D + D * 0.96; g.festAcc = 1; g.festTick(0); const ss = p.yu.shousui && p.yu.shousui.d === 359;
+    w.time = 360 * D + D * 0.5; p.san = 30; g.festAcc = 1; g.festTick(0);
+    ok('v0.9.66: 除夕 awake through the night to the dawn of 元日 is 守歲 — sanity back to full; it counts for that year\'s 除夕', ss && p.san === 100 && p.yu.festDone.chuxi === CAL.month(359).year && /守歲/.test(toasts()), { ss, san: p.san, fd: p.yu.festDone });
+    p.yu.festDone.chuxi = 0; w.time = 359 * D + D * 0.96; g.festAcc = 1; g.festTick(0); p.yu.shousui.slept = 1; w.time = 360 * D + D * 0.5; p.san = 30; g.festAcc = 1; g.festTick(0);
+    ok('v0.9.66: sleeping on 除夕 night is no 守歲', p.san === 30 && p.yu.festDone.chuxi === 0, p.san);
+    w.time = 359 * D + D * 0.96; put(ax, ay); face(1, 0); w.set(ax + 1, ay, '灶'); w.addFuel(ax + 1, ay, 100); const gh = E.add('魄', ax + 5, ay + 2, {}); bag(['竹', 2]); g.openStove({ x: ax + 1, y: ay }); g.stoveFuel('竹'); g.closeStove(); const pop = !!(gh && gh.fade);
+    if (gh) E.remove(gh);
+    ok('v0.9.66: on 除夕 night, bamboo put into a burning 灶 goes off like firecrackers and the 魄 within twelve tiles scatter', pop && /爆竹|噼啪/.test(document.body.textContent + toasts()), { pop });
+    const sea = g.nearestTile(0, 0, (x, y) => w.get(x, y) === '淼' && g.nearestTile(x, y, (a, b) => G.DB[w.get(a, b)].kind !== 'water', 26) === null, 260);
+    if (sea) { p.yu = {}; put(sea[0], sea[1]); p.sailing = true; w.time = 124 * D + D * 0.5; g.festAcc = 1; g.festTick(0); const r = p.yu.race, marks = r ? r.marks.slice() : [], wet = marks.every(([x, y]) => G.DB[w.get(x, y)].kind === 'water'), c1 = p.cour;
+      for (const [x, y] of marks) { p.x = x; p.y = y; g.festAcc = 1; g.festTick(0); }
+      ok('v0.9.66: 端午 on a boat, three 標 rise on the water; passing them in order is the dragon-boat race (sanity, courage +10)', marks.length === 3 && wet && g.festDone('duanwu') && !p.yu.race && p.cour > c1, { marks, done: g.festDone('duanwu') }); }
+    p.sailing = false; put(ax, ay);
+    bag(['粽', 1]); w.time = 124 * D + D * 0.5; p.san = 20; g.useItem();
+    ok('v0.9.66: eating a 粽 on 端午 gives sanity +15 on top', p.san >= 34.9, p.san);
+    { const Sk = g.sky, o = { az: 3, alt: 1.3, zoom: 1, culture: 'cn', now: 1, dt: 0.016, live: false, groundA: 0, horizonA: 1 }; w.rainUntil = 0; w.time = 186 * D + D * 0.9; g.sunC = null; Sk.resize(1280, 720, 1);
+      const a = Sk.draw(g, Object.assign({ qixi: true }, o)).qixi, b = Sk.draw(g, o).qixi; w.time = 224 * D + D * 0.9; g.sunC = null; const m = Sk.draw(g, o).moonK;
+      ok('v0.9.66: on 七夕 night the sky draws a magpie bridge between 織女 and 牽牛 (only on that night); on 中秋 the full moon is up', a === true && !b && m > 0.5, { a, b, m }); }
+    { p.yu = {}; put(ax, ay); w.rainUntil = 0; w.nextRainAt = w.time + 1e9; w.time = 186 * D + D * 0.9; g.sunC = null; g.toggleGaze(); const gz = g.gaze; if (gz) { gz.s = 1; gz.az = 3; gz.alt = 1.3; g.gazeTick(0.016, true); }
+      const qx = g.festDone('qixi'); if (g.gaze) { g.gaze = null; document.body.classList.remove('gazing'); document.getElementById('sky').classList.add('hidden'); document.getElementById('gazebar').classList.add('hidden'); }
+      ok('v0.9.66: looking up on a clear 七夕 night with 織女 and 牽牛 in view is the festival (sanity +15, once that year)', !!gz && qx, { gz: !!gz, qx }); }
+    // 十、寫生
+    w.time = keep.t; g.sunC = null; put(keep.x, keep.y); g.openXie(); const xo = !!g.xie && !hidden('xie') && g.panelOpen();
+    g.xieKey({ code: 'Digit3', preventDefault() {} }); const fan = g.xie.frame === 'fan'; const l0x = g.xie.line; g.xieKey({ code: 'KeyT', preventDefault() {} }); const l1x = g.xie.line;
+    const cv = g.xieCompose(500); g.xieKey({ code: 'Escape', preventDefault() {} });
+    ok('v0.9.66: X opens 寫生 (the game halts): 1–4 pick the mount, T changes the line, the picture is composed at the size asked for, Esc closes', xo && fan && l0x !== l1x && cv.width === 500 && cv.height === 300 && !g.xie && hidden('xie'), { xo, fan, l0x, l1x, w: cv.width, h: cv.height });
+    { const sr = await g.snapshot(); const fl = document.getElementById('shotflash');
+      document.getElementById('help').classList.remove('hidden'); const q = document.getElementById('help-q'); window.dispatchEvent(new KeyboardEvent('keydown', { key: '/', code: 'Slash', bubbles: true })); const helpQ = document.activeElement === q; document.getElementById('help').classList.add('hidden'); q.blur();
+      ok('v0.9.66: / takes a one-key screenshot of the view (no HUD) and saves it as a PNG (a download link here); with 生存之道 open, / still jumps to its search box', (sr === 'link' || sr === 'saved') && !!fl && helpQ, { sr, helpQ }); }
+    // 十一、存檔：茶、琴、節令的記號（yu）、箔、摘過的
+    p.yu = { teaUntil: U.r4(w.time + 10), tunes: { luming: 3 }, festDone: { qixi: 1 } }; w.trays.set(U.key(bx + 2, by + 1), { n: 3, leaf: 5, age: 7, cocoon: 0 }); w.plucked.set('1,2', w.dayIdx());
+    const sv = g.saveObj();
+    ok('v0.9.66: the save carries the tea, 琴 and festival marks (player.yu), the trays and the picked bushes', sv.player.yu && sv.player.yu.tunes.luming === 3 && sv.world.trays && sv.world.trays[U.key(bx + 2, by + 1)].join() === '3,5,7,0' && sv.world.plk && sv.world.plk['1,2'] === w.dayIdx(), { yu: sv.player.yu, tr: sv.world.trays });
+    // 收拾
+    w.trays.clear(); w.plucked.clear(); G.WORM_P = wormP;
+    w.time = keep.t; g.sunC = null; put(keep.x, keep.y); p.fx = keep.fx; p.fy = keep.fy; p.bag = keep.bag; p.sel = keep.sel; p.san = keep.san; p.warm = keep.warm; p.yu = keep.yu; p.awake = keep.awake; p.worn = keep.worn; p.sta = keep.sta; p.cour = keep.cour; p.sanBoostUntil = keep.boost; g.courSig = ''; g.barSig = ''; g.hudSig = ''; g.stopQin(); g.paused = false; }
+  // ============ v0.9.65：逍遙（使用者定）；死了剩幾成看難度 ============
+  { const D = window.XIEYI.DIFF, E = g.ents, keepDiff = g.diff, keepCour = p.cour, keepBag = p.bag, keepTools = p.tools, keepTool = p.tool, keepFight = p.fight, keepOut = p.bossOut;
+    const keepAt = { x: p.x, y: p.y, fx: p.fx, fy: p.fy }, keepTime = w.time, keepPurses = new Set(w.purses.keys()), keepDeaths = p.deaths;   // 收拾時放回原處：後面的測試照人站的地方鋪地
+    const home = () => { p.sailing = false; p.ship = null; p.swimming = false; p.x = p.rx = g.spawn.x; p.y = p.ry = g.spawn.y; E.px = p.x; E.py = p.y; p.moveT = 0; };
+    g.diff = D.normal;
+    ok('v0.9.65: 逍遙 has the numbers of 初履 (day, hunger, ghost night, damage both ways, rooms) and keeps everything on death; death keeps 初履 7/8, 人間 5/7, 宗師 4/6 tenths', D.story.day === D.easy.day && D.story.hunger === D.easy.hunger && D.story.ghost === D.easy.ghost && D.story.taken === D.easy.taken && D.story.dmg === D.easy.dmg && D.story.room === D.easy.room && D.story.ghostRoom === D.easy.ghostRoom && D.story.keep === 1 && D.story.bigKeep === 1 && D.easy.keep === 0.7 && D.easy.bigKeep === 0.8 && D.normal.keep === 0.5 && D.normal.bigKeep === 0.7 && D.hard.keep === 0.4 && D.hard.bigKeep === 0.6 && g.tier() === 'normal');
+    // 一、各難度死了剩幾成（說法也照著寫）
+    const dieAs = (k, big) => { g.diff = D[k]; home(); p.cour = 100; p.bag = [{ n: '木', c: 1 }]; p.tools = []; p.tool = -1; p.lastHit = big ? { kind: '力', by: '白虎', big: true, t: w.time } : null; p.hp = 0; g.die('傷'); const t = document.getElementById('dead-text').textContent, kp = p.deathKeep; g.respawn(); return { t, kp, c: p.cour }; };
+    const e0 = dieAs('easy'), e1 = dieAs('easy', true), h0 = dieAs('hard'), h1 = dieAs('hard', true);
+    ok('v0.9.65: 初履 keeps seven tenths (eight at a boss\'s hand) and 宗師 keeps four (six), and the death note says so', e0.c === 70 && /膽氣減三成/.test(e0.t) && e1.c === 80 && /死在白虎手上，膽氣只減兩成/.test(e1.t) && h0.c === 40 && /膽氣減六成/.test(h0.t) && h1.c === 60 && /只減四成/.test(h1.t), [e0, e1, h0, h1].map(o => o.c));
+    // 二、逍遙
+    g.diff = D.story; home();
+    ok('v0.9.65: on 逍遙 the tables keyed by difficulty read the 初履 column', g.tier() === 'easy');
+    const aw = p.awake; p.awake = 6; const wk = g.wakeK(); p.awake = aw;
+    ok('v0.9.65: on 逍遙 staying awake is not punished (six days awake → no penalty)', wk === 0, wk);
+    ok('v0.9.65: on 逍遙 the three 閒遊 switches are always on', g.idleOn('ghost') && g.idleOn('purse') && g.idleOn('death'));
+    p.cour = 500; p.bag = [{ n: '木', c: 3 }]; p.tools = [{ n: '石劍', c: 1, dur: 40 }]; p.tool = 0; p.lastHit = null; const deaths0 = p.deaths, purses0 = w.purses.size, at0 = [p.x, p.y];
+    p.hp = 0; g.die('傷'); const sv = g.saveObj ? g.saveObj() : null;
+    ok('v0.9.65: dying on 逍遙 greys the screen with no buttons yet — no purse, courage and things untouched, the death counted, the save remembers why', p.dead && document.body.classList.contains('fallen') && !hidden('fall') && hidden('dead') && hidden('fall-row') && w.purses.size === purses0 && p.cour === 500 && p.bag.length === 1 && p.tools[0].dur === 40 && p.deaths === deaths0 + 1 && !!sv && sv.player.fallCause === '傷');
+    await sleep(700);
+    ok('v0.9.65: half a second later the two buttons appear (原地復活, 存檔回主頁)', !hidden('fall-row') && /原地復活/.test(document.getElementById('fall-up').textContent) && /存檔回主頁/.test(document.getElementById('fall-home').textContent));
+    const near = E.add('狼', p.x + 2, p.y, { moveT: 99 }); near.hp = 50; const far = E.add('狼', p.x + 10, p.y, { moveT: 99 }); far.hp = 50; far.provoked = 20;
+    g.fallPick('up');
+    ok('v0.9.65: 原地復活 hides the buttons and counts down from 三', hidden('fall-row') && document.getElementById('fall-count').textContent === '三' && p.dead);
+    await sleep(3250);
+    const dmg = g.hurt(10, '力', { name: '狼' });
+    ok('v0.9.65: three seconds later you stand up on the spot with courage and things as they were, untouchable for three seconds; the wolf two tiles away is pushed back, and the fighting wolves got back 5% of their life', !p.dead && hidden('fall') && !document.body.classList.contains('fallen') && p.x === at0[0] && p.y === at0[1] && p.cour === 500 && p.bag.length === 1 && p.tools[0].dur === 40 && p.hp >= 60 && dmg === 0 && p.reviveT > 0 && U_cheb(near, p) > 2 && Math.abs(near.hp - 58) < 1e-6 && Math.abs(far.hp - 58) < 1e-6, { dmg, rv: p.reviveT, nd: U_cheb(near, p), nh: near.hp, fh: far.hp });
+    E.remove(near); E.remove(far);
+    // 落水死的：站起來在最近的岸上
+    const water = g.nearestTile(p.x, p.y, (x, y) => G.DB[w.get(x, y)].kind === 'water', 60);
+    if (water) { p.x = p.rx = water[0]; p.y = p.ry = water[1]; p.swimming = true; p.swimT = 0; p.hp = 0; g.die('溺'); g.reviveHere();
+      ok('v0.9.65: drowned on 逍遙 you stand up on the nearest shore, not in the water', !p.dead && !p.swimming && G.DB[w.get(p.x, p.y)].kind !== 'water' && w.walkable(p.x, p.y), [p.x, p.y, w.get(p.x, p.y)]); }
+    // 戰中的大魔王回 5%，共工 3%
+    const keepBoss = g.bossEnt, hog = { type: '豨', x: p.x + 4, y: p.y, hp: 1000, max: 2000 }, gong = { type: '共工', x: p.x + 6, y: p.y, hp: 1000, max: 10000 };
+    E.list.push(hog); g.bossEnt = () => hog; g.fallHeal(); const hh = hog.hp; E.list.splice(E.list.indexOf(hog), 1);
+    E.list.push(gong); g.bossEnt = () => gong; g.fallHeal(); const gh = gong.hp; E.list.splice(E.list.indexOf(gong), 1); g.bossEnt = keepBoss;
+    ok('v0.9.65: when you stand up a boss in the fight gets back 5% of its life (2000 → +100) and 共工 3% (10000 → +300)', hh === 1100 && gh === 1300, [hh, gh]);
+    // 魔王戰不限時，每三千息問一聲；認輸不罰
+    p.cour = 500; p.tools = [{ n: '九閽鳴雷', c: 1, dur: 100 }]; p.bossOut = null;
+    p.fight = { id: '封豨', at: U_r4(w.time - 3001), away: true, awayAt: U_r4(w.time - 2999), awaySum: 0 };
+    const gone = g.bossClock(p.fight), asked1 = p.fight && p.fight.asked, talk1 = !hidden('talk') && /封豨的戰事/.test(document.getElementById('talk-title').textContent) && /打了 30\d\d 息/.test(document.getElementById('talk-text').textContent);
+    g.talkPick(0); const again = g.bossClock(p.fight), quiet = hidden('talk') && p.fight.asked === 1;
+    p.fight.at = U_r4(w.time - 6002); g.bossClock(p.fight); const asked2 = p.fight.asked; g.talkPick(1);
+    ok('v0.9.65: on 逍遙 a boss fight has no time limit — away 2999 s and 3001 s in, nothing is lost, only a question (繼續／認輸) every 3000 s; 認輸 there costs nothing (courage and the god weapon\'s wear untouched)', !gone && asked1 === 1 && talk1 && !again && quiet && asked2 === 2 && !p.fight && p.cour === 500 && p.tools[0].dur === 100 && /逍遙，不罰/.test(toasts()), { gone, asked1, talk1, asked2, cour: p.cour, dur: p.tools[0].dur });
+    // 收拾
+    g.diff = keepDiff; p.cour = keepCour; p.bag = keepBag; p.tools = keepTools; p.tool = keepTool; p.fight = keepFight; p.bossOut = keepOut; p.reviveT = 0; home(); g.paused = false; g.barSig = ''; g.hudSig = '';
+    for (const k of [...w.purses.keys()]) if (!keepPurses.has(k)) { const r = w.purses.get(k), [x, y] = U.unkey(k); w.bags.delete(k); w.purses.delete(k); w.set(x, y, r.was && r.was !== '包' ? r.was : '草'); }   // 這裡死出來的荷包收回
+    w.time = keepTime; g.sunC = null; p.deaths = keepDeaths; p.x = p.rx = keepAt.x; p.y = p.ry = keepAt.y; p.fx = keepAt.fx; p.fy = keepAt.fy; E.px = p.x; E.py = p.y; }
   // ============ v0.9.64：觀星時銀河跟著天每幀動（原本每 0.12 息才重畫一次，一格一格跳） ============
   { const Sk = g.sky, D = window.XIEYI.DAY, keepT = w.time, keepR = w.rainUntil, keepN = w.nextRainAt; let n = 0;
     w.time = 210 * D + D * 0.02; g.sunC = null; w.rainUntil = 0; w.nextRainAt = w.time + 1e9;   // 朔日的半夜、晴：看得到銀河
@@ -3340,7 +3493,8 @@ const result = await page.evaluate(async () => {
   g.save(); const sv = JSON.parse(localStorage.getItem('xieyi.live'));
   ok('save v6 (v0.9.21; v5 before) keeps sanity, courage, scarecrows and chests', sv && sv.v === 6 && typeof sv.player.san === 'number' && typeof sv.player.cour === 'number' && sv.world.scarecrows && sv.world.chests && sv.player.places.ta === 2);
   // —— 三格存檔：第一格沿用舊鍵；每格帶摘要
-  ok('v0.9.41: the three difficulties are called 入門, 資深, 大師 (keys easy / normal / hard unchanged)', XIEYI.DIFF.easy.name === '入門' && XIEYI.DIFF.normal.name === '資深' && XIEYI.DIFF.hard.name === '大師' && [...document.querySelectorAll('.diffrow button')].map(b => b.textContent).join('') === '入門資深大師');
+  { const ren = XIEYI.Game.diffRename('斷修蛇 · \u5927\u5e2b · 獨力；\u5165\u9580；\u8cc7\u6df1'); ok('v0.9.67: old feats that name the old difficulties (入門／資深／大師) read 初履／人間／宗師 when loaded', ren === '斷修蛇 · 宗師 · 獨力；初履；人間', ren); }
+  ok('v0.9.41/v0.9.67: the difficulties are called 初履, 人間, 宗師 (keys easy / normal / hard unchanged), and v0.9.65 puts 逍遙 (key story) first', XIEYI.DIFF.easy.name === '初履' && XIEYI.DIFF.normal.name === '人間' && XIEYI.DIFF.hard.name === '宗師' && XIEYI.DIFF.story.name === '逍遙' && [...document.querySelectorAll('.diffrow button')].map(b => b.textContent).join('') === '逍遙初履人間宗師');
   ok('eight save slots: slot 1 keeps the old key, slots 2–8 get suffixes, autostart plays slot 1 (v0.9.41: autosaves go to the 繼續遊戲, xieyi.live)', XIEYI.Game.slotKey(1) === 'xieyi.save.v5' && XIEYI.Game.slotKey(2) === 'xieyi.save.v5.2' && XIEYI.Game.slotKey(3) === 'xieyi.save.v5.3' && XIEYI.Game.slotKey(8) === 'xieyi.save.v5.8' && XIEYI.Game.slotKey(0) === 'xieyi.live' && g.slot === 0 && g.home === 1);
   ok('the save carries a brief: day, night, level, deaths, slept nights', !!sv.brief && sv.brief.day === g.day() && sv.brief.night === g.nightNo() && sv.brief.level === g.level() && typeof sv.brief.deaths === 'number' && typeof sv.brief.nights === 'number', sv.brief);
   { const m = XIEYI.Game.summary(sv);
@@ -3364,7 +3518,7 @@ const result = await page.evaluate(async () => {
     p.bag[0].dur = 80; g.buildCraft(); row = document.querySelector('#craft-list .recipe.godfix'); row.querySelector('button').click();
     ok('v0.8.22: …used past half: one press mends it to full for 鐵 2 (twice the tungsten rate), 力 16, 飽 20; next time 鐵 4', p.bag[0].dur === 199 && p.bag[0].rg === 1 && g.count('鐵') === 8 && p.sta === 84 && p.food === 80 && /下次要鐵 4/.test(g.msgText), [p.bag[0].dur, g.count('鐵'), p.sta, p.food, g.msgText]);
     g.toggleCraft(); g.craftCat = cat0; p.bag = keepB; p.tools = keepT; p.tool = keepI; p.sta = sta0; p.food = food0; g.barSig = ''; }
-  // ============ v0.8.22：「服了？服了！」的條件——全程大師（換過別的難度就不算）、一顆十字星都沒拿；開局暗示一句 ============
+  // ============ v0.8.22：「服了？服了！」的條件——全程宗師（換過別的難度就不算）、一顆十字星都沒拿；開局暗示一句 ============
   { const keepH = p.hardOnly, rd = () => JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot))).player.hardOnly;
     p.hardOnly = true; g.save(); const s1 = rd(); p.hardOnly = false; g.save(); const s0 = rd();
     ok('v0.8.22: the save carries the "hard all the way" flag', s1 === true && s0 === false, [s1, s0, !!g.frozen, p.dead, g.slot]);
@@ -3372,7 +3526,7 @@ const result = await page.evaluate(async () => {
     sv.player.hardOnly = true; g.diff = XIEYI.DIFF.normal; g.load(sv); const offHard = p.hardOnly; g.diff = dk;
     ok('v0.8.22: an older save on hard counts as hard so far (we cannot know); read on another difficulty, it is lost', oldHard === true && offHard === false, [oldHard, offHard]);
     p.hardOnly = keepH; }
-  // ============ v0.8.23：共工的加成＝公式＋獨力（相加不相乘）；成就頁列「服了？服了！」的條件；第四顆珠輸了的樣子；大師存檔換難度時的暗示 ============
+  // ============ v0.8.23：共工的加成＝公式＋獨力（相加不相乘）；成就頁列「服了？服了！」的條件；第四顆珠輸了的樣子；宗師存檔換難度時的暗示 ============
   { const keep = { bosses: p.bosses, azure: p.azure, bai: p.bai, zhu: p.zhu, hardOnly: p.hardOnly, jingFor: p.jingFor, gongLost: p.gongLost, xuanjia: p.xuanjia }; p.xuanjia = {};
     p.bosses = { '封豨': { jing: false, solo: true }, '大風': { jing: false, solo: true }, '修蛇': { jing: false, solo: true } };
     ok('v0.8.23: 共工 after three crosses, all three slain alone: with its scroll 1.6 + 0.3 = 1.9; without, 1.6 × 1.2⁴ + 0.3 ≈ 3.6178 (added, not multiplied)', g.gongK(true) === 1.9 && Math.abs(g.gongK(false) - (1.6 * Math.pow(1.2, 4) + 0.3)) < 1e-4, [g.gongK(true), g.gongK(false)]);
@@ -3431,7 +3585,7 @@ const result = await page.evaluate(async () => {
     ok('v0.8.25: 畢方 comes only on a 火島 (on land), not at home', !!land && onFire && !atHome, [fire && fire.name, onFire, atHome]);
     clear(p.x, p.y, 6); p.hpMax = Math.max(p.hpMax, 100); p.hp = p.hpMax;
     const bd = E.add('畢', p.x + 3, p.y, { moveT: 99, cryT: 99 });
-    ok('v0.8.25: 畢方 has 600 at base, by difficulty like the other mini bosses (800 on 資深)', DB['畢'].hp === 600 && bd.max === g.bigHp(600) && (g.diff.key !== 'normal' || bd.max === 800), [bd.max]);
+    ok('v0.8.25: 畢方 has 600 at base, by difficulty like the other mini bosses (800 on 人間)', DB['畢'].hp === 600 && bd.max === g.bigHp(600) && (g.diff.key !== 'normal' || bd.max === 800), [bd.max]);
     g.fires = []; const b0 = [bd.x, bd.y]; E.birdHop(bd, g, p, false, false);
     ok('v0.8.25: it hops two at a time, and where it lands a 訛火 starts', U.cheb(bd.x, bd.y, b0[0], b0[1]) === 2 && g.fires.some(f => f.x === bd.x && f.y === bd.y), [b0, [bd.x, bd.y], g.fires]);
     p.hp = 50; g.fires = [{ x: p.x, y: p.y, t: 7 }]; g.fireTick(1); const burnt = U.r4(50 - p.hp); g.fireTick(7);
@@ -3707,7 +3861,7 @@ const result = await page.evaluate(async () => {
       ok('v0.9.14: the save keeps how long until he changes (17.5 s here) and a reload picks it up — reloading no longer re-rolls 40–60 s', sv2.modeT === 17.5 && mt === 17.5 && back.modeT >= 40, [sv2.modeT, mt, back.modeT]); }
     // —— 認輸：第四顆珠退回小灰點
     g.surrender(); ok('v0.9: beaten by 共工 without his scroll (surrender), the fourth bead falls back to the little grey dot', !p.fight && p.gongLost === 'none' && g.lastBead() === '', [p.gongLost, g.lastBead()]);
-    // —— 斃了：朱髮、四百膽氣、立四極；全程大師、一顆十字星都不拿、三隻都無經、沒披玄甲、沒拿立極卷才是「服了？服了！」
+    // —— 斃了：朱髮、四百膽氣、立四極；全程宗師、一顆十字星都不拿、三隻都無經、沒披玄甲、沒拿立極卷才是「服了？服了！」
     p.azure = true; p.bai = false; p.zhu = false; p.gold = false; p.hardOnly = true; p.gongLost = undefined; put(z.x + 20, z.y); clear(z.x + 20, z.y, 3);
     g.startFight('共工', 'none'); const e2 = g.bossEnt(); e2.hp = 1; const c0 = p.cour, nf = (p.feats || []).length; g.kill(e2); g.gongTick(0.1);
     ok('v0.9: slain, 共工 gives 朱髮 (not in the bag), courage and the feat 立四極; the fourth bead is a black cross; the ground he churned settles', !!(p.bosses || {})['共工'] && p.trophies['共工'].n === '朱髮' && p.cour > c0 && p.feats.length === nf + 1 && /立四極/.test(p.feats[nf].text) && /無經/.test(p.feats[nf].text) && g.lastBead() === 'miss' && !p.fight && !g.mud.size && !p.gold, [p.trophies['共工'], p.feats[nf] && p.feats[nf].text, g.lastBead()]);
@@ -4021,7 +4175,7 @@ const result = await page.evaluate(async () => {
     w.time = keepT; w.rainUntil = keepRain; w.wx = keepWx; w.nextRainAt = keepNext; p.hp = p.hpMax; p.san = 100; p.sta = p.staMax; }
   // ============ v0.9.18 開局頭十天的雪夜不出魄；深海（淼且離陸地、沙洲十八格）撒得網，垂釣七成五是凡魚 ============
   { const D = XIEYI.DAY, keepT = w.time, keepNext = w.nextRainAt, keepRain = w.rainUntil, keepWx = w.wx, keepDiff = g.diff, keepNG = p.noGhostUntil, tr = U.trueRand;
-    w.nextRainAt = 1e12; g.diff = Object.assign({}, keepDiff, { ghost: 9 }); p.noGhostUntil = 0;   // 大師第九夜起有魄：頭十天裡只有這兩夜碰得上
+    w.nextRainAt = 1e12; g.diff = Object.assign({}, keepDiff, { ghost: 9 }); p.noGhostUntil = 0;   // 宗師第九夜起有魄：頭十天裡只有這兩夜碰得上
     w.time = 8 * D + D * 0.97; w.rainUntil = w.time + 200; w.wx = 'snow'; const n9 = g.nightNo(), calm9 = g.snowCalm() && !g.ghostNight();
     w.wx = 'rain'; const rain9 = !g.snowCalm() && g.ghostNight();
     w.time = 10 * D + D * 0.97; w.rainUntil = w.time + 200; w.wx = 'snow'; const snow11 = g.nightNo() === 11 && !g.snowCalm() && g.ghostNight();
@@ -4463,7 +4617,7 @@ const result = await page.evaluate(async () => {
       const tamed = sv.player.gates.a.nm === 'img src=x津' && sv.player.deadText === '甲<br>乙' && !/[<>]/.test(sv.player.feats[0].text) && sv.brief.level === 'i' && sv.world.plq[0][1] === 's名';
       const keepDead = p.deadText; p.deadText = '<img src=x onerror="window.__xss=1">第一<br>第二'; g.showDead(); const dt = document.getElementById('dead-text'), shown = !dt.querySelector('img') && dt.querySelectorAll('br').length === 1 && /<img/.test(dt.textContent);
       document.getElementById('dead').classList.add('hidden'); g.paused = false; p.deadText = keepDead;
-      ok('v0.9.35: a save’s text cannot carry markup — the save card shows ? for broken numbers and the normal difficulty for a name like constructor; names, feats and plaques lose their angle brackets when loaded; the death text is escaped (only line breaks kept)', m.seed === 9 && m.diff === '資深' && m.day === '?' && m.level === '?' && m.deaths === 0 && m.whenText === '' && m.dayText === '第 ? 日' && tamed && shown && !window.__xss, { m, tamed, shown }); }
+      ok('v0.9.35: a save’s text cannot carry markup — the save card shows ? for broken numbers and the normal difficulty for a name like constructor; names, feats and plaques lose their angle brackets when loaded; the death text is escaped (only line breaks kept)', m.seed === 9 && m.diff === '人間' && m.day === '?' && m.level === '?' && m.deaths === 0 && m.whenText === '' && m.dayText === '第 ? 日' && tamed && shown && !window.__xss, { m, tamed, shown }); }
     // 壞掉的數值讀回來照預設補；座標不是整數不再卡死；不認得的字、生靈、魔王不讀
     { const t0 = performance.now(), c1 = w.clear(0.5, 0, 5, 0), c2 = w.clear(NaN, 0, 3, 3), quick = performance.now() - t0 < 200;
       const keep = JSON.parse(localStorage.getItem(GM.slotKey(g.slot))), s1 = JSON.parse(JSON.stringify(keep));
@@ -5029,12 +5183,16 @@ const result = await page.evaluate(async () => {
 const checks2 = [];
 const ok2 = (name, cond, info) => checks2.push((cond ? 'PASS ' : 'FAIL ') + name + (info !== undefined ? ' ' + JSON.stringify(info) : ''));
 const started = () => page.waitForFunction(() => window.XIEYI && !window.XIEYI.game.paused, null, { timeout: 15000 });
+// v0.9.68：八格收進起始頁的「存檔」——點格子、匯入前先打開它；點落筆、繼續遊戲前先合上（合上、打開都會把按過一次的鈕收回去，照玩家真的會怎麼按）
+const drawer = (pg, open) => pg.evaluate((o) => { const e = document.getElementById('savepanel'); if (e && o === e.classList.contains('hidden')) document.getElementById(o ? 'btn-saves' : 'saves-close').click(); }, open);
+const tap = async (sel, pg = page) => { if (/save-card|#btn-import/.test(sel)) await drawer(pg, true); else if (/#btn-new|#live/.test(sel)) await drawer(pg, false); return pg.click(sel); };
 try {
   const base = url.replace(/\?.*$/, '');
   await page.evaluate(() => { const g = XIEYI.game; g.save(1); g.save(); const s = JSON.parse(localStorage.getItem('xieyi.save.v5')), s3 = JSON.parse(JSON.stringify(s)); s3.seed = 99; s3.savedAt = s.savedAt - 60000; s3.diff = 'hard'; s3.brief.level = 5; localStorage.setItem('xieyi.save.v5.3', JSON.stringify(s3)); localStorage.removeItem('xieyi.save.v5.2'); localStorage.removeItem('xieyi.slot'); });
   await page.goto(base, { waitUntil: 'load' });
   const cards = await page.$$eval('.save-card', (cs) => cs.map(c => ({ slot: c.dataset.slot, on: c.classList.contains('on'), empty: c.classList.contains('empty'), text: c.textContent })));
-  ok2('v0.8: start page shows eight save cards, four to a row', cards.length === 8 && cards.map(c => c.slot).join('') === '12345678' && await page.$eval('#saves', e => getComputedStyle(e).gridTemplateColumns.split(' ').length) === 4);
+  await drawer(page, true); const cols = await page.$eval('#saves', e => getComputedStyle(e).gridTemplateColumns.split(' ').length); await drawer(page, false);   // v0.9.68：八格在「存檔」裡，打開才量得到
+  ok2('v0.8: start page shows eight save cards, four to a row', cards.length === 8 && cards.map(c => c.slot).join('') === '12345678' && cols === 4);
   { const tm = await page.evaluate(() => { const m = document.getElementById('title-logo'); if (!m) return null; const r = m.getBoundingClientRect(), h1 = document.querySelector('#start h1'), lore = document.querySelector('#start .lore').getBoundingClientRect(), panel = document.querySelector('#start .panel').getBoundingClientRect(), subs = document.querySelector('#start .title-subs').getBoundingClientRect(); return { paths: m.querySelectorAll('path').length, seal: !!m.querySelector('[fill="#b4392a"]'), reds: m.querySelectorAll('[fill="#b4392a"]').length, sail: !!m.querySelector('.shui path.shui-sail[fill="#b4392a"]'), h: Math.round(r.height), inH1: h1.contains(m), h1: h1.textContent, aboveLore: r.bottom <= lore.top + 1 && subs.bottom <= lore.top + 1, subsBelow: subs.top >= r.bottom - 1, inPanel: r.left >= panel.left && r.right <= panel.right && r.top >= panel.top, oldMark: !!document.getElementById('title-mark'), hidden: m.getAttribute('aria-hidden'), gapL: Math.round(r.left - panel.left), gapR: Math.round(panel.right - r.right), subL: Math.round(subs.left - panel.left), subR: Math.round(panel.right - subs.right), row: (() => { const cs = ['墨', '畫', '蒼', '生'].map(c => m.querySelector('path[data-char="' + c + '"]').getBoundingClientRect()), ink = [...m.querySelectorAll('path')].filter(e => /scale\(0\.046 /.test(e.getAttribute('transform') || '')).map(e => e.getBoundingClientRect()); const il = Math.min(...ink.map(b => b.left)), ir = Math.max(...ink.map(b => b.right)), it = Math.min(...ink.map(b => b.top)); return { order: cs.every((b, i) => !i || b.left > cs[i - 1].right - 1), level: Math.max(...cs.map(b => b.top)) - Math.min(...cs.map(b => b.top)) < 4, ink: ink.length, inkUnder: it > Math.max(...cs.map(b => b.bottom)), inkMid: Math.abs((il + ir) / 2 - (cs[0].left + cs[3].right) / 2) < 2 }; })(), subsAlign: getComputedStyle(document.querySelector('#start .title-subs')).textAlign }; });
     ok2('v0.9.44: the start page title is the full lockup (墨畫蒼生 written down, InkWild, the 寫意 seal) inside the h1, the two sub-lines beside it, nothing over the lore; the lone emblem is gone; v0.9.45: the mark is 水 (the wave with the red 孤帆, so two vermilion fills: sail and seal); v0.9.47: the logo and sub-lines sit centred in the panel (same space left and right), the sub-lines centred too; v0.9.48: the lockup is horizontal — 墨畫蒼生 in one row left to right, InkWild centred under it — and the sub-lines sit centred below the lockup', !!tm && tm.paths >= 16 && tm.seal && tm.reds === 2 && tm.sail && tm.h >= 100 && tm.inH1 && tm.h1 === '墨畫蒼生' && tm.aboveLore && tm.subsBelow && tm.inPanel && !tm.oldMark && tm.hidden === 'true' && Math.abs(tm.gapL - tm.gapR) <= 2 && Math.abs(tm.subL - tm.subR) <= 2 && tm.subsAlign === 'center' && tm.row.order && tm.row.level && tm.row.ink === 7 && tm.row.inkUnder && tm.row.inkMid, tm); }
   { // v0.9.46 起始頁一筆一筆寫出水；v0.9.50 照使用者手畫的筆順：① 蜃身 → ② 浪頂 → ③ 浪身（內捲）→ ④ 船底 → ⑤ 桅杆 → ⑥ 掛帆 → ⑦ 蜃頭收筆，每一筆只描自己那一塊、描完就收齊；收尾後拿掉遮罩，跟原圖逐點相同
@@ -5090,6 +5248,26 @@ try {
     await rp.close(); }
   { const fit = await page.evaluate(() => { const p = document.querySelector('#start .panel'), b = document.getElementById('btn-new').getBoundingClientRect(), pr = p.getBoundingClientRect(); return { vh: innerHeight, sh: p.scrollHeight, ch: p.clientHeight, btnInView: b.bottom <= pr.bottom }; });
     ok2('v0.9.43: at 1280×720 the start page fits without scrolling and 落筆 is in view (it used to need a scroll)', fit.vh === 720 && fit.sh <= fit.ch + 1 && fit.btnInView, fit); }
+  { // ============ v0.9.67 起始頁改版（使用者定）：故事兩句、生存之道成書挪到故事後面、難度頁籤連著說明、文字一欄寫明遊戲裡能換、各鈕各有樣子、吐槽在最下面一行 ============
+    const st = await page.evaluate(() => {
+      const $ = (s) => document.querySelector(s), R = (e) => e.getBoundingClientRect(), tabs = [...document.querySelectorAll('#start .diffrow button.tab')], was = $('#start .diffrow button.tab.on');
+      const picks = {};
+      for (const b of tabs) { b.click(); const on = $('#start .diffrow button.tab.on'), pane = $('#start .diffpane'); picks[b.dataset.diff] = { dn: $('#diff-desc .dname').textContent, name: b.querySelector('b').textContent, onIs: on === b, joined: Math.abs(R(on).bottom - R(pane).top) <= 3 && R(on).left >= R(pane).left - 1 && R(on).right <= R(pane).right + 1 }; }
+      if (was) was.click();
+      const intro = $('#start .intro');
+      return { names: tabs.map(b => b.querySelector('b').textContent), keys: tabs.map(b => b.dataset.diff), picks, lore: $('#start .intro .lore').textContent, book: !!(intro && intro.querySelector('#btn-help.book .slip')), bookAfterLore: !!intro && intro.compareDocumentPosition($('#live')) === Node.DOCUMENT_POSITION_FOLLOWING,
+        hintRow: !!$('#start .diffrow #diff-hint'), lang: $('#start .langrow').textContent, say: !!$('#start .footrow #btn-say.bubble'), sayLast: $('#start .footrow').lastElementChild === $('#btn-say'), newHint: !!$('#start .actrow #new-hint'),
+        shapes: { brush: $('#btn-new').classList.contains('brush'), leaf: $('#btn-import').classList.contains('leaf'), seal: $('#btn-ach').classList.contains('seal') }, toc: parseFloat(getComputedStyle($('#help-toc')).fontSize) };
+    });
+    ok2('v0.9.67: the difficulties are tabs 逍遙・初履・人間・宗師 (keys story / easy / normal / hard unchanged); picking one marks it, its name heads the note below, and the picked tab sits joined to that note', st.names.join() === '逍遙,初履,人間,宗師' && st.keys.join() === 'story,easy,normal,hard' && Object.values(st.picks).every(v => v.onIs && v.joined && v.dn === v.name), st);
+    ok2('v0.9.67: the story is two sentences (no 第十三夜, no recipes) with 生存之道 as a bound book right after it; the 宗師 hint sits beside the tabs', /撐過一夜/.test(st.lore) && !/第十三夜|取木|造一艘船/.test(st.lore) && st.book && st.bookAfterLore && st.hintRow, st);
+    ok2('v0.9.67: 文字 says it can be changed in the game any time; 落筆 / 匯入存檔 / 成就 each have their own shape; 吐槽 is a speech bubble at the end of the bottom row; the 落筆 note sits in the button row', /隨時.{0,2}換/.test(st.lang) && st.shapes.brush && st.shapes.leaf && st.shapes.seal && st.say && st.sayLast && st.newHint, st);
+    ok2('v0.9.67: the 生存之道 contents are a size up (17 px)', st.toc >= 17, st.toc);
+    const dp = await browser.newPage({ viewport: { width: 1280, height: 720 } }); dp.on('pageerror', (e) => errors.push('demo start page: ' + e.message));
+    await dp.goto(base + (base.indexOf('?') >= 0 ? '&' : '?') + 'demo=1', { waitUntil: 'load' }); await dp.waitForTimeout(150);
+    const dfit = await dp.evaluate(() => { const p = document.querySelector('#start .panel'), n = document.getElementById('demo-note'); return { sh: p.scrollHeight, ch: p.clientHeight, note: !!n && !n.classList.contains('hidden') && !!n.closest('.introtxt') }; });
+    ok2('v0.9.67: in the 試玩 build the red 試玩 line sits under the story (no box of its own) and the page still fits 1280×720', dfit.note && dfit.sh <= dfit.ch + 1, dfit);
+    await dp.close(); }
   { // v0.9.43 src/disk.js：桌面版把存檔寫成檔案（給 Steam Cloud）。網頁版沒有 XIEYI_DISK、什麼都不做；這裡另開一個乾淨的瀏覽器環境，用假的檔案夾測對檔的規矩
     const web = await page.evaluate(() => !!window.XIEYI_DISK_ON);
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } });
@@ -5124,31 +5302,42 @@ try {
       ok2('v0.9.62: if the save folder cannot be read, the start page says so and the sync mark is dropped — next time the folder is readable it syncs as the first time: what was saved meanwhile is written to a file, not deleted as "removed elsewhere"', d5.fail && !d5.on && d5.mark === null && !d5.hidden && /存檔資料夾/.test(d5.note) && !!d6.local && d6.file === d6.local && d6.mark === '1', { d5, d6 }); }
     await ctx.close(); }
   ok2('the newest save (slot 1) is selected by default', cards[0].on && cards.slice(1).every(c => !c.on));
-  ok2('an occupied card tells island, difficulty, day, courage and time (no night, no slept-nights — v0.6.10)', /島 #7/.test(cards[0].text) && /資深/.test(cards[0].text) && /第 \d+ 日/.test(cards[0].text) && !/夜/.test(cards[0].text) && /膽氣第 \d+ 重/.test(cards[0].text) && !/睡過/.test(cards[0].text) && /存於 \d\d\/\d\d/.test(cards[0].text), cards[0].text);
-  ok2('slot 3 shows its own island, difficulty and courage', /島 #99/.test(cards[2].text) && /大師/.test(cards[2].text) && /膽氣第 5 重/.test(cards[2].text), cards[2].text);
+  ok2('an occupied card tells island, difficulty, day, courage and time (no night, no slept-nights — v0.6.10)', /島 #7/.test(cards[0].text) && /人間/.test(cards[0].text) && /第 \d+ 日/.test(cards[0].text) && !/夜/.test(cards[0].text) && /膽氣第 \d+ 重/.test(cards[0].text) && !/睡過/.test(cards[0].text) && /存於 \d\d\/\d\d/.test(cards[0].text), cards[0].text);
+  ok2('slot 3 shows its own island, difficulty and courage', /島 #99/.test(cards[2].text) && /宗師/.test(cards[2].text) && /膽氣第 5 重/.test(cards[2].text), cards[2].text);
   ok2('slot 2 is empty and says so', cards[1].empty && /空格/.test(cards[1].text) && !/繼續/.test(cards[1].text));
-  await page.click('.save-card[data-slot="3"] .save-no');
+  { // v0.9.68：八格收進「存檔」（使用者定）——左邊繼續遊戲、右邊一疊紙的「存檔」，點開才看得到八格與匯入
+    const d0 = await page.evaluate(() => { const $ = (s) => document.querySelector(s), R = (e) => e.getBoundingClientRect(), sp = $('#savepanel'), lv = R($('#live')), bt = R($('#btn-saves')); return { hidden: sp.classList.contains('hidden'), inPanel: sp.contains($('#saves')) && sp.contains($('#btn-import')), stack: $('#btn-saves').classList.contains('stack'), right: bt.left >= lv.right - 1 && Math.abs((bt.top + bt.bottom) / 2 - (lv.top + lv.bottom) / 2) < 30, count: $('#saves-count').textContent, hint: $('#new-hint').textContent, cardsVis: $('.save-card').getClientRects().length }; });
+    ok2('v0.9.68: the eight slots sit behind a 存檔 button (a stack of paper) to the right of 繼續遊戲; the slots and 匯入存檔 are in its panel, closed at first; the button says how many slots are used', d0.hidden && d0.inPanel && d0.stack && d0.right && d0.count === '存了兩格' && d0.cardsVis === 0, d0);
+    ok2('v0.9.68: without picking a slot, 落筆 writes into the first empty one (slot 2), not over the last played', /落筆寫在第二格/.test(d0.hint), d0.hint);
+    await page.click('#btn-saves'); await page.waitForTimeout(60);
+    const d1 = await page.evaluate(() => ({ open: !document.getElementById('savepanel').classList.contains('hidden'), hint: document.getElementById('saves-hint').textContent, on: document.querySelector('.save-card.on').dataset.slot, vis: document.querySelector('.save-card').getClientRects().length }));
+    await page.keyboard.press('Escape'); await page.waitForTimeout(40);
+    const d2 = await page.evaluate(() => document.getElementById('savepanel').classList.contains('hidden'));
+    await page.click('#btn-saves'); await page.mouse.click(5, 5); await page.waitForTimeout(40);
+    const d3 = await page.evaluate(() => document.getElementById('savepanel').classList.contains('hidden'));
+    ok2('v0.9.68: 存檔 opens the panel (the last played slot framed, the note says 落筆 goes to slot 2, the first empty one); Esc and a click outside close it', d1.open && d1.vis > 0 && d1.on === '1' && /上回玩的是第一格/.test(d1.hint) && /第二格（第一個空格）/.test(d1.hint) && d2 && d3, { d1, d2, d3 }); }
+  await tap('.save-card[data-slot="3"] .save-no');
   ok2('clicking a card selects it and the hint warns that 落筆 would overwrite', await page.$eval('.save-card.on', c => c.dataset.slot) === '3' && /覆蓋/.test(await page.$eval('#new-hint', e => e.textContent)));
-  await page.keyboard.press('Enter'); await started();
+  await drawer(page, false); await page.keyboard.press('Enter'); await started();
   const r0 = await page.evaluate(() => ({ slot: XIEYI.game.slot, home: XIEYI.game.home, seed: XIEYI.game.seed }));
   ok2('v0.9.41: Enter goes on with the 繼續遊戲 (island 7, from slot 1), whatever card is selected', r0.slot === 0 && r0.home === 1 && r0.seed === 7, r0);
   await page.goto(base, { waitUntil: 'load' });
   { const lc = await page.$eval('#live', e => ({ cls: e.className, text: e.textContent }));
     ok2('v0.9.41: the start page has a 繼續遊戲 card above the eight slots — island 7, its day and courage, and that this moment is also in slot 1', /live-card/.test(lc.cls) && !/empty/.test(lc.cls) && /繼續遊戲/.test(lc.text) && /島 #7/.test(lc.text) && /第一格/.test(lc.text) && /每十息/.test(lc.text), lc);
     ok2('v0.9.41: slot 1 says its game is the one in the 繼續遊戲; the slot buttons read 讀這格', /這一局正在「繼續遊戲」/.test(await page.$eval('.save-card[data-slot="1"]', c => c.textContent)) && await page.$eval('.save-card[data-slot="3"] .save-go', b => b.textContent) === '讀這格'); }
-  await page.click('.save-card[data-slot="3"] .save-go'); await started();
+  await tap('.save-card[data-slot="3"] .save-no'); await page.keyboard.press('Enter'); await started();   // v0.9.68：「存檔」開著時回車讀框起來的那一格（不是繼續遊戲）
   const r1 = await page.evaluate(() => ({ slot: XIEYI.game.slot, home: XIEYI.game.home, seed: XIEYI.game.seed, diff: XIEYI.game.diff.key, last: localStorage.getItem('xieyi.slot'), day: XIEYI.DAY, wday: window.World.DAY, d: XIEYI.game.day(), bday: JSON.parse(localStorage.getItem('xieyi.save.v5.3')).brief.day, live: JSON.parse(localStorage.getItem('xieyi.live')).seed }));
-  ok2('讀這格 on slot 3 plays island 99 on hard from there, and the 繼續遊戲 is now that game (v0.9.41)', r1.slot === 0 && r1.home === 3 && r1.seed === 99 && r1.diff === 'hard' && r1.last === '3' && r1.live === 99, r1);
+  ok2('讀這格 on slot 3 plays island 99 on hard from there, and the 繼續遊戲 is now that game (v0.9.41); v0.9.68: with the 存檔 panel open, Enter reads the framed slot, not the 繼續遊戲 (island 7)', r1.slot === 0 && r1.home === 3 && r1.seed === 99 && r1.diff === 'hard' && r1.last === '3' && r1.live === 99, r1);
   ok2('v0.6.10: the hard island runs 300-s days; the save made on 360-s days keeps its day number', r1.day === 300 && r1.wday === 300 && r1.d === r1.bday, r1);
   { const pl = await page.evaluate(() => { const g = XIEYI.game, s3 = JSON.parse(localStorage.getItem('xieyi.save.v5.3')); const r = { live: g.played, wt: g.world.time, s3wt: s3.world.time, s3pl: s3.played }; g.played += 100; g.save(); return r; });
-    ok2('v0.9.41: the 繼續遊戲 keeps how long this game has been played (played), apart from world.time — loading slot 3 (360-s days) on 大師 moves world.time back, but played starts where slot 3 left off', pl.wt < pl.s3wt && pl.live >= (pl.s3pl != null ? pl.s3pl : pl.s3wt) - 1e-6 && pl.live - (pl.s3pl != null ? pl.s3pl : pl.s3wt) < 30, pl);
+    ok2('v0.9.41: the 繼續遊戲 keeps how long this game has been played (played), apart from world.time — loading slot 3 (360-s days) on 宗師 moves world.time back, but played starts where slot 3 left off', pl.wt < pl.s3wt && pl.live >= (pl.s3pl != null ? pl.s3pl : pl.s3wt) - 1e-6 && pl.live - (pl.s3pl != null ? pl.s3pl : pl.s3wt) < 30, pl);
     await page.goto(base, { waitUntil: 'load' });
     const lw = await page.$eval('#live', e => e.textContent);
-    await page.click('.save-card[data-slot="1"] .save-go'); await page.waitForTimeout(150);
+    await tap('.save-card[data-slot="1"] .save-go'); await page.waitForTimeout(150);
     const w1 = await page.evaluate(() => ({ game: !!window.XIEYI, btn: document.querySelector('.save-card[data-slot="1"] .save-go').textContent, hint: document.getElementById('new-hint').textContent }));
-    await page.click('#btn-new'); await page.waitForTimeout(100); const w2 = await page.evaluate(() => document.getElementById('btn-new').textContent);
+    await tap('#btn-new'); await page.waitForTimeout(100); const w2 = await page.evaluate(() => document.getElementById('btn-new').textContent);
     ok2('v0.9.41: when the 繼續遊戲 has played on past every slot, the card says so, and 讀這格 elsewhere or 落筆 need a second press (the hint says what would be lost)', /還沒存進格子的進度/.test(lw) && !w1.game && /再按一次/.test(w1.btn) && /還沒存進任何一格/.test(w1.hint) && /繼續遊戲/.test(w2), { lw, w1, w2 });
-    await page.click('#live .live-go'); await started();
+    await tap('#live .live-go'); await started();
     await page.evaluate(() => { const g = XIEYI.game; g.save(3); g.mark = { n: 3, t: g.world.time }; g.save(); }); }
   await page.goto(base, { waitUntil: 'load' });
   ok2('the last played slot is selected after reload', await page.$eval('.save-card.on', c => c.dataset.slot) === '3');
@@ -5158,7 +5347,7 @@ try {
     await page.goto(base, { waitUntil: 'load' });
     const lt = await page.$eval('#live', e => e.textContent);
     await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('xieyi.live')); s.savedAt = Date.now() + 5; s.played = (s.played || 0) + 3; localStorage.setItem('xieyi.live', JSON.stringify(s)); });   // 別的分頁剛存了一回
-    await page.click('#live .live-go'); await page.waitForTimeout(150);
+    await tap('#live .live-go'); await page.waitForTimeout(150);
     const st = await page.evaluate(() => ({ game: !!window.XIEYI, hint: document.getElementById('new-hint').textContent }));
     ok2('v0.9.62: when you go back to an earlier save point and play on, another slot of the same game that was played longer no longer counts as "this moment is saved"; and if another tab saved while this start page was open, the first press re-reads the slots instead of playing the stale copy', /還沒存進格子的進度/.test(lt) && !st.game && /別的分頁/.test(st.hint), { lt: lt.slice(0, 140), st });
     await page.evaluate((k) => { localStorage.setItem('xieyi.save.v5.3', k.s3); localStorage.setItem('xieyi.live', k.live); }, keep);
@@ -5166,22 +5355,22 @@ try {
   { await page.click('.diffrow button[data-diff="easy"]'); const de = await page.$eval('#diff-desc', e => e.textContent); await page.click('.diffrow button[data-diff="hard"]'); const dh = await page.$eval('#diff-desc', e => e.textContent); await page.click('.diffrow button[data-diff="normal"]'); const dn = await page.$eval('#diff-desc', e => e.textContent);
     ok2('v0.6.10: the difficulty note tells how long a day is (四百二十／三百六十／三百息)', /一日四百二十息/.test(de) && /一日三百六十息/.test(dn) && /一日三百息/.test(dh), [de, dn, dh]);
     const hint = await page.$eval('#diff-hint', e => ({ t: e.textContent, vis: getComputedStyle(e).display !== 'none', hard: e.classList.contains('hard') }));
-    ok2('v0.8.23: choosing a difficulty, the hint is always there (its own line, brighter on 大師) — someone who stays on hard and leans on no one may meet a good thing', /誰也不靠/.test(hint.t) && hint.vis && !hint.hard && !/誰也不靠/.test(dh), hint); }
-  await page.click('.save-card[data-slot="2"] .save-no'); await page.fill('#seed', '123'); await page.click('#btn-new'); await started();
+    ok2('v0.8.23: choosing a difficulty, the hint is always there (its own line, brighter on 宗師) — someone who stays on hard and leans on no one may meet a good thing', /誰也不靠/.test(hint.t) && hint.vis && !hint.hard && !/誰也不靠/.test(dh), hint); }
+  await tap('.save-card[data-slot="2"] .save-no'); await page.fill('#seed', '123'); await tap('#btn-new'); await started();
   const r2 = await page.evaluate(() => { XIEYI.game.save(); return { slot: XIEYI.game.home, live: XIEYI.game.slot, seed: XIEYI.game.seed, s2: JSON.parse(localStorage.getItem('xieyi.save.v5.2')).seed, s1: JSON.parse(localStorage.getItem('xieyi.save.v5')).seed, s3: JSON.parse(localStorage.getItem('xieyi.save.v5.3')).seed, dl: JSON.parse(localStorage.getItem('xieyi.save.v5.2')).world.dayLen }; });
   ok2('落筆 on an empty slot starts island 123 in slot 2 (its start is saved there; v0.9.41: the game itself autosaves to the 繼續遊戲) and leaves slots 1 and 3 alone', r2.slot === 2 && r2.live === 0 && r2.seed === 123 && r2.s2 === 123 && r2.s1 === 7 && r2.s3 === 99, r2);
-  ok2('v0.8.22: a new island begun on 資深 is not "hard all the way"', await page.evaluate(() => XIEYI.game.diff.key === 'normal' && XIEYI.game.player.hardOnly === false));
+  ok2('v0.8.22: a new island begun on 人間 is not "hard all the way"', await page.evaluate(() => XIEYI.game.diff.key === 'normal' && XIEYI.game.player.hardOnly === false));
   ok2('v0.6.10: a new normal island saves 360-s days', r2.dl === 360, r2);
   await page.goto(base, { waitUntil: 'load' });
-  await page.click('.save-card[data-slot="1"] .save-no'); await page.click('#btn-new'); await page.waitForTimeout(150);
+  await tap('.save-card[data-slot="1"] .save-no'); await tap('#btn-new'); await page.waitForTimeout(150);
   const armed = await page.evaluate(() => ({ started: !!window.XIEYI, text: document.getElementById('btn-new').textContent }));
   ok2('落筆 on an occupied slot asks first instead of overwriting', !armed.started && /覆蓋第一格/.test(armed.text), armed);
-  await page.click('.save-card[data-slot="3"] .save-del'); await page.waitForTimeout(100);
+  await tap('.save-card[data-slot="3"] .save-del'); await page.waitForTimeout(100);
   ok2('arming 刪 drops the overwrite question and asks 真的刪？', await page.$eval('#btn-new', b => b.textContent) === '落筆' && /真的刪/.test(await page.$eval('.save-card[data-slot="3"] .save-del', b => b.textContent)));
-  await page.click('.save-card[data-slot="3"] .save-del'); await page.waitForTimeout(100);
+  await tap('.save-card[data-slot="3"] .save-del'); await page.waitForTimeout(100);
   const after = await page.evaluate(() => ({ gone: !localStorage.getItem('xieyi.save.v5.3'), empty: document.querySelector('.save-card[data-slot="3"]').classList.contains('empty'), n: document.querySelectorAll('.save-card').length, still1: !!localStorage.getItem('xieyi.save.v5'), still2: !!localStorage.getItem('xieyi.save.v5.2') }));
   ok2('second 刪 clears slot 3 only and the card turns empty', after.gone && after.empty && after.n === 8 && after.still1 && after.still2, after);
-  await page.click('.save-card[data-slot="1"] .save-no'); await page.fill('#seed', '55'); await page.click('#btn-new'); await page.waitForTimeout(100); await page.click('#btn-new'); await started();
+  await tap('.save-card[data-slot="1"] .save-no'); await page.fill('#seed', '55'); await tap('#btn-new'); await page.waitForTimeout(100); await tap('#btn-new'); await started();
   const r3 = await page.evaluate(() => { XIEYI.game.save(); return { slot: XIEYI.game.home, seed: XIEYI.game.seed, s1: JSON.parse(localStorage.getItem('xieyi.save.v5')).seed, cour: XIEYI.game.player.cour }; });
   ok2('second 落筆 overwrites slot 1 with island 55', r3.slot === 1 && r3.seed === 55 && r3.s1 === 55, r3);
   await page.evaluate(() => { localStorage.setItem('xieyi.carry', '500@2'); });
@@ -5197,7 +5386,7 @@ try {
     if (TS.length) {
       const T = TS[0], T2 = TS[TS.length - 1], key = (n) => n === 1 ? 'xieyi.save.v5' : 'xieyi.save.v5.' + n;
       ok2('v0.8.10 測試服: the start page marks the server\'s test slots (' + TS.join('、') + ') as 測試', tc.tests === TS.join('') && /測試/.test(await page.$eval('.save-card[data-slot="' + T + '"]', c => c.textContent)), tc);
-      await page.click('.save-card[data-slot="' + T + '"] .save-no'); await page.fill('#seed', '66'); await page.click('#btn-new'); await started();
+      await tap('.save-card[data-slot="' + T + '"] .save-no'); await page.fill('#seed', '66'); await tap('#btn-new'); await started();
       const t6 = await page.evaluate((T2) => { const g = XIEYI.game, p = g.player; g.addItem('木', 2); const r = { test: g.test, slot: g.home, slots: g.slots(), tools: g.toolSlots(), gods: p.tools.map(s => s.n).join(','), lv: g.level(), inf: g.count('木') === Infinity, tag: !!document.getElementById('testtag') };
         g.togglePause(); r.toNormal = document.querySelector('.saveas-slot[data-slot="1"]').disabled; r.toTest = document.querySelector('.saveas-slot[data-slot="' + T2 + '"]').disabled; g.togglePause(); g.save(); return r; }, T2);
       ok2('v0.8.10 測試服: 落筆 in a test slot starts a test game — 62 bag slots (v0.8.14: 32 + 30), 14 tools, the god weapons, courage ∞, gathered wood ∞, the corner tag', t6.test && t6.slot === T && t6.slots === 62 && t6.tools === 14 && /九閽鳴雷/.test(t6.gods) && /燭龍焚溟/.test(t6.gods) && t6.lv === 99 && t6.inf && t6.tag, t6);
@@ -5208,7 +5397,7 @@ try {
       await page.evaluate(([k1, kT]) => { localStorage.removeItem('xieyi.live'); const sv = JSON.parse(localStorage.getItem(k1)); delete sv.test; sv.player.cour = 777; sv.player.pouches = 1; localStorage.setItem(kT, JSON.stringify(sv)); }, [key(1), key(T)]);
       await page.goto(base, { waitUntil: 'load' });
       const plain = await page.$eval('.save-card[data-slot="' + T + '"]', c => ({ test: c.classList.contains('test'), text: c.textContent }));
-      await page.click('.save-card[data-slot="' + T + '"] .save-go'); await started();
+      await tap('.save-card[data-slot="' + T + '"] .save-go'); await started();
       const kept = await page.evaluate(() => { const g = XIEYI.game, p = g.player; return { test: g.test, cour: p.cour, pouches: p.pouches, tag: !!document.getElementById('testtag'), slots: g.slots() }; });
       ok2('v0.9.2: a normal save already sitting in a test slot stays a normal game — no 測試 mark, courage and pouches untouched, no corner tag', !plain.test && !/測試/.test(plain.text) && !kept.test && kept.cour === 777 && kept.pouches === 1 && !kept.tag && kept.slots === 18, { plain, kept });
       const copy = await page.evaluate(([T, kT]) => { const g = XIEYI.game, s0 = g.slot; g.slot = 1; localStorage.removeItem(kT); g.save(T); g.slot = s0; const sv = JSON.parse(localStorage.getItem(kT) || '{}'); localStorage.removeItem(kT); g.save = () => true; return { test: sv.test === true }; }, [T, key(T)]);   // 當作是從第一格那一局抄過來
@@ -5221,7 +5410,7 @@ try {
     await page.evaluate((kN) => { localStorage.removeItem('xieyi.live'); localStorage.setItem(kN, JSON.stringify({ v: 5, ver: 'v0.9.20', seed: 4321, diff: 'normal', test: true, savedAt: Date.now(), world: { time: 1000 }, player: { cour: 0 } })); localStorage.setItem('xieyi.slot', String(1)); }, kN);
     await page.goto(base, { waitUntil: 'load' }); await page.waitForTimeout(120);
     const sc = await page.$eval('.save-card[data-slot="' + NT + '"]', c => ({ stray: c.classList.contains('stray'), text: c.textContent, go: c.querySelector('.save-go').disabled, out: !c.querySelector('.save-out').disabled, del: !c.querySelector('.save-del').disabled }));
-    await page.click('.save-card[data-slot="' + NT + '"] .save-no'); await page.keyboard.press('Enter'); await page.waitForTimeout(120);
+    await tap('.save-card[data-slot="' + NT + '"] .save-no'); await page.keyboard.press('Enter'); await page.waitForTimeout(120);
     const se = await page.evaluate(() => ({ game: !!(window.XIEYI && window.XIEYI.game), hint: document.getElementById('new-hint').textContent }));
     await page.evaluate((NT) => localStorage.setItem('xieyi.resume', String(NT)), NT); await page.goto(base, { waitUntil: 'load' }); await page.waitForTimeout(120);
     const sr = await page.evaluate(() => ({ game: !!(window.XIEYI && window.XIEYI.game), start: !document.getElementById('start').classList.contains('hidden') }));
@@ -5231,11 +5420,11 @@ try {
   // v0.8.2：遊戲裡換難度——按兩次、存檔、重新讀進來，第幾日幾時照舊，只換一日多長
   { await page.goto(base + '?autostart=1&seed=31&slot=4', { waitUntil: 'load' }); await started();
     const b0 = await page.evaluate(() => { const g = XIEYI.game; g.world.time = XIEYI.DAY * 2 + XIEYI.DAY * 0.4; g.togglePause(); const r = { day: g.day(), frac: g.dayT(), diff: g.diff.key, buttons: document.querySelectorAll('#pause-diff button').length, on: document.querySelector('#pause-diff button.on').dataset.diff }; document.querySelector('#pause-diff button[data-diff="easy"]').click(); r.armed = document.querySelector('#pause-diff button[data-diff="easy"]').textContent; r.still = g.diff.key; return r; });
-    ok2('v0.8.2: the pause panel has the three difficulties, this one marked; the first click only asks', b0.buttons === 3 && b0.on === 'normal' && /再按一次換成入門/.test(b0.armed) && b0.still === 'normal', b0);
+    ok2('v0.8.2: the pause panel has the four difficulties (逍遙 since v0.9.65), this one marked; the first click only asks', b0.buttons === 4 && b0.on === 'normal' && /再按一次換成初履/.test(b0.armed) && b0.still === 'normal', b0);
     await Promise.all([page.waitForNavigation({ waitUntil: 'load' }), page.evaluate(() => document.querySelector('#pause-diff button[data-diff="easy"]').click())]); await started();
     const b1 = await page.evaluate(() => { const g = XIEYI.game; return { slot: g.home, seed: g.seed, diff: g.diff.key, DAY: XIEYI.DAY, day: g.day(), frac: g.dayT(), toast: document.getElementById('toasts').textContent, saved: JSON.parse(localStorage.getItem('xieyi.live')).diff, resume: localStorage.getItem('xieyi.resume') }; });
     ok2('v0.8.2: the second click saves, reloads and goes straight back in — same slot and island, now easy with 420-s days', b1.slot === 4 && b1.seed === 31 && b1.diff === 'easy' && b1.DAY === 420 && b1.saved === 'easy' && b1.resume === null, b1);
-    ok2('v0.8.2: …the day and the time of day stay as they were, and a toast says so', b1.day === b0.day && Math.abs(b1.frac - b0.frac) < 0.01 && /難度換成了入門/.test(b1.toast), [b0.day, b0.frac, b1.day, b1.frac]); }
+    ok2('v0.8.2: …the day and the time of day stay as they were, and a toast says so', b1.day === b0.day && Math.abs(b1.frac - b0.frac) < 0.01 && /難度換成了初履/.test(b1.toast), [b0.day, b0.frac, b1.day, b1.frac]); }
   // v0.9.8：腳程（四下無敵快五成）、蜃再多三成五、大地圖的主動指路、生存之道的檢索與目錄
   { await page.goto(base + '?autostart=1&seed=7&slot=3', { waitUntil: 'load' }); await started();
     const r = await page.evaluate(() => {
@@ -5353,7 +5542,7 @@ try {
     ok2('v0.9.3: (the export source is a normal slot)', sv6.test === false, sv6);
     await page.goto(base, { waitUntil: 'load' });
     ok2('v0.9.3: every occupied save card has 匯出 between 繼續 and 刪; the start page has 匯入存檔', await page.$eval('.save-card[data-slot="3"] .save-btns', e => e.textContent) === '讀這格匯出刪' && !!(await page.$('#btn-import')) && !(await page.$('.save-card.empty .save-out')));
-    await page.click('.save-card[data-slot="3"] .save-out'); await page.waitForTimeout(60);
+    await tap('.save-card[data-slot="3"] .save-out'); await page.waitForTimeout(60);
     const ex0 = await page.evaluate(() => ({ open: !document.getElementById('xfer').classList.contains('hidden'), title: document.getElementById('xfer-title').textContent, text: document.getElementById('xfer-text').textContent, sel: document.querySelector('.save-card.on').dataset.slot }));
     ok2('v0.9.3: 匯出 opens the export window for that slot (island, difficulty, day, courage, size)', ex0.open && /第三格/.test(ex0.title) && /島 #314/.test(ex0.text) && /千字/.test(ex0.text) && ex0.sel === '3', ex0);
     const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 5000 }), page.click('#xfer-btns button:first-child')]);
@@ -5366,7 +5555,7 @@ try {
     ok2('v0.9.3: Esc closes the window, and Enter while it was open did not start the game', await page.evaluate(() => document.getElementById('xfer').classList.contains('hidden') && !window.XIEYI));
     // claude.ai 的 Artifact：經 downloads 能力存；那一頁不能存檔案（null）就給文字
     await page.evaluate(() => { window.__dl = null; window.claude = { use: async (n) => n === 'downloads' ? { save: async (o) => { window.__dl = { filename: o.filename, size: o.data.size }; return { status: 'saved' }; } } : null }; });
-    await page.click('.save-card[data-slot="3"] .save-out'); await page.click('#xfer-btns button:first-child'); await page.waitForTimeout(150);
+    await tap('.save-card[data-slot="3"] .save-out'); await page.click('#xfer-btns button:first-child'); await page.waitForTimeout(150);
     const cl = await page.evaluate(() => ({ dl: window.__dl, note: document.getElementById('xfer-note').textContent }));
     await page.evaluate(() => { window.claude = { use: async () => null }; }); await page.click('#xfer-btns button:first-child'); await page.waitForTimeout(150);
     const cn = await page.evaluate(() => ({ area: !document.getElementById('xfer-area').classList.contains('hidden'), note: document.getElementById('xfer-note').textContent }));
@@ -5376,13 +5565,13 @@ try {
     ok2('v0.9.3: inside claude.ai it saves through the downloads capability; where that is not offered it shows the text instead; a declined save just says so', cl.dl && /第三格/.test(cl.dl.filename) && cl.dl.size > 1000 && /存好了/.test(cl.note) && cn.area && /不能直接存成檔案/.test(cn.note) && /沒有存/.test(cd), { cl, cn, cd });
     // 匯入：讀進空的第五格（選檔案）、再讀一次要按兩次；不是存檔的、測試格的存檔讀不進正式格
     await page.evaluate(() => localStorage.removeItem('xieyi.save.v5.5')); await page.goto(base, { waitUntil: 'load' });
-    await page.click('.save-card[data-slot="5"] .save-no'); await page.click('#btn-import'); await page.waitForTimeout(60);
+    await tap('.save-card[data-slot="5"] .save-no'); await tap('#btn-import'); await page.waitForTimeout(60);
     const im0 = await page.evaluate(() => ({ title: document.getElementById('xfer-title').textContent, text: document.getElementById('xfer-text').textContent }));
     await page.setInputFiles('#xfer-file', { name: fname, mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(file)) }); await page.waitForTimeout(120);
     await page.click('#xfer-btns button:nth-child(2)'); await page.waitForTimeout(80);
     const im1 = await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('xieyi.save.v5.5') || 'null'); return { open: !document.getElementById('xfer').classList.contains('hidden'), seed: s && s.seed, cour: s && s.player.cour, card: document.querySelector('.save-card[data-slot="5"]').textContent, hint: document.getElementById('new-hint').textContent }; });
     ok2('v0.9.3: 匯入存檔 → 選檔案 → 讀進第五格 writes the file into the empty fifth slot and its card shows it', /讀進第五格/.test(im0.title) && /空的/.test(im0.text) && !im1.open && im1.seed === 314 && im1.cour === 4321 && /島 #314/.test(im1.card) && /讀進第五格了/.test(im1.hint), { im0, im1 });
-    await page.click('#btn-import'); await page.fill('#xfer-area', '不是存檔'); await page.click('#xfer-btns button:nth-child(2)'); await page.waitForTimeout(50);
+    await tap('#btn-import'); await page.fill('#xfer-area', '不是存檔'); await page.click('#xfer-btns button:nth-child(2)'); await page.waitForTimeout(50);
     const bad = await page.$eval('#xfer-note', e => e.textContent);
     const tfile = JSON.parse(JSON.stringify(file)); tfile.save.test = true; tfile.save.seed = 2718;
     await page.fill('#xfer-area', JSON.stringify(tfile)); await page.click('#xfer-btns button:nth-child(2)'); await page.waitForTimeout(50);
@@ -5394,7 +5583,7 @@ try {
     const over = await page.evaluate(() => ({ open: !document.getElementById('xfer').classList.contains('hidden'), seed: JSON.parse(localStorage.getItem('xieyi.save.v5.5')).seed }));
     ok2('v0.9.3: text that is not a save is turned away; a test-slot save will not go into a normal slot; a slot that has a save needs a second press (the raw slot text is accepted too)', /不是/.test(bad) && /測試格/.test(tst.note) && tst.seed === 314 && /真的蓋掉第五格/.test(arm.btn) && arm.seed === 314 && !over.open && over.seed === 2719, { bad, tst, arm, over });
     await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('xieyi.save.v5.5')); s.seed = 314; localStorage.setItem('xieyi.save.v5.5', JSON.stringify(s)); localStorage.removeItem('xieyi.live'); }); await page.goto(base, { waitUntil: 'load' });
-    await page.click('.save-card[data-slot="5"] .save-go'); await started();
+    await tap('.save-card[data-slot="5"] .save-go'); await started();
     const back = await page.evaluate(() => { const g = XIEYI.game; return { slot: g.home, seed: g.seed, cour: g.player.cour, seen: g.world.seenCount(), test: g.test }; });
     ok2('v0.9.3: the imported slot plays on: same island, courage and explored map', back.slot === 5 && back.seed === 314 && back.cour === 4321 && back.seen === sv6.seen && back.test === false, { back, sv6 });
     await page.evaluate(() => XIEYI.game.togglePause()); await page.click('#pause-export'); await page.waitForTimeout(60);
@@ -5426,6 +5615,15 @@ try {
     ok2('v0.9.20: a save now records the version it was written by (ver), so the next update knows which saves are older', played && /^v\d+\.\d+\.\d+$/.test(ver), ver);
     await page.evaluate(() => { localStorage.clear(); localStorage.setItem('xieyi.backup', 'v0.9.20'); });
   }
+  { // v0.9.68：沒有空格（測試格不算）又沒在「存檔」裡點格時，落筆照上回玩的那格，旁邊寫明會覆蓋、按兩次
+    const fx = await browser.newContext({ viewport: { width: 1280, height: 720 } }), fp = await fx.newPage(); fp.on('pageerror', (e) => errors.push('full slots page: ' + e.message));
+    await fp.goto(base, { waitUntil: 'load' }); await fp.click('#btn-new'); await fp.waitForFunction(() => window.XIEYI && window.XIEYI.game, null, { timeout: 15000 });
+    await fp.evaluate(() => { const g = XIEYI.game, T = (window.XIEYI_SERVER && window.XIEYI_SERVER.test) || []; for (let n = 1; n <= 8; n++) if (T.indexOf(n) < 0) g.save(n); g.save(); localStorage.setItem('xieyi.slot', '2'); });
+    await fp.goto(base, { waitUntil: 'load' }); await fp.waitForTimeout(120);
+    const h = await fp.$eval('#new-hint', e => e.textContent); await fp.click('#btn-new'); await fp.waitForTimeout(60);
+    const b = await fp.evaluate(() => ({ btn: document.getElementById('btn-new').textContent, start: !document.getElementById('start').classList.contains('hidden') }));
+    ok2('v0.9.68: with no empty slot left and none picked, 落筆 goes to the last played slot (2) and says so — overwriting needs a second press', /沒有空格了：落筆會覆蓋第二格/.test(h) && /覆蓋第二格/.test(b.btn) && b.start, { h, b });
+    await fx.close(); }
   // v0.9.35：讀不出來的存檔不當空格；存檔裡夾帶的標籤不會在起始頁執行
   {
     const key = (n) => n > 1 ? 'xieyi.save.v5.' + n : 'xieyi.save.v5';
@@ -5436,10 +5634,11 @@ try {
     const c = await page.evaluate(() => { const card = (n) => document.querySelector('.save-card[data-slot="' + n + '"]'); return { c3: card(3).className + '|' + card(3).textContent, c4: card(4).textContent, c5: card(5).textContent, xss: !!window.__xss, img: !!card(5).querySelector('img'), hint: document.getElementById('new-hint').textContent }; });
     await page.keyboard.press('Enter'); await page.waitForTimeout(150);
     const e1 = await page.evaluate((k3) => ({ raw: (localStorage.getItem(k3) || '').slice(0, 10), start: !document.getElementById('start').classList.contains('hidden'), game: !!(window.XIEYI && window.XIEYI.game) }), key(3));
-    await page.click('#btn-new'); await page.waitForTimeout(80);
+    await tap('.save-card[data-slot="3"] .save-no'); const hint3 = await page.$eval('#new-hint', e => e.textContent);   // v0.9.68：落筆本來就寫第一個空格（第一格），要蓋掉讀不出來的第三格得在「存檔」裡點它
+    await tap('#btn-new'); await page.waitForTimeout(80);
     const e2 = await page.evaluate((k3) => ({ raw: (localStorage.getItem(k3) || '').slice(0, 10), btn: document.getElementById('btn-new').textContent, start: !document.getElementById('start').classList.contains('hidden') }), key(3));
-    ok2('v0.9.35: a save that cannot be read shows as a broken (or newer-version) save, not an empty slot — Enter leaves it alone and 落筆 asks first; it can be exported as raw text', /bad/.test(c.c3) && /讀不出來/.test(c.c3) && /匯出原文/.test(c.c3) && /新版/.test(c.c4) && /要按兩次/.test(c.hint) && e1.raw === '{"v":6,"se' && e1.start && !e1.game && e2.raw === '{"v":6,"se' && /覆蓋第三格/.test(e2.btn) && e2.start, { c3: c.c3.slice(0, 60), c4: c.c4.slice(0, 40), hint: c.hint, e1, e2 });
-    ok2('v0.9.35: markup inside a save (an imported one, say) is shown as text on the save card, never run', !c.xss && !c.img && /島 #55/.test(c.c5) && /膽氣第 \? 重/.test(c.c5) && /資深/.test(c.c5), { c5: c.c5.slice(0, 80), xss: c.xss });
+    ok2('v0.9.35: a save that cannot be read shows as a broken (or newer-version) save, not an empty slot — Enter leaves it alone and 落筆 asks first; it can be exported as raw text; v0.9.68: 落筆 leaves it alone unless it is picked (goes to the first empty slot), and once picked asks first', /bad/.test(c.c3) && /讀不出來/.test(c.c3) && /匯出原文/.test(c.c3) && /新版/.test(c.c4) && /落筆寫在第一格/.test(c.hint) && /要按兩次/.test(hint3) && e1.raw === '{"v":6,"se' && e1.start && !e1.game && e2.raw === '{"v":6,"se' && /覆蓋第三格/.test(e2.btn) && e2.start, { c3: c.c3.slice(0, 60), c4: c.c4.slice(0, 40), hint: c.hint, hint3, e1, e2 });
+    ok2('v0.9.35: markup inside a save (an imported one, say) is shown as text on the save card, never run', !c.xss && !c.img && /島 #55/.test(c.c5) && /膽氣第 \? 重/.test(c.c5) && /人間/.test(c.c5), { c5: c.c5.slice(0, 80), xss: c.xss });
     await page.evaluate((keys) => { for (const k of keys) localStorage.removeItem(k); localStorage.removeItem('xieyi.slot'); }, [key(3), key(4), key(5)]);
   }
   // v0.9.37：改名《墨畫蒼生》——起始頁、紅印（墨畫在右、蒼生在左）、分頁標題、生存之道；頁面上不再有山海有形
@@ -5494,7 +5693,7 @@ try {
   await page.click('#help-close'); await page.waitForTimeout(50);
   // 起始頁的文字選項：點简体整頁轉簡體，重開仍是簡體；點繁體轉回來
   await page.goto(base, { waitUntil: 'load' }); await page.click('[data-lang="hans"]'); await page.waitForTimeout(80);
-  const hz = await page.evaluate(() => ({ sub: document.querySelector('#start .sub').textContent, diff: document.querySelector('.diffrow').textContent, stored: localStorage.getItem('xieyi.lang') }));
+  const hz = await page.evaluate(() => ({ sub: document.querySelector('#start .sub').textContent, diff: document.querySelector('.diffbox').textContent, stored: localStorage.getItem('xieyi.lang') }));
   ok2('the start page has 繁體／简体; 简体 turns the page simplified', hz.sub === '字里行间 · 一纸之岛' && hz.diff.indexOf('难度') >= 0 && hz.stored === 'hans', hz);
   await page.goto(base, { waitUntil: 'load' }); await page.waitForTimeout(80);
   const hz2 = await page.evaluate(() => ({ sub: document.querySelector('#start .sub').textContent, lang: document.documentElement.lang, cards: document.getElementById('saves').textContent }));

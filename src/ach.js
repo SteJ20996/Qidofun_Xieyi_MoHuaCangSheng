@@ -10,13 +10,13 @@
     ['first', '初入紙中'], ['life', '耕讀漁樵'], ['sea', '渡海'], ['beast', '斬妖'], ['four', '四象'], ['boss', '大魔王'], ['sky', '天地'], ['hidden', '隱藏'],
   ];
   const LIST = [
-    // 初入紙中：前十三夜都拿得到（試玩也是）
+    // 初入紙中：試玩裡都拿得到（v0.9.73 起試玩照難度到魄來的頭一夜過完，宗師最短，第九夜）
     { id: 'DAWN', g: 'first', ch: '曉', name: '破曉', desc: '活過第一夜，看見第二日的天亮。', en: 'Daybreak', enDesc: 'Live through the first night and see the next dawn.', demo: 1 },
     { id: 'CRAFT', g: 'first', ch: '作', name: '始作', desc: '在製作欄做出第一樣東西。', en: 'First Making', enDesc: 'Craft your first item.', demo: 1 },
     { id: 'FIRE', g: 'first', ch: '火', name: '舉火', desc: '在灶裡（或鼎下）生起第一把火。', en: 'Kindling', enDesc: 'Light your first fire in a stove or under a cauldron.', demo: 1 },
     { id: 'SHELTER', g: 'first', ch: '膝', name: '容膝', desc: '睡在磚、甓、門、窗圍起來、三十八格以內的屋裡。「審容膝之易安。」', en: 'Room Enough', enDesc: 'Sleep in a room of at most 38 tiles walled in with bricks, doors and windows.', demo: 1 },
     { id: 'GHOST', g: 'first', ch: '燭', name: '燭幽', desc: '讓一隻魄在地上的燈火裡煙滅。', en: 'Light in the Dark', enDesc: 'Let a wraith burn away in a lamp or fire on the ground.', demo: 1 },
-    { id: 'NIGHT13', g: 'first', ch: '旦', name: '待旦', desc: '熬過第十三夜，看見第十四日的天亮。', en: 'Waiting for Dawn', enDesc: 'Survive the thirteenth night and see the dawn of the fourteenth day.', demo: 1 },   // v0.9.62：原本寫「魄頭一回出來的那一夜」，只有人間對（初履第二十一夜、宗師第九夜）
+    { id: 'NIGHT13', g: 'first', ch: '旦', name: '待旦', desc: '熬過魄來的頭一夜，看見天亮（逍遙第十八、初履第十五、人間第十二、宗師第九夜）。', en: 'Waiting for Dawn', enDesc: 'Survive the first night the wraiths walk and see the dawn (night 18, 15, 12 or 9, by difficulty).', demo: 1 },   // v0.9.62：原本寫「魄頭一回出來的那一夜」，只有人間對（初履第二十一夜、宗師第九夜）
     { id: 'EAGLE', g: 'first', ch: '鷹', name: '臂鷹', desc: '馴服一隻鷹。', en: 'Hawk on the Arm', enDesc: 'Tame an eagle.', demo: 1 },
     { id: 'REVIVE', g: 'first', ch: '魂', name: '魂兮歸來', desc: '頭一回死了又活過來。', en: 'Soul, Come Back', enDesc: 'Die for the first time and rise again.', demo: 1 },
     // 耕讀漁樵
@@ -55,7 +55,7 @@
     { id: 'XIUSHE', g: 'boss', ch: '蛇', name: '斷修蛇', desc: '斃修蛇。「斷修蛇於洞庭。」', en: 'The Long Serpent Severed', enDesc: 'Defeat Xiushe at Dongting.' },
     { id: 'DAFENG', g: 'boss', ch: '風', name: '繳大風', desc: '斃大風。「繳大風於青丘之澤。」', en: 'The Great Wind Bound', enDesc: 'Defeat Dafeng over the marsh of Qingqiu.' },
     { id: 'SOLO', g: 'boss', ch: '獨', name: '獨力', desc: '不靠神獸護駕，斃一隻大魔王。', en: 'Alone', enDesc: 'Defeat a great demon without help from a guardian beast.' },
-    { id: 'NOJING', g: 'boss', ch: '闖', name: '無經', desc: '沒拿牠的經卷，斃一隻大魔王。', en: 'Without Scripture', enDesc: 'Defeat a great demon without its scroll.' },
+    { id: 'NOJING', g: 'boss', ch: '闖', name: '無經', desc: '沒拿牠的經卷，斃一隻大魔王。這一層加成不會消：往後的大魔王與共工都更強。', en: 'Without Scripture', enDesc: 'Defeat a great demon without its scroll. The extra strength it gains stays: every later demon, and Gonggong, grows stronger.' },
     { id: 'GONG', g: 'boss', ch: '極', name: '立四極', desc: '斃共工。「斷鼇足以立四極。」', en: 'Setting Up the Four Pillars', enDesc: 'Defeat Gonggong.' },
     { id: 'MASTER', g: 'boss', ch: '擎', name: '擎天', desc: '在宗師難度斃共工。', en: 'Holding Up the Sky', enDesc: 'Defeat Gonggong on Grandmaster difficulty.' },
     { id: 'REDEEM', g: 'boss', ch: '還', name: '還願', desc: '斃了共工，回惜字亭還願。', en: 'Vow Fulfilled', enDesc: 'Return to the pavilion and fulfil your vow.' },
@@ -107,6 +107,8 @@
     // 開遊戲時把本機記著的都報一次給 Steam（離線、網頁版、試玩裡拿到的，在完整版補上）
     sync() { const s = steam(); if (!s) return 0; const ids = Object.keys(read().got); try { if (typeof s.sync === 'function') s.sync(ids); else ids.forEach(id => s.unlock(id)); } catch (e) { return 0; } return ids.length; },
     reload() { mem = null; return read(); },
+    // v0.9.76 使用者定：連上 Steam 時遊戲裡不另跳成就通知（Steam 的覆蓋層自己會跳，兩個疊著重複）；見聞錄照記。試玩、網頁版、Steam 沒開照舊跳
+    steamOn() { const s = steam(); if (!s || typeof s.state !== 'function') return false; try { return s.state() === 'on'; } catch (e) { return false; } },
     // 小印（v0.9.59 使用者定：遊戲裡的小印換成「字有其性」的圖，src/ach-art.js 照 Steam 那一套畫）：先寫一張空畫布，A.paint(root) 再一張一張畫上去；
     // 每一枚（拿到、沒拿到各一）只畫一次 256 的，存起來縮著貼；一幀畫幾張，打開清單不卡。沒有畫法（ach-art.js 沒載進來）就照舊寫字
     seal(id, got, ch) {

@@ -1,7 +1,7 @@
 # InkWild（墨畫蒼生）· 上架 Steam 的流程
 
 > 寫於 2026-11-03（v0.9.38 之後）。使用者的 Steam 是英文介面，所以畫面上的按鈕、欄位、頁面名稱一律寫英文原文。
-> 規劃：**免費 Demo**（第一章的前面一點點：只有本島、玩到第十三夜過完）→ **付費本體**（第一章）→ 第二章做 DLC（先放著）。
+> 規劃：**免費 Demo**（第一章的前面一點點：只有本島、玩到魄來的頭一夜過完——v0.9.73 起照難度，逍遙十八、初履十五、人間十二、宗師九夜）→ **付費本體**（第一章）→ 第二章做 DLC（先放著）。
 > 遊戲這邊還要做的工程在 `docs/STEAM.md`；這份只講 Steamworks 上的流程與時程。
 >
 > **出處說明**：Steamworks 官方文件（partner.steamgames.com）在寫這份的雲端環境裡連不上，以下是用搜尋引擎只搜那個網域、讀它給的摘要整理的，每一段都附了原頁網址。數字（天數、尺寸、比例）照摘要抄，**送出前請在 Steamworks 後台對一次原頁**；摘要彼此矛盾的地方另外標出來了。
@@ -137,7 +137,7 @@
 7. **先上私人分支測**：在 **Builds** 頁把剛傳的 Build 設到一個 beta 分支，用 Windows 筆電從 Steam 裝來玩一遍（存檔、中文、全螢幕、覆蓋層），沒問題再設到 default（5.1 第 4 條：default 要在網頁上手動設）。
 8. **商店頁與送審**：商店頁（第 4 節）至少公開「即將推出」兩週；試玩先發售，再到本體掛上 Demo（第 6 節）。
 
-**傳之前還要補的工程**（`docs/STEAM.md` 第三節）：字型打包（離線也要顯示得出來）、存檔改成檔案並給 Steam Cloud 同步（含 v0.9.41 的「繼續遊戲」）、exe 的版本號。這些做完、上線到正式庫，再打第 5 步的檔案。
+**傳之前還要補的工程**：字型打包、存檔改成檔案給 Steam Cloud、exe 的版本號 v0.9.43 都做了。還沒做的見下面「接手清單」的 A3、B4（匯出、寫生、截圖在桌面版的存檔對話框；裝 steamworks.js）。
 
 ## 3. 建立 App 與名稱
 
@@ -218,6 +218,7 @@
 - **Quota**：存檔一格多半幾十 KB 到幾百 KB，九個存檔加幾個小設定檔；容量給 50 MB、檔數給 50 很寬裕。
 - 新建的 Root Path 預設是否跨平台，官方摘要彼此矛盾，設的時候看清楚。
 - 兩台電腦各自改了同一格：Steam 用戶端開遊戲時會問玩家要留哪一邊；遊戲本身只保證開機時以檔案為準（`docs/DAILY.md`〈二十九〉缺口）。
+- **試玩建議不開 Steam Cloud**（v0.9.77，待你在後台定）：試玩是另一個 App ID，本機跟完整版用同一個資料夾 `xieyi-shanhai`，完整版在同一台電腦上直接看得到試玩的存檔；試玩也開 Auto-Cloud 指同一個子資料夾的話，兩個 App 的雲端各存一份，完整版刪掉的格，開試玩時可能又被帶回來（沒驗證）。換電腦的玩家用「匯出」加完整版的 import 資料夾（`%APPDATA%\xieyi-shanhai\import`，不跟雲端）。
 
 ### 5.3 成就（v0.9.54：遊戲這頭做好了，Steam 那頭等 App ID）
 遊戲這頭：五十二條成就在 `src/ach.js`，紀錄跟著人（localStorage 的 `xieyi.ach`，桌面版寫成 `saves/xieyi.ach.sav`，跟著 Steam Cloud）。桌面版的殼（`desktop/main.js`）收到頁面的 `XIEYI_STEAM.unlock(id)` 就叫 steamworks.js 的 `achievement.activate(id)`；開遊戲時 `sync` 把本機記著的全報一次（離線、網頁版、試玩裡拿到的在這時補上）。沒裝 steamworks.js、沒有 App ID、Steam 沒開著，殼都只是不做事（`XIEYI_STEAM.state()` 回 `no-module`／`no-appid`／`no-steam`／`on`）。
@@ -237,7 +238,14 @@ Valve 對還沒建立信任（「Steam is learning about this game」）的新�
 ### 5.4 Steam Deck
 - 要先過一般的 **Build Review**，才能申請 **Steam Deck Compatibility Review**；Valve 一週左右測完，結果先給你看，約一週後自動公開。
 - 評等是 **Verified**／**Playable**／**Unsupported**。Linux 版有問題時 Valve 改用 Windows 版跑 Proton 測。
-- 本作要注意：全用鍵盤滑鼠、字小。Deck 上要能用手把或觸控才可能拿 Verified；手柄支援目前封存著（`archive/gamepad/`），要不要恢復到時候再決定。
+- 本作要注意：字小。v0.9.74 起測試服有重寫的手柄（`src/pad.js`，見下面 5.5），但提示列以外的說明還寫鍵盤的鍵、要打字的地方（生存之道的檢索框、世界種子）沒接螢幕鍵盤，這兩樣補上之前拿不到 Verified，Playable 比較實際。
+
+### 5.5 手柄與 Steam 輸入（v0.9.74 試做；研究在 `docs/DAILY.md`〈五十九〉）
+- 遊戲讀的是瀏覽器的 Gamepad API：標準對應的手柄（Xbox、Switch Pro、DualSense，以及 **Steam 輸入轉出來的 Xbox 手柄**）直接用；第三方的非標準手柄照 Switch 的鍵序讀、帽子軸當十字鍵；認不準時遊戲裡有「手柄」頁。
+- **一定要在真的 Steam 上試**：Electron 27 起，Windows 上從 Steam 啟動、開著 Steam 輸入時 `getGamepads()` 會是空的（electron#45732、#45989）；後者說 Steam 2025-09-09 的更新修好了，但 2026-04 仍有人回報沒好。我們是 Electron 44.5.1。不用等 App ID：「新增非 Steam 遊戲」選 InkWild.exe，內容 → 控制器 → 開與關 Steam 輸入各試一次，從 Steam 按開始，看遊戲裡「手柄」頁寫的是哪一支、幾支。
+- 拿到 App ID 後，後台「Steam 輸入」：PlayStation、Switch、一般手柄要不要勾「使用 Steam 輸入」看上一條的結果——讀得到就勾（Steam 把它們轉成 Xbox，第三方手柄的毛病就交給 Steam），讀不到就先不勾、靠遊戲自己的對應；每種手柄給一份預設設定（官方說不給的話玩家一開就要自己挑）。
+- 更徹底的做法是接 Steam 輸入 API（動作集，steamworks.js 有 `input.getControllers()`、`getDigitalAction()`、`getAnalogActionVector()`），按鍵圖示也照 Steam 給的；要 App ID 與動作清單檔，這一版沒做。
+- 商店頁的「手把支援」先不要勾「完整支援」：衣甲脫下、船艙點選、打字還碰不到，勾「部分支援」比較老實。
 
 來源：[Uploading to Steam](https://partner.steamgames.com/doc/sdk/uploading)、[Builds](https://partner.steamgames.com/doc/store/application/builds)、[Branches](https://partner.steamgames.com/doc/store/application/branches)、[Steam Cloud](https://partner.steamgames.com/doc/features/cloud)、[Steam Deck Compatibility Review](https://partner.steamgames.com/doc/steamhardware/compat)、steamworks.js 的說明轉引自 [Summer Engine 的教學](https://www.summerengine.com/de/make-great-games/threejs-game-on-steam.md)；成就：[steamworks.js](https://github.com/ceifa/steamworks.js)（README 與 `client.d.ts`）、[Steamworks 成就指南](https://partner.steamgames.com/doc/features/achievements/ach_guide)（圖示 256 建議、64 最小，轉引自搜尋摘要）、[Godot Steam 的成就圖示說明](https://godotsteam.com/tutorials/achievement_icons/)、新遊戲成就上限 100 條見 [Kotaku 2018](https://kotaku.com/valve-adds-limits-to-steam-achievements-to-fight-rise-o-1826873740)
 
@@ -296,6 +304,41 @@ Valve 對還沒建立信任（「Steam is learning about this game」）的新�
 
 ---
 
+## 接手清單（2026-11-11 整理；拿到 App ID 前後照著勾）
+
+全部卡在 Onboarding（入職、稅務、KYC，最長 30 個工作天）審完、拿到 App ID 上。下面分「現在就做」「拿到 App ID 當天」「送審前」「新品節前」四段，每一條寫誰做（我＝遊戲與文件、你＝帳號與後台）。
+
+### A. 現在就能做（不用等 App ID）
+- [ ] A1（你）商店頁文案：Short Description、About This Game，繁中、簡中各一份。網站的介紹頁可以當底稿。
+- [ ] A2（你＋我）**商店圖**：Header、Small、Main、Vertical 膠囊圖，Library 的 Capsule／Hero／Logo（4.2 的尺寸）；截圖至少五張、**1920×1080 以上**（現有 `docs/screenshot-*.jpg` 都是 1280×720，不合格）；深色底用的標誌（現在的都是墨色畫在透明底上）。截圖我可以照網站錄影的辦法用 1920×1080 重錄。
+- [ ] A3（你，v0.9.75 使用者說自己測）桌面版的匯出、寫生、`/` 截圖：殼裡退回 `<a download>`，`desktop/main.js` 沒處理 `will-download`。Electron 預設多半會跳另存新檔，請在 Windows 實機各按一次，看有沒有跳出存檔視窗、檔名對不對、中文檔名有沒有亂碼；不對告訴我再補。
+- [ ] A4（你）**權利**：InkWild 西文字母用的字型與授權（`assets/brand/README.md` 第 30 行等你補）；「墨畫蒼生」「InkWild」「SteJoy」到智慧局、USPTO、WIPO 查一次商標（目前只做過網路搜尋）。SDA 要你保證有權使用。 **v0.9.75 查過**：字標上「InkWild」的西文字母不是霞鶩文楷，也不是思源宋體（拿「I」的輪廓對過：原檔是帶托線的古典襯線體、大寫高 683），找不出出處；請確認是哪套字型、授權是否允許商用與做標誌，否則建議用已知授權的字型（例如霞鶩文楷或 Noto Serif 的西文，都是 OFL）重排 InkWild。
+- [ ] A5（你）定價、系統需求（README 的表是 v0.6.4 的估計，要在實機量一次）。
+- [ ] A6（你＋我）**真人試玩**：試玩照難度跑完（v0.9.73 起宗師 45 分到逍遙兩個多小時），再找人完整玩一輪第一章。
+- [ ] A7（你）**手柄**（v0.9.74 測試服）：USB 線接上那支 Switch 2 第三方手柄，先在 Chrome 開測試服走一走，不對就在「手柄」頁按「複製讀數」貼給我；再用桌面版從 Steam 啟動、開／關 Steam 輸入各試一次（5.5）。
+
+### B. 拿到 App ID 當天
+- [ ] B1（你）建本體 App `InkWild`、Localized name 設繁中「墨畫蒼生」、簡中「墨画苍生」（第 3 節）。
+- [ ] B2（你）建試玩：Add Demo，拿第二個 App ID（第 6 節）；試玩執行檔要不要另取名一起定。
+- [ ] B3（你）兩個 App 各建 Windows Depot、Launch Options 填 `InkWild.exe`（2.7 第 4 步）。
+- [ ] B4（我）**裝 steamworks.js**：`desktop/package.json` 加套件；`desktop/main.js` 的橋接照它的 README 對函式名；桌面冒煙測試原本照 `no-module` 驗，要改成照 `no-steam`（Steam 沒開時）驗。
+- [ ] B5（你）後台照 `docs/ACHIEVEMENTS.md` 建五十二條成就、上傳 `assets/achievements/` 的圖、Publish（5.3）。**照最新的表建**：待旦（v0.9.73 改成「熬過魄來的頭一夜」）、容膝／安居／乘桴／八荒（v0.9.63）、擎天／服了（v0.9.67）的說明改過；`FU` 不勾 Hidden，`LOCUST`、`BOLT` 勾。
+- [ ] B6（你）Steam Cloud：Auto-Cloud，Windows `WinAppDataRoaming`、子資料夾 `xieyi-shanhai/saves`、`*.sav`（5.2；根目錄的名字是照記憶寫的，設的時候對畫面）。
+- [ ] B7（你）從正式庫 Actions 下載 `InkWild-full-win64-版號`、`InkWild-demo-win64-版號`，照 2.7 第 6 步用 ContentBuilder 傳。
+
+### C. 送審前
+- [ ] C1（你）先傳到 beta 分支，用 Windows 筆電從 Steam 裝來玩：存檔與雲端、中文輸入法、全螢幕、覆蓋層、成就跳不跳、`mailto:` 開不開得了信箱。
+- [ ] C2（你）Content Survey 的 AI 那一題照實填（4.3）。
+- [ ] C3（你＋我）商店頁的功能標示與網站一致：平台 Windows、試玩免費、試玩存檔帶得到完整版、52 條成就、雲端存檔。
+- [ ] C4（我）網站接上 Steam：`tools/site/build-site.py` 的 `STEAM_URL`，首頁卡片的「即將登上 Steam」也要跟著它換（現在寫死），預告最後一條字幕。
+- [ ] C5（你）商店頁送審、公開 Coming Soon，**至少公開滿兩週**才能進新品節。
+
+### D. 新品節（2027 年 6 月；報名 4 月 25 日截止）前
+- [ ] D1（你）報名、試玩先發售、本體掛上 Demo。
+- [ ] D2（你＋我）待決定：英文介面（基本名稱是英文 InkWild，商店頁只能勾繁中、簡中）；試玩要不要開 Steam Cloud（5.2，建議不開）。**已定**：所有玩家預設繁體，起始頁「文字：繁體｜简体」自己換（v0.9.75）；Steam 開著時遊戲裡不另跳成就通知、「無經」說明寫明代價（v0.9.76，後台那一條的說明要照 `docs/ACHIEVEMENTS.md` 改）；存檔搬家照甲——Steam 版沒有匯入鈕、改用 import 資料夾，網頁版照舊（v0.9.77）；手柄 v0.9.74 測試服試做，等使用者實測再說。
+
+---
+
 ## 9. 你現在可以先做的（不用等程式）
 
 1. 註冊 Steamworks、跑 Onboarding、付 InkWild 的 Steam Direct Fee（30 天等待期從付費起算，越早付越好）。
@@ -303,7 +346,7 @@ Valve 對還沒建立信任（「Steam is learning about this game」）的新�
 3. 確認稅務身分（W-9 或 W-8BEN）與收款銀行。
 4. ~~回饋信箱~~：做好了（`hello@stejoy.com` 公開、`admin@stejoy.com` 帳號用；2026-11-03 先在 gambitaura.com 設、同一天改到 stejoy.com）。
 
-我這邊接著做 `docs/STEAM.md` 第三節的桌面版工程：字型打包、存檔改成檔案、桌面版的 Demo、匯出與吐槽換成桌面的做法。
+桌面版的字型打包、存檔改成檔案、試玩版 v0.9.43 前都做了；還沒做的工程收在上面的接手清單。
 
 ---
 

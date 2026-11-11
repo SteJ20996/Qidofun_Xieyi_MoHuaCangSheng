@@ -35,10 +35,10 @@ if (process.env.XIEYI_EXE && /\.exe$/i.test(process.env.XIEYI_EXE)) {
 }
 try {
   let { app, page } = await launch();
-  const info = await page.evaluate(() => ({ title: document.title, start: !document.getElementById('start').classList.contains('hidden'), help: !!document.getElementById('btn-help'), pad: !!document.getElementById('btn-pad') || typeof window.PAD !== 'undefined', file: location.protocol, cs: document.characterSet }));
+  const info = await page.evaluate(() => ({ title: document.title, start: !document.getElementById('start').classList.contains('hidden'), help: !!document.getElementById('btn-help'), pad: !!document.getElementById('btn-pad') && typeof window.PAD === 'object', file: location.protocol, cs: document.characterSet }));
   ok('the shell opens the game from a local file with the start page showing', info.file === 'file:' && /墨畫蒼生/.test(info.title) && info.start, info);
   ok('the page is read as UTF-8 (the single file has no charset of its own; copy-game wraps it, v0.8.5)', info.cs === 'UTF-8', info.cs);
-  ok('the start page has 生存之道 and no gamepad settings (archived in v0.5.8)', info.help && !info.pad, info);
+  ok('the start page has 生存之道 and the 手柄 button (v0.9.74 gamepad trial; the v0.15–v0.26 code stays archived)', info.help && info.pad, info);
   const want = process.env.XIEYI_EXPECT;   // v0.9.41：Steam 的兩份（full 正式版、demo 試玩版）要查包進去的是哪一份、沒有測試格
   if (want) { const sv = await page.evaluate(() => window.XIEYI_SERVER || null);
     ok('the packed game is the ' + want + ' build for Steam, with no test slots', !!sv && Array.isArray(sv.test) && !sv.test.length && (want === 'demo' ? sv.name === '試玩' && !!sv.demo : sv.name === '正式服' && !sv.demo), sv); }
@@ -82,6 +82,13 @@ try {
   ({ app, page } = await launch());
   const gone = await page.evaluate(() => ({ one: localStorage.getItem('xieyi.save.v5'), live: !!localStorage.getItem('xieyi.live') }));
   ok('a save deleted on another computer (its file gone) is deleted here too, the rest stays (v0.9.43)', gone.one === null && gone.live && !fs.existsSync(sav('xieyi.save.v5')), gone);
+  await app.close();
+  // v0.9.77 使用者定（甲）：Steam 版沒有「匯入存檔」鈕；網頁版匯出的 .json 放進 userData/import，開遊戲時讀進第一個空格、寫成 .sav、檔名加 .done
+  const inbox = path.join(userData, 'import'); fs.mkdirSync(inbox, { recursive: true });
+  fs.writeFileSync(path.join(inbox, '墨畫蒼生-第一格.json'), JSON.stringify({ kind: 'xieyi-save', game: '墨畫蒼生', slot: 1, save: JSON.parse(ls1.one) }), 'utf8');
+  ({ app, page } = await launch());
+  const imp = await page.evaluate(() => ({ btn: document.getElementById('btn-import').classList.contains('hidden'), hint: document.getElementById('inbox-hint').textContent, one: localStorage.getItem('xieyi.save.v5'), note: document.getElementById('backup-note').textContent }));
+  ok('the Steam build has no 匯入存檔 button; an exported save dropped in userData/import is read into the first empty slot on start, written as its .sav, and the file renamed .done (v0.9.77)', imp.btn && imp.hint.includes(inbox) && !!imp.one && read('xieyi.save.v5') === imp.one && fs.existsSync(path.join(inbox, '墨畫蒼生-第一格.json.done')) && /讀進了1份存檔/.test(imp.note), { btn: imp.btn, hint: imp.hint, one: !!imp.one, note: imp.note });
   await app.close();
 } catch (e) { checks.push('CRASH ' + e.message); }
 fs.rmSync(userData, { recursive: true, force: true });

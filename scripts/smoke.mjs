@@ -1243,8 +1243,9 @@ const result = await page.evaluate(async () => {
       ground(); face(0, 1); w.set(T().x, T().y, '木'); bt(0, 1, true); await sleep(90); const e1 = g.keys.has('KeyE'); bt(0, 1, false); await sleep(90); g.action = null; w.set(T().x, T().y, '草');
       ok('v0.9.74: on the Nintendo layout button 1 (A, on the right) is E', e1); }
     { const V = mk(1, 'Xbox 360 Controller (XInput STANDARD GAMEPAD)', 'standard', 17, 4), cur0 = PAD.cur;
-      bt(0, 9, true); bt(1, 9, true); await sleep(80); bt(0, 9, false); bt(1, 9, false); await sleep(120);
-      const once = g.userPaused; bt(0, 9, true); bt(1, 9, true); await sleep(80); bt(0, 9, false); bt(1, 9, false); await sleep(120);
+      // 按住 160 毫秒、等到真的暫停／恢復再驗（v0.9.78：80 毫秒在每秒二十幾格時會漏讀，後面跟著連帶失敗）；兩支各算一下的話會暫停又恢復，等不到暫停
+      bt(0, 9, true); bt(1, 9, true); await sleep(160); bt(0, 9, false); bt(1, 9, false); await until(() => g.userPaused, 1500); await sleep(120);
+      const once = g.userPaused; bt(0, 9, true); bt(1, 9, true); await sleep(160); bt(0, 9, false); bt(1, 9, false); await until(() => !g.userPaused, 1500); await sleep(120);
       ok('v0.9.74: two pads that press together (Steam\'s virtual one and the real one) count once: ＋ pauses once, again resumes; it keeps reading the first', once && !g.userPaused && PAD.cur === cur0, { once, paused: g.userPaused, cur: PAD.cur });
       await tapB(1, 1); ok('v0.9.74: pressing only the other pad switches to it', PAD.cur === '1|' + V.id, PAD.cur); if (vis('padmenu')) PAD.closeMenu();
       pads[1] = null; await sleep(120); await tapB(0, 1); if (vis('padmenu')) PAD.closeMenu(); await sleep(60); }

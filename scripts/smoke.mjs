@@ -22,26 +22,30 @@ const browser = await chromium.launch({ env: { ...process.env, LANG: process.env
 const HANLOG = process.env.SMOKE_HANLOG ? new Map() : null;
 const hanInit = () => {
   const han = /[㐀-鿿]/, strip = (t) => String(t).replace(/「[^」]*」/g, '').replace(/『[^』]*』/g, ''), seen = new Set();
+  // v0.9.98：配 SMOKE_LANG=ja 時改查日文的漏網——只有中文才用的字（這們還沒裡麼嗎呢說對經會與從）與退回英文的句子（四個字母以上的英文字；專名、按鍵名另算）
+  const CN = /[這們還沒裡麼嗎呢說對經會與從]/, LATIN_OK = /hello@stejoy\.com|claude\.ai|InkWild|SteJoy|Steam|Xbox|PlayStation|Windows|Electron|LXGW|WenKai|Noto|Serif|Google|SIL Open Font License|Olaf Frohn|BSD-3-Clause|d3-celestial|MIT|APPDATA|xieyi-shanhai|import|json|done|Shift|Enter|Space|WASD|Ctrl|Mac|Esc|Tab|English|View|Menu|Create|Options|GAME_VER|v0\.\d+(\.\d+)*/g;
+  const jaBad = (t) => { t = strip(t); return CN.test(t) || /[A-Za-z]{4,}/.test(t.replace(LATIN_OK, '')); };
+  const bad = (t) => (window.EN && EN.ja ? jaBad(t) : han.test(strip(t)));
   const report = (kind, t) => { t = String(t).trim().replace(/\s+/g, ' '); if (!t || seen.has(kind + t)) return; seen.add(kind + t); console.log('HAN\t' + kind + '\t' + t.slice(0, 240)); };
   const odd = /\bundefined\b|\bNaN\b|\[object |\b1 (days|breaths|seconds|tiles|times|pieces|kinds|slots|nights|boats|seeds|fish)\b|\S {2,}\S|\ba [aeiou]\w|\s[,.;:](?![\d.])/;   // v0.9.88：英文拼起來的毛病（漏值、單複數、兩個空白、a apple、標點前空白）
-  const skip = (el) => !el || !el.isConnected || !!el.closest('[data-han], .zh-only, script, style, svg, [data-noconv], .hidden');   // 已經換掉的、藏著的不算（藏著的等它亮出來再查）
+  const skip = (el) => !el || !el.isConnected || !!el.closest('[data-han], .zh-only, script, style, svg, [data-noconv], .hidden') || !!(window.EN && EN.ja && el.closest('.en-only'));   // 已經換掉的、藏著的不算（藏著的等它亮出來再查）
   const where = (el) => { const h = el.closest('[id]'); return h ? '#' + h.id : el.tagName.toLowerCase(); };
   const check = (node) => {
     if (!window.EN || !EN.on) return;
-    if (node.nodeType === 3) { const el = node.parentElement; if (node.isConnected && !skip(el) && han.test(strip(node.nodeValue))) report(where(el), node.nodeValue); if (node.isConnected && el && !el.closest('script, style, svg, textarea, pre') && odd.test(node.nodeValue)) report('odd ' + where(el), node.nodeValue); return; }
+    if (node.nodeType === 3) { const el = node.parentElement; if (node.isConnected && !skip(el) && bad(node.nodeValue)) report(where(el), node.nodeValue); if (node.isConnected && el && !el.closest('script, style, svg, textarea, pre') && odd.test(node.nodeValue)) report('odd ' + where(el), node.nodeValue); return; }
     if (node.nodeType !== 1 || skip(node)) return;
-    const w = document.createTreeWalker(node, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) { const el = n.parentElement; if (!skip(el) && han.test(strip(n.nodeValue))) report(where(el), n.nodeValue); if (el && !el.closest('script, style, svg, textarea, pre, .hidden') && odd.test(n.nodeValue)) report('odd ' + where(el), n.nodeValue); }
-    for (const e of [node, ...node.querySelectorAll('[title]')]) if (e.title && !skip(e) && han.test(strip(e.title))) report('title ' + where(e), e.title);
+    const w = document.createTreeWalker(node, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) { const el = n.parentElement; if (!skip(el) && bad(n.nodeValue)) report(where(el), n.nodeValue); if (el && !el.closest('script, style, svg, textarea, pre, .hidden') && odd.test(n.nodeValue)) report('odd ' + where(el), n.nodeValue); }
+    for (const e of [node, ...node.querySelectorAll('[title]')]) if (e.title && !skip(e) && bad(e.title)) report('title ' + where(e), e.title);
   };
-  const start = () => new MutationObserver((ms) => { for (const m of ms) { if (m.type === 'characterData') check(m.target); else if (m.type === 'attributes') { const e = m.target; if (m.attributeName === 'class') { if (!e.classList.contains('hidden')) check(e); } else if (window.EN && EN.on && e.title && !skip(e) && han.test(strip(e.title))) report('title ' + where(e), e.title); } else for (const n of m.addedNodes) check(n); } }).observe(document.documentElement, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['title', 'class'] });
+  const start = () => new MutationObserver((ms) => { for (const m of ms) { if (m.type === 'characterData') check(m.target); else if (m.type === 'attributes') { const e = m.target; if (m.attributeName === 'class') { if (!e.classList.contains('hidden')) check(e); } else if (window.EN && EN.on && e.title && !skip(e) && bad(e.title)) report('title ' + where(e), e.title); } else for (const n of m.addedNodes) check(n); } }).observe(document.documentElement, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['title', 'class'] });
   if (document.documentElement) start(); else document.addEventListener('DOMContentLoaded', start);
-  const hook = () => { if (!window.I18N) { setTimeout(hook, 100); return; } if (I18N.__han) return; I18N.__han = 1; const t = I18N.t.bind(I18N); I18N.t = (s) => { if (window.EN && EN.on && typeof s === 'string' && s.length > 1 && han.test(strip(s)) && !(window.G && G.DB && G.DB[s])) report('canvas', s); return t(s); }; };
+  const hook = () => { if (!window.I18N) { setTimeout(hook, 100); return; } if (I18N.__han) return; I18N.__han = 1; const t = I18N.t.bind(I18N); I18N.t = (s) => { if (window.EN && EN.on && typeof s === 'string' && s.length > 1 && bad(s) && !(window.G && G.DB && G.DB[s]) && !(EN.ja && s.length < 2)) report('canvas', s); return t(s); }; };
   hook();
 };
 const hanWatch = async (pg) => { if (!HANLOG) return pg; await pg.addInitScript(hanInit); pg.on('console', (m) => { const t = m.text(); if (t.startsWith('HAN\t')) { const [, k, v] = t.split('\t'); const key = k + '\t' + v; HANLOG.set(key, (HANLOG.get(key) || 0) + 1); } }); return pg; };
 const page = await hanWatch(await browser.newPage({ viewport: { width: 1280, height: 720 } }));
-// v0.9.83：SMOKE_LANG=en 整套照英文跑一遍——只看 ERRORS（英文分支的執行錯誤），字串的檢查本來就照中文寫，會 FAIL
-if (process.env.SMOKE_LANG === 'en') await page.addInitScript(() => { try { localStorage.setItem('xieyi.lang', 'en'); } catch (e) { /* ignore */ } });
+// v0.9.83：SMOKE_LANG=en 整套照英文跑一遍——只看 ERRORS（英文分支的執行錯誤），字串的檢查本來就照中文寫，會 FAIL；v0.9.95 起 SMOKE_LANG=ja 照日文跑
+if (process.env.SMOKE_LANG === 'en' || process.env.SMOKE_LANG === 'ja') await page.addInitScript((l) => { try { localStorage.setItem('xieyi.lang', l); } catch (e) { /* ignore */ } }, process.env.SMOKE_LANG);   // v0.9.95：日文也行
 const errors = [];
 page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
 page.on('console', (m) => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
@@ -6319,6 +6323,134 @@ try {
     const dfe = await dpe.evaluate(() => { const p = document.querySelector('#start .panel'), n = document.getElementById('demo-note'); return { over: p.scrollHeight - p.clientHeight, note: n.textContent }; });
     ok2('v0.9.81: the English 試玩 start page explains the demo in English and still fits 1280×720', dfe.over <= 1 && /^Demo: the home island only/.test(dfe.note), dfe);
     await dpe.close();
+    // ============ v0.9.93 日文第一步：起始頁、存檔、成就、匯出與吐槽、暫停面板（其餘沒翻的退回英文） ============
+    {
+      const jp = await browser.newPage({ viewport: { width: 1280, height: 720 }, locale: 'zh-TW' }); jp.on('pageerror', (e) => errors.push('Japanese page: ' + e.message));
+      const latin = (sel) => jp.evaluate((s) => {   // 看得見的字裡還有沒有英文（專名、按鍵名、版號不算）
+        const out = [], root = document.querySelector(s), strip = (t) => t.replace(/[\w.]+@[\w.]+|claude\.ai|InkWild|SteJoy|Steam|English|Xbox|PlayStation|import|json|Ctrl|Esc|Enter|Space|WASD|v0\.\d+(\.\d+)?|KB|Mac/g, '');
+        const seen = (el) => { if (!el || el.closest('[data-han], script, style, svg, .hidden, [data-noconv]')) return false; const r = el.getBoundingClientRect(); return r.width > 0 || r.height > 0; };
+        const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n;
+        while ((n = w.nextNode())) if (/[A-Za-z]{3,}/.test(strip(n.textContent)) && seen(n.parentElement)) out.push(n.textContent.trim().slice(0, 50));
+        for (const e of root.querySelectorAll('[title], [placeholder]')) { const t = (e.getAttribute('title') || '') + (e.getAttribute('placeholder') || ''); if (seen(e) && /[A-Za-z]{3,}/.test(strip(t))) out.push('@' + (e.id || e.className) + ': ' + t.slice(0, 40)); }
+        return out;
+      }, sel);
+      await jp.goto(base + '?autostart=1&seed=7', { waitUntil: 'load' }); await jp.waitForFunction(() => window.XIEYI && window.XIEYI.game, null, { timeout: 15000 });   // 先存一局，存檔卡才有字可看（新開的分頁自己一份儲存）
+      await jp.evaluate(() => { const g = XIEYI.game; g.save(1); g.save(); });
+      await jp.goto(base, { waitUntil: 'load' }); await jp.waitForTimeout(80);
+      await jp.click('[data-jalang="ja"]'); await jp.waitForTimeout(150);
+      const j1 = await jp.evaluate(() => ({ lang: document.documentElement.lang, en: document.documentElement.classList.contains('lang-en'), ja: document.documentElement.classList.contains('lang-ja'), stored: localStorage.getItem('xieyi.lang'), sub: document.querySelector('#start .sub').textContent, tabs: [...document.querySelectorAll('#start .diffrow button.tab b')].map(b => b.textContent).join(','), begin: document.getElementById('btn-new').textContent, title: document.title, desc: document.getElementById('diff-desc').textContent, on: document.querySelector('[data-jalang="ja"]').classList.contains('on'), enOn: document.querySelector('[data-enlang="en"]').classList.contains('on') }));
+      const l1 = await latin('#start');
+      ok2('v0.9.93: the start page has 日本語 next to English; picking it turns the start page Japanese (title lines in 新字体, difficulty tabs, Begin, the note under the tabs) and remembers it (xieyi.lang = ja)', j1.lang === 'ja' && j1.en && j1.ja && j1.stored === 'ja' && j1.sub === '字裏行間 · 一枚の紙の島' && j1.tabs === '逍遥,初履,人間,宗師' && j1.begin === '書きはじめる' && /一枚の紙の島/.test(j1.title) && /^人間/.test(j1.desc) && /三百六十秒/.test(j1.desc) && j1.on && !j1.enOn, j1);
+      ok2('v0.9.93: no English is left on the Japanese start page (names of the game, keys and the English choice aside)', l1.length === 0, l1);
+      await drawer(jp, true); const l2 = await latin('#savepanel'), cards = await jp.$eval('#saves', e => e.textContent); await drawer(jp, false);
+      ok2('v0.9.93: the eight save slots read in Japanese (島 #…, n日目, 胆力 n 段, ロード／書き出す／削除, 空き)', l2.length === 0 && /島 #/.test(cards) && /\d+日目/.test(cards) && /胆力 \d+ 段/.test(cards) && /ロード/.test(cards) && /書き出す/.test(cards) && /削除/.test(cards), { l2, cards: cards.slice(0, 160) });
+      await jp.click('#btn-ach'); await jp.waitForTimeout(150); const l3 = await latin('#achpanel'), ach = await jp.$eval('#ach-body', e => e.textContent.slice(0, 400)); await jp.keyboard.press('Escape');
+      ok2('v0.9.93: the achievements read in Japanese (names in 新字体, Japanese descriptions; the seals stay characters)', l3.length === 0 && /獲得/.test(ach) && /紙の中へ/.test(ach) && /破暁/.test(ach) && /最初の夜を生き延び/.test(ach), { l3, ach });
+      await drawer(jp, true); await jp.click('.save-card .save-out'); await jp.waitForTimeout(60); const l4 = await latin('#xfer'), xf = await jp.$eval('#xfer-title', e => e.textContent); await jp.keyboard.press('Escape'); await drawer(jp, false);
+      await jp.click('#btn-say'); await jp.waitForTimeout(120); const l5 = await latin('#xfer'), tpl = await jp.$eval('#xfer-area', e => e.value); await jp.keyboard.press('Escape');
+      ok2('v0.9.93: Export and Feedback open in Japanese too (titles, buttons, notes; the feedback questions are Japanese)', l4.length === 0 && /^セーブを書き出す · スロット\d/.test(xf) && l5.length === 0 && /^一、いちばん時間/.test(tpl), { l4, xf, l5, tpl: tpl.slice(0, 40) });
+      const fitJa = await jp.evaluate(() => { const out = {}, p = document.querySelector('#start .panel'); for (const b of document.querySelectorAll('#start .diffrow button.tab')) { b.click(); out[b.dataset.diff] = p.scrollHeight - p.clientHeight; } document.querySelector('#start .diffrow button.tab[data-diff="normal"]').click(); return out; });
+      ok2('v0.9.93: the Japanese start page fits 1280×720 without scrolling, whichever difficulty is picked', Object.values(fitJa).every(v => v <= 1), fitJa);
+      const tj = await jp.evaluate(() => ({ a: tr('中', 'en', 'ja'), b: tr('中', 'en'), iron: tn('鐵'), cat: tn('狸'), zone: tn('桑林'), diff: tn('逍遙'), ring: tn('桑林外的海上') }));
+      ok2('v0.9.93: in Japanese tr() takes the third (Japanese) text and falls back to English, never to Chinese; names stay kanji in 新字体 (鐵 → 鉄), with a few Japanese words where the kanji would mislead (狸 → 山猫)', tj.a === 'ja' && tj.b === 'en' && tj.iron === '鉄' && tj.cat === '山猫' && tj.zone === '桑林' && tj.diff === '逍遥' && tj.ring === '桑林の外の海上', tj);
+      await jp.goto(base, { waitUntil: 'load' }); await jp.waitForTimeout(80);
+      const j2 = await jp.evaluate(() => ({ lang: document.documentElement.lang, begin: document.getElementById('btn-new').textContent }));
+      ok2('v0.9.93: reloading keeps Japanese', j2.lang === 'ja' && j2.begin === '書きはじめる', j2);
+      await jp.click('#btn-new'); await jp.waitForTimeout(200); if (!(await jp.evaluate(() => !!(window.XIEYI && window.XIEYI.game)))) await jp.click('#btn-new');
+      await jp.waitForFunction(() => window.XIEYI && window.XIEYI.game, null, { timeout: 15000 }); await jp.waitForTimeout(200);
+      await jp.evaluate(() => { const g = XIEYI.game; g.toastQueue = []; if (!g.userPaused) g.togglePause(); }); await jp.waitForTimeout(100);
+      const l6 = await latin('#pause'), pj = await jp.evaluate(() => ({ diff: [...document.querySelectorAll('#pause-diff button')].map(b => b.textContent).join(','), en: document.getElementById('pause-en').textContent, ja: document.getElementById('pause-ja').textContent, h: document.querySelector('#pause h1').textContent, resume: document.getElementById('pause-resume').textContent, slot: document.querySelector('#saveas').textContent.slice(0, 80) }));
+      ok2('v0.9.93: the pause panel is Japanese (一時停止, 再開, difficulty names, ここに保存 with its eight slots); its language buttons read English and 中文', l6.length === 0 && pj.diff === '逍遥,初履,人間,宗師' && pj.h === '一時停止' && pj.resume === '再開' && pj.en === 'English' && pj.ja === '中文' && /この一局|空き/.test(pj.slot), { l6, pj });
+      await jp.click('#pause-ja'); await jp.waitForTimeout(120);
+      const pz = await jp.evaluate(() => ({ lang: document.documentElement.lang, h: document.querySelector('#pause h1').textContent, ja: document.getElementById('pause-ja').textContent, stored: localStorage.getItem('xieyi.lang') }));
+      await jp.click('#pause-ja'); await jp.waitForTimeout(120);
+      const pj2 = await jp.evaluate(() => document.querySelector('#pause h1').textContent);
+      ok2('v0.9.93: while paused, 中文 brings back 繁體 at once and 日本語 brings the Japanese back', pz.lang === 'zh-TW' && pz.h === '暫停' && pz.ja === '日本語' && pz.stored === 'hant' && pj2 === '一時停止', { pz, pj2 });
+      await jp.close();
+      // v0.9.98 日文做完（JA_AUTO 打開）：日文系統、Steam 日文開出來就是日文
+      const c = await browser.newContext({ viewport: { width: 1280, height: 720 }, locale: 'ja-JP' }), q = await c.newPage(); q.on('pageerror', (e) => errors.push('ja-JP page: ' + e.message));
+      await q.goto(url.split('?')[0], { waitUntil: 'load' }); await q.waitForTimeout(300);
+      const jd = await q.evaluate(() => { const keep = window.XIEYI_STEAM; window.XIEYI_STEAM = { lang: () => 'japanese' }; const st = EN.guess(); window.XIEYI_STEAM = keep; return { lang: document.documentElement.lang, st, auto: EN.JA_AUTO }; });
+      await c.close();
+      ok2('v0.9.98: now that the Japanese is finished (JA_AUTO on) a Japanese system or Steam language opens in Japanese', jd.lang === 'ja' && jd.st === 'ja' && jd.auto === true, jd);
+    }
+    // ============ v0.9.94 日文第二步之一：狀態列、曆法、數值、膽氣、提示列、按鍵一覽、物品名 ============
+    {
+      const jh = await browser.newPage({ viewport: { width: 1280, height: 720 } }); jh.on('pageerror', (e) => errors.push('Japanese HUD page: ' + e.message));
+      await jh.addInitScript(() => { try { localStorage.setItem('xieyi.lang', 'ja'); } catch (e) { /* ignore */ } });
+      await jh.goto(base + '?autostart=1&seed=7', { waitUntil: 'load' }); await jh.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.player, null, { timeout: 15000 }); await jh.waitForTimeout(200);
+      const hj = await jh.evaluate(() => { const g = XIEYI.game; g.toastQueue = []; g.msgUntil = 0; g.lastMsg = null; g.updateHUD();
+        const latin = (id) => { const e = document.getElementById(id); if (!e) return ''; const out = [], w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); let n;   // 看得見的字裡的英文（kbd、地上的字、WASD 不算）
+          while ((n = w.nextNode())) { const el = n.parentElement; if (!el || el.closest('kbd, [data-han]') || !el.getClientRects().length) continue; out.push(...(n.textContent.replace(/WASD/g, '').match(/[A-Za-z]{2,}/g) || [])); } return out.join(','); };
+        return { status: document.getElementById('status').innerText, cour: document.getElementById('courlabel').textContent, hp: document.getElementById('hplabel').innerText.split('\n')[0], msg: document.getElementById('msg').innerText, keys: document.getElementById('keys').innerText.slice(0, 20), lat: ['status', 'courlabel', 'msg', 'keys', 'vitals'].map(latin).filter(Boolean),
+          cal: CAL.label(60), term: CAL.termName(2), names: [tn('石子'), tn('彈弓'), tn('茶'), tnT('茶'), tnT('鐵'), tn('箔'), tn('鎢鋼劍')].join(','), worn: [...document.querySelectorAll('.slot.bag')].map(e => e.title).filter(t => /身に着けている/.test(t)).length };
+      });
+      ok2('v0.9.94: the Japanese HUD reads Japanese — status line (n日目, 旧暦 date, 節気, 辰の刻, 満ち潮, biome in kanji), 胆力, the vitals in kanji, the facing line (正面：), the key list', /^1日目 正月一日 · 立春 1日目/.test(hj.status) && /の刻/.test(hj.status) && /潮/.test(hj.status) && /^胆力/.test(hj.cour) && hj.hp === '命' && /^正面：/.test(hj.msg) && /^WASD 移動/.test(hj.keys) && hj.lat.length === 0 && hj.worn > 0, hj);
+      ok2('v0.9.94: the calendar and names in Japanese — Japanese term names (驚蟄 → 啓蟄), dates as 三月一日, item words where the kanji would mislead (石子 → 小石, 彈弓 → パチンコ, 箔 → 蚕箔), the ground glyph first for tiles (茶 → 茶の木, 鐵 → 鉄の鉱脈)', /^三月一日 · 清明 2日目$/.test(hj.cal) && hj.term === '啓蟄' && hj.names === '小石,パチンコ,茶葉,茶の木,鉄の鉱脈,蚕箔,タングステン鋼の剣', hj);
+      await jh.evaluate(() => EN.set('')); await jh.waitForTimeout(80);
+      const zh = await jh.evaluate(() => { const g = XIEYI.game; g.updateHUD(); return document.getElementById('status').innerText.slice(0, 12); });
+      ok2('v0.9.94: switching back to 繁體 mid-game redraws the status line in Chinese (第 1 日)', /^第 1 日/.test(zh), zh);
+      await jh.close();
+    }
+    // ============ v0.9.98 日文第三步之一：生存之道的日文那一份 ============
+    {
+      const jh = await browser.newPage({ viewport: { width: 1280, height: 720 } }); jh.on('pageerror', (e) => errors.push('Japanese help page: ' + e.message));
+      await jh.addInitScript(() => { try { localStorage.setItem('xieyi.lang', 'ja'); } catch (e) { /* ignore */ } });
+      await jh.goto(base + '?autostart=1&seed=7', { waitUntil: 'load' }); await jh.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.player, null, { timeout: 15000 }); await jh.waitForTimeout(200);
+      await jh.keyboard.press('KeyH'); await jh.waitForTimeout(200);
+      const hj = await jh.evaluate(() => {
+        const box = document.getElementById('help'), vis = (sel) => { const e = box.querySelector(sel); return !!e && e.getBoundingClientRect().height > 0; };
+        const ja = box.querySelector('.cols.ja-only'), toc = document.getElementById('help-toc');
+        const CN = /[這們還沒裡麼嗎呢說對經會與從]/, txt = ja ? [...ja.querySelectorAll('p, li')].map(e => { const c = e.cloneNode(true); c.querySelectorAll('[data-han]').forEach(x => x.remove()); return c.textContent; }).join('\n') : '';
+        const m = txt.match(new RegExp('.{0,12}' + CN.source + '.{0,12}'));
+        const items = ja ? [...ja.querySelectorAll('p, li')].filter(e => e.id && e.id.indexOf('help-ji') === 0).length : 0;
+        return { open: !box.classList.contains('hidden'), ja: vis('.cols.ja-only'), en: vis('.cols.en-only'), zh: vis('.cols.zh-only'), items, toc: toc.textContent.slice(0, 40), leak: m ? m[0] : '' };
+      });
+      await jh.fill('#help-q', '釣り'); await jh.waitForTimeout(80);
+      const hq = await jh.evaluate(() => document.getElementById('help-count').textContent);
+      ok2('v0.9.98: in Japanese the manual (H) shows its own Japanese copy — 110 entries, a Japanese table of contents, search finds 釣り — with no Chinese-only wording outside quoted originals', hj.open && hj.ja && !hj.en && !hj.zh && hj.items === 110 && /^目次これは何か/.test(hj.toc) && /件見つかった/.test(hq) && !hj.leak, { hj, hq });
+      await jh.close();
+    }
+    // ============ v0.9.97 日文第二步之四：剩下的 tr() 全補上、glyphs.js 的資料表、手柄、大魔王與信物、字民的字 ============
+    {
+      const jp = await browser.newPage({ viewport: { width: 1280, height: 720 } }); jp.on('pageerror', (e) => errors.push('Japanese panels page: ' + e.message));
+      await jp.addInitScript(() => { try { localStorage.setItem('xieyi.lang', 'ja'); } catch (e) { /* ignore */ } });
+      await jp.goto(base + '?autostart=1&seed=7', { waitUntil: 'load' }); await jp.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.player, null, { timeout: 15000 }); await jp.waitForTimeout(200);
+      const pj = await jp.evaluate(() => {
+        const g = XIEYI.game, p = g.player, CN = /[這們還沒裡麼嗎呢說對經會與從]/, strip = (h) => String(h).replace(/<span data-han[^>]*>[^<]*<\/span>/g, '').replace(/<b data-han[^>]*>[^<]*<\/b>/g, '').replace(/data-han[^>]*>[^<]*</g, '');
+        const bad = (h) => { const m = strip(h).match(new RegExp('.{0,12}' + CN.source + '.{0,12}')); return m ? m[0] : ''; };
+        const miss = { meals: Object.keys(G.MEALS).filter(k => !G.MEALS[k].jaText), fish: G.FISH.filter(f => f.src && !(f.jaSrc && f.jaText)).map(f => f.n), fests: Object.keys(G.FESTS).filter(k => !(G.FESTS[k].jaWhen && G.FESTS[k].jaText)), qin: G.QIN_TUNES.filter(t => !(t.jaSrc && t.jaText)).map(t => t.id),
+          plaq: G.PLAQUES.filter(q => !q.jaSrc).map(q => q.nm), xie: G.XIE_LINES.filter(l => !(l.ja && l.jaBy)).length, stele: G.STELES.filter(x => !x.jaHint).length, places: G.PLACES.filter(x => !x.jaText).map(x => x.id), pot: Object.keys(G.POT).filter(k => !G.POT[k].jaVerb), kiln: Object.keys(G.KILN).filter(k => !G.KILN[k].jaNote), cats: (G.CRAFT_CATS_JA || []).length === G.CRAFT_CATS.length ? '' : 'cats' };
+        const missN = Object.keys(miss).filter(k => miss[k].length || miss[k] > 0);
+        p.codex = {}; for (const c of ['蜃', '鑿齒', '蠱雕', '畢方', '青龍', '白虎', '朱雀', '玄武', '封豨', '修蛇', '大風', '共工']) p.codex[c] = 1;
+        p.creatures = ['齒', '雕', '畢', '青龍', '白虎', '朱雀', '玄武', '豨', '修蛇', '大風', '共工', '龜', '狸', '鹿'];
+        const pages = { travel: g.travelHtml(), season: g.seasonHtml(true), grain: g.grainHtml(), cook: g.cookHtml(), wuhou: g.wuhouHtml(), codex: g.codexHtml(), zi: g.ziHtml() };
+        g.journalTab = 'see'; g.renderJournal(); pages.journal = document.getElementById('journal-body').innerHTML;
+        g.askBoss('封豨'); pages.boss = document.getElementById('bossask-title').textContent + document.getElementById('bossask-text').innerHTML; g.bossNo();
+        const leaks = {}; for (const k in pages) { const b = bad(pages[k]); if (b) leaks[k] = b; }
+        const st = [...g.world.steles.values()][0];
+        return { missN, miss, leaks, stele: st ? tf(st, 'hint').slice(0, 10) : '', boss: pages.boss.slice(0, 60), pad: (document.getElementById('padmenu-grid') || {}).textContent || '' };
+      });
+      ok2('v0.9.97: every data table that the Japanese panels read has its Japanese field (meals, fish, festivals, qin tunes, plaques, poems, steles, landmarks, pot and kiln, craft tabs)', !pj.missN.length && /^綿六つ/.test(pj.stele), pj.miss);
+      ok2('v0.9.97: in Japanese the journal, almanac pages, bestiary, Zi dictionary and the great-demon gate show no Chinese-only wording; the gamepad command wheel is Japanese', !Object.keys(pj.leaks).length && /^封豨の地界/.test(pj.boss) && /製作/.test(pj.pad) && /空を見る/.test(pj.pad), { leaks: pj.leaks, boss: pj.boss, pad: pj.pad.slice(0, 60) });
+      await jp.close();
+    }
+    // ============ v0.9.96 日文第二步之三：資料表（物品與地上的字的說明、配方、魔物誌、經卷、節氣事件、教學、地界、屋子） ============
+    {
+      const jd = await browser.newPage({ viewport: { width: 1280, height: 720 } }); jd.on('pageerror', (e) => errors.push('Japanese data page: ' + e.message));
+      await jd.addInitScript(() => { try { localStorage.setItem('xieyi.lang', 'ja'); } catch (e) { /* ignore */ } });
+      await jd.goto(base + '?autostart=1&seed=7', { waitUntil: 'load' }); await jd.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.player, null, { timeout: 15000 }); await jd.waitForTimeout(200);
+      const dj = await jd.evaluate(() => { const g = XIEYI.game, J = G.JA_TEXT || {};
+        return { missDB: Object.keys(G.DB).filter(k => G.DB[k].flavor && !G.DB[k].jaFlavor).join(''), missIT: Object.keys(G.ITEMS).filter(k => G.ITEMS[k].flavor && !G.ITEMS[k].jaFlavor).join(','), missNote: G.RECIPES.filter(r => r.note && !r.jaNote).map(r => r.id).join(','),
+          tip: g.tipOf('石子'), note: tf(G.RECIPES.find(r => r.id === 'brick'), 'note'), codex: Object.keys(J.codex || {}).length, jing: Object.keys(J.jing || {}).join(','), ev: Object.keys(J.ev || {}).length, tut: (J.tut || []).length, zone: Object.keys(J.zone || {}).length };
+      });
+      ok2('v0.9.96: every ground glyph, item and recipe with a Chinese description has a Japanese one (src/ja-data.js), and Japanese reads them (tipOf, tf)', !dj.missDB && !dj.missIT && !dj.missNote && /^小石\n砥石/.test(dj.tip) && /^獣は通れない/.test(dj.note), dj);
+      await jd.evaluate(() => XIEYI.game.openTutor('farm')); await jd.waitForTimeout(80);
+      const tj = await jd.evaluate(() => { const r = { t: document.getElementById('tutor-title').textContent, b: document.getElementById('tutor-body').textContent.slice(0, 20) }; XIEYI.game.closeTutor(); return r; });
+      const cj = await jd.evaluate(() => { const g = XIEYI.game, p = g.player; p.codex = { '蜃': 1 }; return g.codexHtml(); });
+      ok2('v0.9.96: the tables in game.js read Japanese too — the farming tutorial, the bestiary (Shen: 海の大蜃…), scroll strategies for all four scrolls, the solar-term events and the territories', dj.codex === 12 && dj.jing === '封豨,修蛇,大風,共工' && dj.ev === 6 && dj.tut === 5 && dj.zone === 8 && tj.t === '種を蒔く' && /^五穀はそのまま種/.test(tj.b) && /海の大蜃/.test(cj), { dj, tj, cj: cj.slice(0, 200) });
+      await jd.close();
+    }
     // ============ v0.9.82 英文第二步之一：HUD（狀態列、數值、膽氣、囊與具欄、身上、按鍵一覽、提示列、船艙） ============
     const hud = await browser.newPage({ viewport: { width: 1280, height: 720 } }); hud.on('pageerror', (e) => errors.push('English HUD page: ' + e.message));
     await hud.addInitScript(() => { try { localStorage.setItem('xieyi.lang', 'en'); } catch (e) { /* ignore */ } });

@@ -1212,6 +1212,19 @@ const result = await page.evaluate(async () => {
     bt(0, 0, true); await sleep(90);
     ok('v0.9.74: the first press only wakes the pad (sends nothing); it is read as an Xbox layout and the hint bar switches to pad words', !!PAD.cur && PAD.last === 'pad' && !g.keys.has('KeyE') && PAD.family(X.id) === 'xbox' && /左搖桿/.test(document.getElementById('keys').textContent) && /A<\/kbd> 取／打|A 取／打/.test(document.getElementById('keys').innerHTML + document.getElementById('keys').textContent), document.getElementById('keys').textContent.slice(0, 60));
     bt(0, 0, false); await sleep(90);
+    { // v0.9.99 使用者用手柄實測：最下面的按鍵說明看不清——字改 --ink-2、底近乎不透（背後的字不透出來，夜裡也不發灰）
+      const ks = getComputedStyle(document.getElementById('keys')), bg = (ks.backgroundColor.match(/[\d.]+/g) || []).map(Number);
+      ok('v0.9.99: the key hints at the bottom are dark ink on an almost opaque paper strip, readable over the map by day and night', ks.color === 'rgb(74, 66, 56)' && bg.length === 4 && bg[3] >= 0.9, { color: ks.color, bg: ks.backgroundColor }); }
+    { // v0.9.99 使用者用手柄實測：搖桿拉滿一個方向後往回扳，原本要先走完這一格才回頭——走到一半往回按就當場折返；轉九十度照舊走完這一格
+      ground(); g.keys.clear(); g.action = null; g.stopWalk(); p.moveT = 0;
+      const x0 = p.x, y0 = p.y; g.keys.add('KeyD'); g.handleMove(0); const S1 = p.stepDur, started = p.x === x0 + 1; g.handleMove(S1 * 0.4); const rx1 = p.rx;
+      g.keys.delete('KeyD'); g.keys.add('KeyA'); g.handleMove(0.0001);
+      const back = { x: p.x - x0, from: p.fromX - x0, left: +(p.moveT / S1).toFixed(2), rx: +(p.rx - x0).toFixed(2), rx1: +(rx1 - x0).toFixed(2), fx: p.fx };
+      g.keys.clear(); g.handleMove(S1); const home = p.x === x0 && p.rx === x0 && p.moveT <= 0;
+      g.keys.add('KeyD'); g.handleMove(0); g.handleMove(S1 * 0.4); g.keys.clear(); g.keys.add('KeyW'); g.handleMove(0.0001); const perp = p.x === x0 + 1 && p.y === y0;
+      g.keys.clear(); g.handleMove(S1);
+      const sw = p.swimming; p.swimming = true; p.moveT = 0; p.fromX = p.x - 1; p.fromY = p.y; p.moveT = 0.1; p.stepDur = 0.2; g.keys.add('KeyA'); const swimBack = g.turnBack(); g.keys.clear(); p.swimming = sw; p.moveT = 0; p.rx = p.x; p.ry = p.y;
+      ok('v0.9.99: flicking the stick (or pressing the opposite key) halfway through a step turns back at once from where you stand — no finishing the tile first, no jump — while a 90° turn still finishes the tile; not while swimming', started && back.x === 0 && back.from === 1 && back.left === 0.4 && back.rx === 0.4 && back.rx1 === 0.4 && back.fx === -1 && home && perp && !swimBack, { back, home, perp, swimBack }); }
     { const x0 = p.x; X.axes[0] = 1; await sleep(650); const held = g.keys.has('KeyD'); X.axes[0] = 0; await sleep(120);
       ok('v0.9.74: left stick right holds D and walks east; letting go releases it', held && p.x > x0 && !g.keys.has('KeyD'), { dx: p.x - x0, held }); }
     { // v0.9.79 使用者定：走路歸左搖桿，十字鍵另作他用（↑觀天 ↓睡 ←縮小 →放大）；按 160 毫秒，慢的機器也讀得到
@@ -3213,13 +3226,13 @@ const result = await page.evaluate(async () => {
     const cells = [['磚', [220, 194, 162]], ['甓', [200, 207, 212]], ['墟', [210, 207, 201]], ['門', null]], keep = [];
     for (let i = 0; i < cells.length; i++) { const x = p.x - 3 + i * 2, y = p.y - 3; keep.push([x, y, w.get(x, y)]); w.set(x, y, cells[i][0]); }
     keep.push([p.x - 3, p.y - 1, w.get(p.x - 3, p.y - 1)]); w.set(p.x - 3, p.y - 1, '白');   // 比對用的紙：白紙不畫字（原本用草，量的那一點有時落在草字的暈上、偏暗）
-    const fx0 = g.fx, el0 = g.ents.list, rain0 = w.rainUntil; g.fx = []; g.ents.list = el0.filter(e => Math.abs(e.x - p.x) > 8 || Math.abs(e.y - p.y) > 8); w.rainUntil = 0;   // v0.9.68：量色前拿開飄字（「鹿呦 +1」飄過量的那一點會變藍黑）與附近的生靈
+    const fx0 = g.fx, el0 = g.ents.list, rain0 = w.rainUntil; g.fx = []; g.ents.list = el0.filter(e => Math.abs(e.x - p.x) > 8 || Math.abs(e.y - p.y) > 8); w.rainUntil = 0; const veil0 = [R.rainA, R.snowA]; R.rainA = 0; R.snowA = 0;   // v0.9.99：前面剛下過雨，雨幕還沒淡完（這一幀 dt 是 0，不會淡）整個畫面暗一成，量色前一起歸零；v0.9.68：量色前拿開飄字（「鹿呦 +1」飄過量的那一點會變藍黑）與附近的生靈
     R.camX = p.rx + 0.5; R.camY = p.ry + 0.5; R.draw(g, 0, performance.now() / 1000);
     const T = R.tile, ox = R.w / 2 - R.camX * T, oy = R.h / 2 - R.camY * T, cv = document.getElementById('world'), cx2 = cv.getContext('2d'), dpr = R.dpr;
     // v0.9.77：量四個角取中位數（原本只量左上角一點：雨絲之類畫在上面的東西剛好劃過那一點，就差了五十）
     const one = (x, y, fx, fy) => { const d = cx2.getImageData(Math.round((ox + x * T + T * fx) * dpr), Math.round((oy + y * T + T * fy) * dpr), 1, 1).data; return [d[0], d[1], d[2]]; };
     const at = (x, y) => { const pts = [[0.12, 0.12], [0.88, 0.12], [0.12, 0.88], [0.88, 0.88]].map(([fx, fy]) => one(x, y, fx, fy)); return [0, 1, 2].map(k => { const v = pts.map(q => q[k]).sort((a, b) => a - b); return Math.round((v[1] + v[2]) / 2); }); };
-    const got = cells.map((c, i) => at(p.x - 3 + i * 2, p.y - 3)), paper = at(p.x - 3, p.y - 1); g.fx = fx0.concat(g.fx); g.ents.list = el0; w.rainUntil = rain0;
+    const got = cells.map((c, i) => at(p.x - 3 + i * 2, p.y - 3)), paper = at(p.x - 3, p.y - 1); g.fx = fx0.concat(g.fx); g.ents.list = el0; w.rainUntil = rain0; R.rainA = veil0[0]; R.snowA = veil0[1];
     const near = (a, b) => a.every((v, k) => Math.abs(v - b[k]) <= 18);
     ok('v0.9.52: 磚 甓 墟 — the tiles that block light — sit on a solid base (light brown, blue-grey, grey), so they read as blocks, not as words on lit paper', cells.every((c, i) => !c[1] || c[0] === '墟' || near(got[i], c[1])) && !near(paper, cells[0][1]), [got, paper]);   // 墟的角 v0.9.54 起崩掉了，底色由 v0.9.54 那一項照整格量
     ok('v0.9.53: a door has no block under it — it is drawn like a window, on the bare paper', near(got[3], paper), [got[3], paper]);
@@ -6036,12 +6049,23 @@ try {
       const dirs = (k) => { const t0 = w.time; w.time = (dayOf(k) + 0.5) * D; const seen = new Set(); for (let i = 0; i < 60; i++) seen.add(g.waveDir().join(',')); w.time = t0; return [...seen].sort().join(' '); };
       o.dirs = { spring: dirs(1), summer: dirs(8), autumn: dirs(13), winter: dirs(20) };
       w.wx = 'rain'; w.rainUntil = w.time + 100; w.gale = { until: w.time + 100, dir: 2, day: Math.floor(w.time / D) }; o.gale = g.waveDir().join(','); w.gale = null; w.wx = ''; w.rainUntil = 0;
+      { // v0.9.99 使用者定：離岸八格內的湧一定朝陸地拍，不會往外海走（四季、狂風都一樣）；給了背著陸地的方向，近岸那一段不出
+        let a2 = null; for (let d = 1; d < 200 && !a2; d++) for (const [ux, uy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const x = g.spawn.x + ux * d, y = g.spawn.y + uy * d; if (!a2 && g.seaWater(x, y) && g.seaWater(x + ux * 5, y + uy * 5)) a2 = [x + ux * 5, y + uy * 5]; }
+        const [x, y] = a2, L = w.shoreDir(x, y, 8), cos = (d) => (d[0] * L[0] + d[1] * L[1]) / Math.hypot(d[0], d[1]), t0 = w.time, seen = [];
+        for (const k of [1, 8, 13, 20]) { w.time = (dayOf(k) + 0.5) * D; for (let i = 0; i < 12; i++) seen.push(cos(g.waveDir(x, y))); }
+        w.wx = 'rain'; w.rainUntil = w.time + 100; w.gale = { until: w.time + 100, dir: 6, day: Math.floor(w.time / D) }; seen.push(cos(g.waveDir(x, y))); w.gale = null; w.wx = ''; w.rainUntil = 0; w.time = t0;
+        p.sailing = false; p.ship = null; p.x = p.rx = x; p.y = p.ry = y; g.waves = []; g.swellP = 1; let near = 0, bad = 0;
+        for (let s = 0; s < 120; s++) { g.waveTick(0.5); for (const v of g.waves) for (const [cx, cy] of v.cells) { const S = w.shoreDir(cx, cy, 8); if (!S) continue; near++; if ((v.dx * S[0] + v.dy * S[1]) / Math.hypot(v.dx, v.dy) < 0.383) bad++; } }
+        g.swellP = 0; g.waves = []; const dir = g.waveDir(x, y), away = g.addWave('湧', x, y, [-dir[0], -dir[1]]), awayNear = away ? away.cells.filter(([cx, cy]) => w.shoreDir(cx, cy, 8)).length : 0; g.waves = []; const toward = g.addWave('湧', x, y, dir); g.waves = [];
+        p.x = p.rx = g.spawn.x; p.y = p.ry = g.spawn.y;
+        o.shore = { at: a2, minCos: Math.min(...seen), near, bad, awayNear, toward: toward ? toward.cells.length : 0 }; }
       return o;
     });
     ok2('v0.9.91: a swell (湧) pushes a 孤帆 one tile and a great wave (濤) two; an 方舟 shrugs off a 湧 and moves one tile for a 濤', !!wv.at && wv.skiffSwell === 1 && wv.skiffBillow === 2 && wv.arkSwell === 0 && wv.arkBillow === 1 && /濤打來/.test(wv.msg), wv);
     ok2('v0.9.92: a parked boat is not pushed by waves (only the one you are on); inside the unbeaten 修蛇\'s battlefield 湧 and 濤 rise twice as often, after it falls or outside its ground as usual', wv.parked && wv.bossK.join() === '2,1,1', { parked: wv.parked, bossK: wv.bossK });
     ok2('v0.9.91: …crests are long and curved like real waves, not a short straight line — a 湧 comes in a set of two or three crests at least twelve long, a 濤 is one long bent crest; the same seed gives the same shape (for recording)', wv.shape && wv.shape.swLen >= 12 && wv.shape.swRows >= 2 && wv.shape.swBent >= 2 && wv.shape.same && wv.shape.tLen >= 15 && wv.shape.tBent >= 2, wv.shape);
     ok2('v0.9.91: …濤 only rises on open sea fifteen tiles from land (none while you stand on the home island), a 湧 never starts on land, and both draw on the sea without errors', wv.billowHome === 0 && wv.notOnLand && wv.drawn === 2, wv);
+    ok2('v0.9.99: within eight tiles of the shore a swell (湧) always rolls toward land — in every season and in a gale it is aimed at the land, swells left running near the coast never head away from it, and a swell sent the wrong way has no crest near the shore', wv.shore && wv.shore.minCos >= 0.9 && wv.shore.near > 100 && wv.shore.bad === 0 && wv.shore.awayNear === 0 && wv.shore.toward > 0, wv.shore);
     ok2('v0.9.91: …waves run downwind of the season (spring east wind → west, summer south → north, autumn west → east, winter north → south, half the time 45° off); in a gale they follow it', wv.dirs.spring === '-1,-1 -1,0 -1,1' && wv.dirs.summer === '-1,-1 0,-1 1,-1' && wv.dirs.autumn === '1,-1 1,0 1,1' && wv.dirs.winter === '-1,1 0,1 1,1' && wv.gale === '1,0', wv);
   }
   // v0.9.91 存檔（使用者定）：完整版換成第五版（2400 的紙）——舊版的紙存的正式存檔標「舊版」、只能匯出或刪，匯入也擋；試玩存的照搬（本島不動、只擴邊界）；試玩照舊第四版、讀到完整版的存檔標「完整版」

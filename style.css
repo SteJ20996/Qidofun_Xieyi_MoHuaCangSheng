@@ -120,6 +120,8 @@ kbd { display: inline-block; min-width: 1.3em; padding: 0 .3em; border: 1px soli
 #bossbar .bb-head { display: flex; align-items: baseline; gap: 10px; color: var(--ink); font-size: 14px; }
 #bossbar .bb-head b { font-size: 20px; color: #5a3e2b; white-space: nowrap; }   /* v0.9.10：「共工影」不折行 */
 #bossbar #bossbar-mode { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border: 2px solid var(--ink); border-radius: 3px; font-size: 18px; font-weight: bold; color: #b4392a; background: #f6eedb; }   /* v0.9 共工的模式：海陸空，換模式時「？」 */
+html.lang-en #bossbar { width: min(520px, calc(100vw - 32px)); }   /* v0.9.90：英文的命數那行（10800/10800 · alone · 9000 breaths left）不擠成兩行 */
+html.lang-en #bossbar #bossbar-mode { width: auto; min-width: 26px; padding: 0 6px; box-sizing: border-box; font: bold 14px/1 var(--ui); letter-spacing: .02em; }   /* v0.9.90：英文寫 Sea／Land／Sky，方框照字放寬 */
 #bossbar #bossbar-mode.hidden { display: none; } #bossbar #bossbar-mode.shift { color: var(--ink); animation: low-flash 1s infinite; }
 #bossbar #bossbar-note { margin-left: auto; color: var(--ink-2); text-align: right; }
 #minibars { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(168px + 66px + env(safe-area-inset-bottom, 0px)); width: min(293px, calc((100vw - 32px) * 2 / 3)); display: flex; flex-direction: column-reverse; gap: 6px; pointer-events: none; z-index: 3; font-family: var(--font); }   /* v0.8.21 小魔王的命條：大魔王那條的三分之二長；大魔王的命條收著時往下挪到它的位置 */
@@ -751,3 +753,51 @@ kbd.pad { border-radius: 9px; background: rgba(28,26,23,.08); font-weight: bold;
 /* v0.9.80：手柄選裝備（右搖桿按下切換）時，囊與具欄框紅，按鍵一覽最前面那一段紅字（pad.js 的 syncBadge()、padKeys()）；不另擺浮動的牌子，免得蓋住提示列 */
 body.padequip #bagbar, body.padequip #toolbar { border: 2px solid var(--red); border-radius: 8px; background: rgba(239,229,207,.42); box-shadow: 0 0 0 3px rgba(178,46,30,.14); }
 #keys .padeq { color: var(--red); font-weight: 600; }
+
+/* 英文介面（v0.9.81，src/en.js）：html.lang-en 時 .zh-only 收起、.en-only 露出；直書的地方英文改橫寫或照書背那樣側著寫 */
+html.lang-en .zh-only { display: none !important; }
+html:not(.lang-en) .en-only { display: none !important; }
+/* 英文句子裡的引號、撇號、刪節號借本機的西文字型：思源宋體的 “ ” ‘ ’ … 是全形，英文裡會空一大塊（霞鶩文楷的本來就是比例寬，不動）。
+   v0.9.86 使用者定「要調」：原本本機都沒有這幾套時用 halt 收成半形，但 halt 連引文裡的「。」「，」也收成半形，台灣的句號在字身正中，收了像「◦」夾在字中間；
+   拿掉 halt、本機字型多列幾套（Windows、Mac 一定有 Georgia，Linux 多半有 DejaVu 或 Liberation，最後退到無襯線的） */
+@font-face { font-family: "InkWild Latin Punct"; src: local("Georgia"), local("Times New Roman"), local("Cambria"), local("Palatino Linotype"), local("Book Antiqua"), local("Charter"), local("Noto Serif"), local("DejaVu Serif"), local("Liberation Serif"), local("Arial"), local("Helvetica"), local("Noto Sans"), local("DejaVu Sans"), local("Liberation Sans"); unicode-range: U+2018-201F, U+2026; }
+html.lang-en { --ui: "InkWild Latin Punct", "Noto Serif TC", "Noto Serif CJK TC", "PingFang TC", "Microsoft JhengHei", "WenQuanYi Zen Hei", serif; }
+html.lang-en .panel h2, html.lang-en .panel h3, html.lang-en #savepanel .savehead h2 { letter-spacing: .02em; }
+html.lang-en #start .panel button.stack b { letter-spacing: .04em; margin-right: 0; }
+/* v0.9.89 使用者定「改版面」：英文的印章寫全 Achievements，方印改成長方印（朱文長印）；題簽寫 Survival Notes，照直書的題簽側著分兩行 */
+html.lang-en #start .panel button.seal { width: auto; height: 40px; padding: 0 14px; transform: rotate(-2deg); }
+html.lang-en #start .panel button.seal span { writing-mode: horizontal-tb; font-size: 16px; letter-spacing: .03em; }
+html.lang-en #start .panel button.seal { background: radial-gradient(circle at 6% 74%, rgba(247,239,224,.22) 0 2px, transparent 2.6px), var(--red); }
+html.lang-en #start .panel button.seal:hover { background: radial-gradient(circle at 6% 74%, rgba(247,239,224,.22) 0 2px, transparent 2.6px), var(--red-2); transform: rotate(0) translateY(-2px); }
+html.lang-en #start .panel button.book .slip { font-size: 12px; line-height: 1.12; letter-spacing: .03em; padding: 4px 1px; }
+@media (max-height: 640px) {
+  html.lang-en #start .panel button.seal { height: 30px; padding: 0 10px; }
+  html.lang-en #start .panel button.seal span { font-size: 13px; }
+  html.lang-en #start .panel button.book .slip { font-size: 8.5px; padding: 2px 1px; }
+}
+html.lang-en #start .panel .diffrow button.tab { padding-left: 11px; padding-right: 11px; }
+html.lang-en .panel h1:not(.title-logo) { font-size: 60px; letter-spacing: .02em; }
+html.lang-en #start .diffrow { flex-wrap: wrap; }
+html.lang-en #start .diffrow .diff-hint { flex: 1 1 100%; order: -1; text-align: left; padding: 0; margin: 0 0 4px; }
+html.lang-en #start .intro .lore { line-height: 1.5; }
+html.lang-en #start .panel button.brush:not(.arm) { letter-spacing: .08em; padding-left: 40px; }
+html.lang-en #start .panel button.bubble b { letter-spacing: .02em; }
+@media (max-height: 900px) { html.lang-en #start .intro .lore { font-size: 14.5px; line-height: 1.45; } }
+@media (max-width: 720px) { html.lang-en .panel h1:not(.title-logo) { font-size: 40px; } }
+@media (max-height: 760px) {   /* 英文比中文高：副題兩句各一行、難度的暗示自成一行，720p 在這幾處收一點 */
+  html.lang-en .panel.title .sub { font-size: 16px; margin: 1px 0; }
+  html.lang-en .panel.title .live-card { padding-top: 4px; padding-bottom: 4px; }
+  html.lang-en #start .diffrow .diff-hint { margin-bottom: 2px; }
+}
+/* v0.9.82 遊戲裡的英文：具、囊兩個欄名寫成小字；狀態列、數值條的英文字窄一點 */
+html.lang-en .rowlabel { width: auto; font-size: 12px; padding: 0 4px; letter-spacing: .02em; }
+html.lang-en #vitals .bar span { font-size: 11px; letter-spacing: 0; }
+html.lang-en #status { letter-spacing: 0; }
+html.lang-en #keys, html.lang-en #msg { letter-spacing: 0; }
+html.lang-en #keys { font-size: 11px; }
+/* v0.9.85 英文的取名框：英文名一行、（漢字, 說明）小字一行；按鈕排成一欄，說明才看得完 */
+html.lang-en #name-opts { max-width: 60em; display: grid; grid-template-columns: 1fr 1fr; gap: 2px 10px; }
+html.lang-en #name-opts button { text-align: left; font-size: 15px; margin: 2px 0; }
+html.lang-en #name-opts button small.gloss { display: block; font-size: 12px; color: var(--dim); margin-left: 1.9em; }
+html.lang-en #namebox .panel { max-width: 1040px; }
+html.lang-en #name-opts { max-width: none; }

@@ -12,7 +12,36 @@ const out = process.argv[3] || 'shots';
 fs.mkdirSync(out, { recursive: true });
 
 const browser = await chromium.launch({ env: { ...process.env, LANG: process.env.LANG || 'C.UTF-8' } });   // v0.9.3：沒設語系（C）時 Chromium 會把中文檔名換成「download」；玩家的電腦都是 UTF-8
-const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+{   // v0.9.86：非中文系統預設英文（en.js 的 AUTO）打開了；Playwright 不給 locale 時一律 en-US，這套檢查照中文寫，所以每一頁都當成繁中系統開（要看英文的另外帶 locale 或 xieyi.lang）
+  const np = browser.newPage.bind(browser), nc = browser.newContext.bind(browser);
+  browser.newPage = (o = {}) => np({ locale: 'zh-TW', ...o });
+  browser.newContext = (o = {}) => nc({ locale: 'zh-TW', ...o });
+}
+// v0.9.86：SMOKE_HANLOG=檔名（配 SMOKE_LANG=en）：英文時畫面上冒出來的字（頁面上新加或改寫的、畫布上 I18N.t 過手的）還帶漢字的都記下來，跑完寫進那個檔——全本英文找漏網的用。
+// 不算的：data-han、.zh-only、「」『』裡的引文；畫布上單一個字與字庫裡的字（地上的字照舊是漢字）
+const HANLOG = process.env.SMOKE_HANLOG ? new Map() : null;
+const hanInit = () => {
+  const han = /[㐀-鿿]/, strip = (t) => String(t).replace(/「[^」]*」/g, '').replace(/『[^』]*』/g, ''), seen = new Set();
+  const report = (kind, t) => { t = String(t).trim().replace(/\s+/g, ' '); if (!t || seen.has(kind + t)) return; seen.add(kind + t); console.log('HAN\t' + kind + '\t' + t.slice(0, 240)); };
+  const odd = /\bundefined\b|\bNaN\b|\[object |\b1 (days|breaths|seconds|tiles|times|pieces|kinds|slots|nights|boats|seeds|fish)\b|\S {2,}\S|\ba [aeiou]\w|\s[,.;:](?![\d.])/;   // v0.9.88：英文拼起來的毛病（漏值、單複數、兩個空白、a apple、標點前空白）
+  const skip = (el) => !el || !el.isConnected || !!el.closest('[data-han], .zh-only, script, style, svg, [data-noconv], .hidden');   // 已經換掉的、藏著的不算（藏著的等它亮出來再查）
+  const where = (el) => { const h = el.closest('[id]'); return h ? '#' + h.id : el.tagName.toLowerCase(); };
+  const check = (node) => {
+    if (!window.EN || !EN.on) return;
+    if (node.nodeType === 3) { const el = node.parentElement; if (node.isConnected && !skip(el) && han.test(strip(node.nodeValue))) report(where(el), node.nodeValue); if (node.isConnected && el && !el.closest('script, style, svg, textarea, pre') && odd.test(node.nodeValue)) report('odd ' + where(el), node.nodeValue); return; }
+    if (node.nodeType !== 1 || skip(node)) return;
+    const w = document.createTreeWalker(node, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) { const el = n.parentElement; if (!skip(el) && han.test(strip(n.nodeValue))) report(where(el), n.nodeValue); if (el && !el.closest('script, style, svg, textarea, pre, .hidden') && odd.test(n.nodeValue)) report('odd ' + where(el), n.nodeValue); }
+    for (const e of [node, ...node.querySelectorAll('[title]')]) if (e.title && !skip(e) && han.test(strip(e.title))) report('title ' + where(e), e.title);
+  };
+  const start = () => new MutationObserver((ms) => { for (const m of ms) { if (m.type === 'characterData') check(m.target); else if (m.type === 'attributes') { const e = m.target; if (m.attributeName === 'class') { if (!e.classList.contains('hidden')) check(e); } else if (window.EN && EN.on && e.title && !skip(e) && han.test(strip(e.title))) report('title ' + where(e), e.title); } else for (const n of m.addedNodes) check(n); } }).observe(document.documentElement, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['title', 'class'] });
+  if (document.documentElement) start(); else document.addEventListener('DOMContentLoaded', start);
+  const hook = () => { if (!window.I18N) { setTimeout(hook, 100); return; } if (I18N.__han) return; I18N.__han = 1; const t = I18N.t.bind(I18N); I18N.t = (s) => { if (window.EN && EN.on && typeof s === 'string' && s.length > 1 && han.test(strip(s)) && !(window.G && G.DB && G.DB[s])) report('canvas', s); return t(s); }; };
+  hook();
+};
+const hanWatch = async (pg) => { if (!HANLOG) return pg; await pg.addInitScript(hanInit); pg.on('console', (m) => { const t = m.text(); if (t.startsWith('HAN\t')) { const [, k, v] = t.split('\t'); const key = k + '\t' + v; HANLOG.set(key, (HANLOG.get(key) || 0) + 1); } }); return pg; };
+const page = await hanWatch(await browser.newPage({ viewport: { width: 1280, height: 720 } }));
+// v0.9.83：SMOKE_LANG=en 整套照英文跑一遍——只看 ERRORS（英文分支的執行錯誤），字串的檢查本來就照中文寫，會 FAIL
+if (process.env.SMOKE_LANG === 'en') await page.addInitScript(() => { try { localStorage.setItem('xieyi.lang', 'en'); } catch (e) { /* ignore */ } });
 const errors = [];
 page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
 page.on('console', (m) => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
@@ -59,11 +88,11 @@ const result = await page.evaluate(async () => {
   w.fogP = 0;   // 霧障是真隨機的，測試途中跳出彈窗會把遊戲停住；專門的霧障測試自己開
   g.warnEnabled = false; w.fogStep = 1e9;   // 數值提醒的彈窗與霧障的挪動也先關掉，各自的測試再開
   g.ents.snuffP = 0; g.ents.dashT = 1e9;   // 魄吹燈與撲燈也是真隨機、真時間：專門的測試自己開
-  g.player.tut = { farm: 1, mouse: 1 }; g.visitsOn = false; w.hailP = 0; g.hatEveOn = false;   // v0.9.75：魄來前一天的燈帽提醒先關，專門的測試自己開
+  g.player.tut = { farm: 1, mouse: 1 }; g.visitsOn = false; w.hailP = 0; g.hatEveOn = false; g.swellP = 0; g.billowP = 0;   // v0.9.91 浪也先關，專門的測試自己起   // v0.9.75：魄來前一天的燈帽提醒先關，專門的測試自己開
     // v0.9.19：第一次種地的教程、田鼠的提醒先當看過；獺、燕、雁來作客與冰雹是真隨機，專門的測試自己開
   w.snowP = 0; w.thunderP = 0; w.galeP = 0; w.breezeP = 0; w.galeRuinP = 0; w.galeScareP = 0; g.galePushP = 0;   // v0.9.15 天氣也是真隨機（雷會打人、風會推人）：專門的測試自己開
   // ============ A. 島與採集 ============
-  ok('v0.7: the old island keeps radius 85; the paper is 2500×2500 (v0.9.5: a new island is on a 1600×1600 paper) and the sea around the home island is deep', G.ISLAND_R === 85 && G.WORLD_R === 800 && w.get(0, 160) === '淼' && w.get(-170, 0) === '淼' && w.get(0, 900) === '淼', [G.WORLD_R, w.get(0, 160), w.get(-170, 0), w.get(0, 900)]);
+  ok('v0.7: the old island keeps radius 85; the paper is 2500×2500 (v0.9.5: a new island is on a 1600×1600 paper; v0.9.91: 2400×2400 in the full game) and the sea around the home island is deep', G.ISLAND_R === 85 && G.WORLD_R === 1200 && w.get(0, 160) === '淼' && w.get(-170, 0) === '淼' && w.get(0, 1300) === '淼', [G.WORLD_R, w.get(0, 160), w.get(-170, 0), w.get(0, 1300)]);
   ok('eight landmarks placed', w.places.length === 8, w.places.map(x => x.name).join(''));
   ok('five steles', w.steles.size === 5);
   const sp0 = [p.x, p.y]; await press('KeyD', 600); await sleep(300);
@@ -105,10 +134,10 @@ const result = await page.evaluate(async () => {
   ok('craft panel opens with C and lists recipes', !hidden('craft') && document.querySelectorAll('#craft-list .recipe').length === G.RECIPES.length);
   ok('sixteen bag slots', document.querySelectorAll('#bagbar .slot').length === 16);
   ok('craft panel has category buttons on the left, 全部 selected', document.querySelectorAll('#craft-cats button').length === G.CRAFT_CATS.length && document.querySelector('#craft-cats button.on').textContent.indexOf('全部') === 0);
-  [...document.querySelectorAll('#craft-cats button')].find(b => b.textContent.indexOf('衣甲') === 0).click(); await sleep(30);
+  document.querySelectorAll('#craft-cats button')[G.CRAFT_CATS.indexOf('衣甲')].click();   // v0.9.84：照順序找，英文時也找得到 await sleep(30);
   ok('picking 衣甲 shows only armour recipes and digit keys follow the visible list', document.querySelectorAll('#craft-list .recipe').length === G.RECIPES.filter(r => r.cat === '衣甲').length && g.visibleRecipes()[0].id === 'lining' && [...document.querySelectorAll('#craft-list .recipe b')].every(b => b.textContent.indexOf('磚') < 0));
   ok('every recipe has a category', G.RECIPES.every(r => G.CRAFT_CATS.indexOf(r.cat) > 0));
-  [...document.querySelectorAll('#craft-cats button')].find(b => b.textContent.indexOf('全部') === 0).click(); await sleep(30);
+  document.querySelectorAll('#craft-cats button')[0].click(); await sleep(30);
   ok('six tool slots', document.querySelectorAll('#toolbar .slot').length === 6 && document.querySelectorAll('#toolbar .slot.sel').length === 1);
   await press('KeyC', 20); await sleep(30); ok('craft panel closes', hidden('craft'));
 
@@ -3673,7 +3702,7 @@ const result = await page.evaluate(async () => {
   { const A = window.ACH, keepS = window.XIEYI_STEAM, box = document.getElementById('achpops'), pop = (st) => { window.XIEYI_STEAM = { unlock: () => 0, sync: () => 0, state: () => st }; g.achQ.length = 0; g.achShowing = false; box.innerHTML = ''; g.achQ.push('FIRE'); g.achNext(); return { shown: box.children.length, left: g.achQ.length }; };
     const on = pop('on'), off = pop('no-steam'); window.XIEYI_STEAM = keepS; g.achQ.length = 0; g.achShowing = false; box.innerHTML = '';
     ok('v0.9.76: with Steam on the game shows no achievement popup of its own (Steam\'s overlay does) and drops the queue; with Steam off it still shows', on.shown === 0 && on.left === 0 && off.shown === 1, { on, off });
-    ok('v0.9.76: 無經 says what it costs — the layer stays and every later boss and 共工 is stronger (Chinese and English)', /往後的大魔王與共工都更強/.test(A.BY.NOJING.desc) && /grows stronger/.test(A.BY.NOJING.enDesc)); }
+    ok('v0.9.76: 無經 says what it costs — the layer stays and every later boss and 共工 is stronger (Chinese and English)', /往後的大魔王與共工都更強/.test(A.BY.NOJING.desc) && /never fades: every later great demon, and Gonggong, will be stronger/.test(A.BY.NOJING.enDesc)); }
   // ============ v0.9.75：觀星的五星、青龍拖鱗、魄來前一天沒燈帽就提醒 ============
   { const sky = g.sky, keepT = w.time, E = sky.ephem(g), pl = sky.planets(E), by = (n) => pl.find(q => q.P.n === n);
     const J = by('歲星'), M = by('熒惑'), V = by('太白'), Me = by('辰星');
@@ -4063,7 +4092,7 @@ const result = await page.evaluate(async () => {
   // ============ v0.8.26：海上多陸——新開的島是第二版：外島大一些、海上散著孤嶼；孤嶼避開大魔王的戰場（ZONE_DEFS 的 ground 照抄 BOSSES 的 r） ============
   { const sd = g.seed, sk = G.skerries(sd), near = sk.filter(s => s.kind !== '泉').sort((a, b) => Math.hypot(a.cx, a.cy) - Math.hypot(b.cx, b.cy))[0];
     g.save(); const sv = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot)));
-    ok('v0.8.26: a new island is made with the newest generation (v0.9.5: the fourth, saved as world.gen 4), with 孤嶼 out on the open sea', G.GEN === 4 && G.GEN_NEW === 4 && sv.world.gen === 4 && sk.length >= 100, [G.GEN, sv.world.gen, sk.length]);
+    ok('v0.8.26: a new island is made with the newest generation (v0.9.5: the fourth; v0.9.91: the fifth, saved as world.gen 5), with 孤嶼 out on the open sea', G.GEN === 5 && G.GEN_NEW === 5 && sv.world.gen === 5 && sk.length >= 100, [G.GEN, sv.world.gen, sk.length]);
     const far = Math.ceil(near.r) + G.SKERRY_SHOAL + 1, T = (x, y) => G.baseTile(x, y, sd);
     ok('v0.8.26: a 孤嶼 is land at its heart and open deep sea beyond its shallows', G.DB[T(near.cx, near.cy)].kind !== 'water' && [[far, 0], [-far, 0], [0, far], [0, -far]].every(([dx, dy]) => T(near.cx + dx, near.cy + dy) === '淼'), [near, T(near.cx, near.cy)]);
     const keep = { x: p.x, y: p.y }; p.x = near.cx; p.y = near.cy; const pn = g.placeName(); p.x = keep.x; p.y = keep.y;
@@ -4076,7 +4105,7 @@ const result = await page.evaluate(async () => {
     const put2 = (x, y) => { p.sailing = false; p.ship = null; p.swimming = false; p.x = p.rx = x; p.y = p.ry = y; g.ents.px = x; g.ents.py = y; p.moveT = 0; };
     let n = 0, l = 0; const R = G.WORLD_R; for (let y = -R + 10; y < R; y += 16) for (let x = -R + 10; x < R; x += 16) { n++; if (G.DB[G.natTile(x, y, sd)].kind !== 'water') l++; }
     g.save(); const sv = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot)));
-    ok('v0.8.27: a new island is the third generation (v0.9.5: the fourth — the third\'s rules on the 1600 paper; saved so) — about four tenths of the paper is land', G.GEN === 4 && sv.world.gen === 4 && l / n > 0.33 && l / n < 0.47, [G.GEN, sv.world.gen, (l / n).toFixed(3)]);
+    ok('v0.8.27: a new island is the third generation (v0.9.5: the fourth — the third\'s rules on the 1600 paper; v0.9.91: the fifth, on the 2400 paper; saved so) — about four tenths of the paper is land', G.GEN === 5 && sv.world.gen === 5 && l / n > 0.33 && l / n < 0.47, [G.GEN, sv.world.gen, (l / n).toFixed(3)]);
     ok('v0.8.27: a 建木 stands near the origin from the start, already lit', !!home && Math.hypot(home.x, home.y) < 60 && w.get(home.x, home.y) === '建' && !!(p.gates || {})['n:' + home.id], home);
     const inBand = (o) => G.zones(sd).some(z => { const d = Math.hypot(o.x - z.x, o.y - z.y), T = G.zoneTerr(z); return d >= T && d <= T + G.GATE_RING; });
     const lg = net.find(o => o.type === 'land' && !o.home && !inBand(o)), m1 = G.massAt(lg.x, lg.y, sd);
@@ -5017,7 +5046,7 @@ const result = await page.evaluate(async () => {
     const put = (x, y, ch) => { const k = x + ',' + y; if (!touched.has(k)) touched.set(k, w.diff.has(k) ? w.diff.get(k) : null); w.set(x, y, ch); };
     const ox = p.x, oy = p.y; for (let y = oy - 3; y <= oy + 3; y++) for (let x = ox - 3; x <= ox + 3; x++) if (x !== ox || y !== oy) put(x, y, '土');
     // 一格存檔讀不讀得進：壞了、新版存的、舊格式、型別錯都不當空格
-    { const k = GM.slotKey(7), keep = localStorage.getItem(k), set = (raw) => { localStorage.setItem(k, raw); const st = GM.slotState(7); return st ? (st.bad || (st.s ? 'ok' : '?')) : 'empty'; }, base = { v: 6, ver: 'v0.9.30', seed: 5, world: {}, player: {} };
+    { const k = GM.slotKey(7), keep = localStorage.getItem(k), set = (raw) => { localStorage.setItem(k, raw); const st = GM.slotState(7); return st ? (st.bad || (st.s ? 'ok' : '?')) : 'empty'; }, base = { v: 6, ver: 'v0.9.30', seed: 5, world: { gen: 5 }, player: {} };   // v0.9.91：要寫第五版，不然是舊版的紙
       const r = [set('{"v":6,"seed":5,"wor'), set(JSON.stringify(Object.assign({}, base, { ver: 'v9.0.0' }))), set(JSON.stringify(Object.assign({}, base, { v: 4 }))), set(JSON.stringify(Object.assign({}, base, { seed: null }))), set(JSON.stringify(Object.assign({}, base, { world: 'x' }))), set(JSON.stringify(base))];
       const rd = GM.readSave(7); localStorage.removeItem(k); r.push(GM.slotState(7) === null ? 'empty' : 'x'); if (keep === null) localStorage.removeItem(k); else localStorage.setItem(k, keep);
       ok('v0.9.35: a slot with something in it that cannot be read (cut short, saved by a newer version, an old format, wrong types) is told apart from an empty slot; a good save still reads', r.join() === 'broken,newer,old,broken,broken,ok,empty' && rd && rd.seed === 5, r); }
@@ -5852,7 +5881,7 @@ try {
     // v0.9.20 上線：測試的局落在不是測試格的格子裡（正式服拿掉測試格後第八格留下的）——不給接著玩，只能匯出或刪；Enter、換難度後的接著玩也不讀它
     const NT = [1, 2, 3, 4, 5, 6, 7, 8].find(n => TS.indexOf(n) < 0), kN = NT === 1 ? 'xieyi.save.v5' : 'xieyi.save.v5.' + NT;
     const keep = await page.evaluate((kN) => localStorage.getItem(kN), kN);
-    await page.evaluate((kN) => { localStorage.removeItem('xieyi.live'); localStorage.setItem(kN, JSON.stringify({ v: 5, ver: 'v0.9.20', seed: 4321, diff: 'normal', test: true, savedAt: Date.now(), world: { time: 1000 }, player: { cour: 0 } })); localStorage.setItem('xieyi.slot', String(1)); }, kN);
+    await page.evaluate((kN) => { localStorage.removeItem('xieyi.live'); localStorage.setItem(kN, JSON.stringify({ v: 5, ver: 'v0.9.20', seed: 4321, diff: 'normal', test: true, savedAt: Date.now(), world: { time: 1000, gen: 5 }, player: { cour: 0 } })); localStorage.setItem('xieyi.slot', String(1)); }, kN);
     await page.goto(base, { waitUntil: 'load' }); await page.waitForTimeout(120);
     const sc = await page.$eval('.save-card[data-slot="' + NT + '"]', c => ({ stray: c.classList.contains('stray'), text: c.textContent, go: c.querySelector('.save-go').disabled, out: !c.querySelector('.save-out').disabled, del: !c.querySelector('.save-del').disabled }));
     await tap('.save-card[data-slot="' + NT + '"] .save-no'); await page.keyboard.press('Enter'); await page.waitForTimeout(120);
@@ -5890,7 +5919,7 @@ try {
       // 主動指路
       p.nestHints = { '封豨': 1 }; p.zones = Object.assign({}, p.zones, { '大風': 1 }); g.mapZoom = 2; g.toggleMap(); out.guideHidden = document.getElementById('map-nests').classList.contains('hidden');
       g.toggleGuide(); const btns = [...document.querySelectorAll('#map-nestlist button')]; out.btns = btns.map(x => x.textContent);
-      btns.find(x => /桑林/.test(x.textContent)).click(); const z = g.bossZone('封豨'), v = g.renderer.mapView, note = document.getElementById('map-nestnote');
+      btns.find(x => /桑林|Mulberry Forest/.test(x.textContent)).click(); const z = g.bossZone('封豨'), v = g.renderer.mapView, note = document.getElementById('map-nestnote');
       out.note = note.classList.contains('hidden') ? '' : note.textContent; out.focus = g.mapFocus; out.zoom = g.mapZoom; out.inView = z.x >= v.ox && z.x <= v.ox + v.N && z.y >= v.oy && z.y <= v.oy + v.N; out.dir = g.dirName(z.x - p.x, z.y - p.y);
       g.toggleGuide(); out.off = document.getElementById('map-nests').classList.contains('hidden') && !g.mapFocus && note.classList.contains('hidden');
       { const keep = p.nestHints; p.nestHints = Object.fromEntries(G.zones(g.seed).map(z => [z.id, 1])); g.toggleGuide(); const pane = document.querySelector('#map .panel'), bs = [...document.querySelectorAll('#map-nestlist button')];
@@ -5900,11 +5929,11 @@ try {
       // 生存之道
       const H = XIEYI.Help, hp = document.getElementById('help'); hp.classList.remove('hidden');
       const toc = [...document.querySelectorAll('#help-toc a')].map(x => x.textContent); out.toc = { n: toc.length, has: ['這是什麼', '活下去', '操作', '腳程', '灶', '共工'].every(t => toc.includes(t)) };
-      const n1 = H.find('灶 柴架'), vis = [...hp.querySelectorAll('.cols p, .cols li')].filter(e => !e.classList.contains('nohit')).map(e => e.textContent);
+      const n1 = H.find('灶 柴架'), vis = [...hp.querySelectorAll('.cols.zh-only p, .cols.zh-only li')].filter(e => !e.classList.contains('nohit')).map(e => e.textContent);
       out.find = { n1, all: vis.every(t => t.includes('灶') && t.includes('柴架')), count: document.getElementById('help-count').textContent, one: hp.classList.contains('searching'), hl: window.CSS && CSS.highlights && CSS.highlights.get('help-hit') ? CSS.highlights.get('help-hit').size : -1 };
-      const n0 = H.find('紙飛機九十九'); out.none = { n0, h3: [...hp.querySelectorAll('.cols h3')].every(h => h.classList.contains('nohit')), count: document.getElementById('help-count').textContent };
+      const n0 = H.find('紙飛機九十九'); out.none = { n0, h3: [...hp.querySelectorAll('.cols.zh-only h3')].every(h => h.classList.contains('nohit')), count: document.getElementById('help-count').textContent };
       I18N.set('hans'); const hs = H.find('鱼'), ht = H.find('魚'); I18N.set('hant'); out.hans = [hs, ht];
-      H.find('紙飛機九十九'); const first = hp.querySelector('.cols li[id]'); H.go(first.id); out.go = { cleared: document.getElementById('help-q').value === '' && !first.classList.contains('nohit'), flash: first.classList.contains('flash') };
+      H.find('紙飛機九十九'); const first = hp.querySelector('.cols.zh-only li[id]') || hp.querySelector('.cols.en-only li[id]'); H.go(first.id); out.go = { cleared: document.getElementById('help-q').value === '' && !first.classList.contains('nohit'), flash: first.classList.contains('flash') };
       const q = document.getElementById('help-q'); q.value = '船'; H.find('船'); q.focus(); q.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyM', key: 'm', bubbles: true }));
       out.keyM = document.getElementById('map').classList.contains('hidden');
       q.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', key: 'Escape', bubbles: true, isComposing: true })); out.ime = q.value === '船' && !hp.classList.contains('hidden');   // 注音、拼音選字時的 Esc 不清空（v0.9.9）
@@ -5916,7 +5945,7 @@ try {
     ok2('v0.9.8: …on slow ground too (stone, wood, sand) — the same ×1.5 on top', r.slow[3] && r.slow[1] < 0.7 && Math.abs(r.slow[2] - 1 / 1.5) < 1e-6, r.slow);
     ok2('v0.9.8: a wolf four tiles off takes it away; at five it does not', Math.abs(r.wolf4 - 1) < 1e-6 && Math.abs(r.wolf5 - 1 / 1.5) < 1e-6, [r.wolf4, r.wolf5]);
     ok2('v0.9.8: a 魄 near counts as a foe; a deer does not; inside an unbeaten boss\'s ground there is no quick step', Math.abs(r.ghost - 1) < 1e-6 && Math.abs(r.deer - 1 / 1.5) < 1e-6 && Math.abs(r.boss - 1) < 1e-6, [r.ghost, r.deer, r.boss]);
-    ok2('v0.9.8: 蜃 rise 35% more often than v0.9.5 (1.15 × 1.35 / 160 a try, about one in 103)', Math.abs(r.seaP - 1.15 * 1.35 / 160) < 1e-12, r.seaP);
+    ok2('v0.9.8: 蜃 rise 35% more often than v0.9.5 (v0.9.91: on the 2400 paper the extra ×1.15 for the short crossings is gone — 1.35 / 160 a try)', Math.abs(r.seaP - 1.35 / 160) < 1e-12, r.seaP);
     ok2('v0.9.8: the big map has 指路: the nests heard of or visited are listed (桑林 heard, 青丘 visited); none until you press it', r.guideHidden && r.btns.some(t => /桑林/.test(t)) && r.btns.some(t => /青丘/.test(t)) && r.btns.length === 2, r.btns);
     ok2('v0.9.8: …clicking one writes on the map whose nest it is and how far which way, zooms back to the whole map with it in view', /桑林：封豨的巢穴/.test(r.note) && r.note.includes('往' + r.dir) && /約 \d+ 格/.test(r.note) && r.focus === '封豨' && r.zoom === 0 && r.inView, r);
     ok2('v0.9.8: …pressing 指路 again folds it away', r.off, r.off);
@@ -5936,7 +5965,8 @@ try {
       const g = XIEYI.game, sp = g.spawn, gt = G.gateNet(31).list.find(o => o.type === 'land' && !o.home), hb = [sp.x + 2, sp.y + 2];
       g.world.set(hb[0], hb[1], '磚'); g.save(5);   // 本島上砌一塊磚（v0.9.41：存進第五格當存檔點）
       const sv = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(5))), gen0 = sv.world.gen, W = sv.world, P = sv.player;
-      window.World.loosen(W); delete W.gen;   // v0.9.21：先把 dz 解開成 diff。當作第一版（2500 的紙）的舊存檔：外面蓋了灶與櫃、停了一艘孤帆、點亮過兩處傳送點，人在遠處
+      window.World.loosen(W); delete W.gen; sv.demo = 1;   // v0.9.91：舊版的紙存的正式存檔不能接著玩了；帶試玩記號的照樣搬家（這裡拿它測整套搬法）
+        // v0.9.21：先把 dz 解開成 diff。當作第一版（2500 的紙）的舊存檔：外面蓋了灶與櫃、停了一艘孤帆、點亮過兩處傳送點，人在遠處
       W.diff['600,600'] = '灶'; W.diff['600,601'] = '櫃'; W.diff['600,602'] = '鼎'; W.diff['600,603'] = '灶'; W.shelves = Object.assign(W.shelves || {}, { '600,602': [['木', 9]], '600,603': [['木', 7], ['精煤', 1]] });   // v0.9.8：一個鼎、一個灶的柴架上有柴
       W.chests = Object.assign(W.chests || {}, { '600,601': [{ n: '木', c: 5 }] });
       W.ships = Object.assign(W.ships || {}, { '610,610': { kind: '孤帆', hp: 80, skulls: [], repairs: 1, dir: 'v', cells: [[610, 610], [610, 611]] } }); W.diff['610,610'] = W.diff['610,611'] = '舟';
@@ -5949,7 +5979,7 @@ try {
       localStorage.setItem(XIEYI.Game.slotKey(5), JSON.stringify(sv)); localStorage.setItem('xieyi.resume', '5'); g.save = () => true;   // 離開頁面時不要再存一次（會把改過的存檔蓋回去）
       return { gen: G.GEN, gen0, at: [gt.x, gt.y], t: G.baseTile(gt.x, gt.y, 31), n: G.skerries(31).length, hb, hc };
     });
-    ok2('v0.8.26: a new island is the newest generation (v0.9.5: the fourth, on the 1600×1600 paper; saved so) — a gate tree stands out on its lands', a.gen === 4 && a.gen0 === 4 && '建桑若'.indexOf(a.t) >= 0 && a.n >= 100, [a.gen, a.gen0, a.t, a.n]);
+    ok2('v0.8.26: a new island is the newest generation (v0.9.5: the fourth, on the 1600×1600 paper; v0.9.91: the fifth, 2400; saved so) — a gate tree stands out on its lands', a.gen === 5 && a.gen0 === 5 && '建桑若'.indexOf(a.t) >= 0 && a.n >= 100, [a.gen, a.gen0, a.t, a.n]);
     await page.goto(base, { waitUntil: 'load' }); await started();
     const b = await page.evaluate((a) => {
       const g = XIEYI.game, p = g.player, w = g.world, sp = g.spawn; g.save(); const sv = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(0)));
@@ -5967,7 +5997,7 @@ try {
       const gt = G.gateNet(31).list.find(o => o.type === 'land' && !o.home), c0 = p.cour; g.lightGate(gt, true); while (g.naming) g.nameOk(0); r.lit = !!p.gates['n:' + gt.id]; r.gain = p.cour - c0; r.credit2 = p.gateCredit; g.save = () => true;
       return r;
     }, a);
-    ok2('v0.9.5: an old save (no gen: the first generation, 2500 paper) is moved onto the fourth generation\'s 1600 paper — and saves so', b.slot === 5 && b.gen === 4 && b.R === 800 && b.saved === 4 && b.seen === a.t, b);
+    ok2('v0.9.5: an old save (no gen: the first generation, 2500 paper; v0.9.91: one marked as a demo save) is moved onto the newest paper (v0.9.91: the fifth, 2400) — and saves so', b.slot === 5 && b.gen === 5 && b.R === 1200 && b.saved === 5 && b.seen === a.t, b);
     ok2('v0.9.5: …the home island is untouched (the brick you laid is still there); what stood outside is gone from the land', b.home === '磚' && b.out.every(t => t !== '灶' && t !== '櫃' && t !== '舟') && !b.ships, [b.home, b.out]);
     ok2('v0.9.5: …the stove and the chest outside, with what was in it (and the net and the bag left out, v0.9.6), come back as one sack near where you were born', b.sack === ['中漁網×1', '木×5', '櫃×1', '灶×1', '灶×1', '鼎×1', '青冥落羽×1', '魚×4'].sort().join(',') && b.near !== null && b.near <= 60, [b.sack, b.near]);
     ok2('v0.9.8: …a 灶 and a 鼎 with fuel on their racks come back carrying it, each in a slot of its own (not merged with the bare 灶, the fuel not loose)', b.rack === '灶:木7+精煤1,鼎:木9', b.rack);
@@ -5980,6 +6010,56 @@ try {
     ok2('v0.9.5: …what you heard of and where you have been stay on the big map, now where the 1600 paper puts them (桑林？ west, 青丘 south), and walking into 桑林 still asks first', b.marks.heard && b.marks.visited && b.marks.at[0] < -0.64 * b.marks.R && b.marks.at[1] > 0.64 * b.marks.R && b.marks.ask, b.marks);
     ok2('v0.9.5: …a toast says the paper shrank, where the sack is, the ship, the gates and the fight', /紙縮小了/.test(b.toast) && /出生的地方附近/.test(b.toast) && /1 艘停在外面的船收進了船艙/.test(b.toast) && /點亮過的 4 處傳送點要重新走過去點亮，其中給過膽氣的 2 處/.test(b.toast) && /封豨的戰事作罷/.test(b.toast) && /回到了出生的地方/.test(b.toast), b.toast.slice(0, 300));
     await page.evaluate(() => localStorage.removeItem('xieyi.save.v5.5'));
+  }
+  // v0.9.91 浪（使用者定）：湧（小浪）與濤（大浪，只在離陸地十五格外的深海）；孤帆被濤推兩格、湧一格，方舟只被濤推一格；方向照季節
+  { await page.goto(base + '?autostart=1&seed=7', { waitUntil: 'load' }); await started();
+    const wv = await page.evaluate(() => {
+      const g = XIEYI.game, p = g.player, w = g.world, D = XIEYI.DAY, o = {}; g.swellP = 0; g.billowP = 0; g.waves = []; g.ents.seaP = 0; w.gale = null; g.warnEnabled = false;
+      const at = g.nearestTile(0, 320, (x, y) => w.openSea(x, y, 22), 220); o.at = at;
+      const board = (kind, x, y) => { p.sailing = true; p.swimming = false; p.ship = Object.assign(World.newShip(kind), { dir: 'v', x0: x, y0: y }); p.x = p.rx = x; p.y = p.ry = y; p.moveT = 0; };
+      const push = (kind, wk) => { const [x, y] = at; board(kind, x, y); g.waves = []; const one = g.addWave(wk, x, y - 3, [0, 1]); for (let i = 0; i < 30 && one && !one.hit; i++) g.waveTick(0.5); return p.ship.y0 - y; };
+      if (at) { o.skiffSwell = push('孤帆', '湧'); o.skiffBillow = push('孤帆', '濤'); o.arkSwell = push('方舟', '湧'); o.arkBillow = push('方舟', '濤'); o.msg = g.msgText; }
+      { const [x, y] = at, row0 = (v) => v.cells.filter(c => c[3] === 0); g.waves = []; const s1 = g.addWave('湧', x, y, [0, 1], { seed: 9 }); g.waves = []; const s2 = g.addWave('湧', x, y, [0, 1], { seed: 9 }); g.waves = []; const t1 = g.addWave('濤', x, y, [0, 1], { seed: 4 }); g.waves = [];
+        o.shape = { swLen: row0(s1).length, swRows: new Set(s1.cells.map(c => c[3])).size, swBent: new Set(row0(s1).map(c => c[1])).size, same: JSON.stringify(s1.cells) === JSON.stringify(s2.cells), tLen: t1.cells.length, tBent: new Set(t1.cells.map(c => c[1])).size }; }   // 浪頭照現實的海浪：長、彎、湧成組
+      { const [x, y] = at; board('孤帆', x, y); g.waves = []; g.addWave('濤', x + 1, y + 6, [0, -1]); g.addWave('湧', x - 2, y - 6, [0, 1]); g.renderer.draw(g, 0.016, performance.now()); o.drawn = g.waves.length; g.waves = []; }
+      { const [x, y] = at; p.sailing = false; p.ship = null; p.swimming = false; const px = x - 12, rec = Object.assign(World.newShip('孤帆'), { dir: 'v' }); w.addShip(px, y, rec); g.waves = [];   // 停著的船不被浪推走（v0.9.92 使用者定）
+        const one = g.addWave('濤', px, y - 3, [0, 1], { seed: 2 }); for (let i = 0; i < 30 && one && one.left > 0; i++) g.waveTick(0.5); o.parked = !!one && w.ships.has(U.key(px, y)) && w.get(px, y) === '舟'; w.removeShip(U.key(px, y)); g.waves = []; }
+      { const keepB = p.bosses, z = g.bossZone('修蛇'); p.x = p.rx = z.x; p.y = p.ry = z.y + 60; p.bosses = {}; const inG = g.waveBossK(); p.bosses = { '修蛇': { day: 1 } }; const beat = g.waveBossK(); p.bosses = {}; p.x = p.rx = z.x + 200; const out = g.waveBossK(); p.bosses = keepB; o.bossK = [inG, beat, out]; }
+      p.sailing = false; p.ship = null; p.x = p.rx = g.spawn.x; p.y = p.ry = g.spawn.y;
+      g.billowP = 1; g.waves = []; for (let i = 0; i < 30; i++) g.waveTick(1); o.billowHome = g.waves.filter(v => v.kind === '濤').length; g.billowP = 0; g.waves = [];
+      o.notOnLand = !g.addWave('湧', g.spawn.x, g.spawn.y, [1, 0]);
+      const dayOf = (k) => { for (let d = 0; d < 360; d++) if (window.CAL.term(d).k === k) return d; return 0; };
+      const dirs = (k) => { const t0 = w.time; w.time = (dayOf(k) + 0.5) * D; const seen = new Set(); for (let i = 0; i < 60; i++) seen.add(g.waveDir().join(',')); w.time = t0; return [...seen].sort().join(' '); };
+      o.dirs = { spring: dirs(1), summer: dirs(8), autumn: dirs(13), winter: dirs(20) };
+      w.wx = 'rain'; w.rainUntil = w.time + 100; w.gale = { until: w.time + 100, dir: 2, day: Math.floor(w.time / D) }; o.gale = g.waveDir().join(','); w.gale = null; w.wx = ''; w.rainUntil = 0;
+      return o;
+    });
+    ok2('v0.9.91: a swell (湧) pushes a 孤帆 one tile and a great wave (濤) two; an 方舟 shrugs off a 湧 and moves one tile for a 濤', !!wv.at && wv.skiffSwell === 1 && wv.skiffBillow === 2 && wv.arkSwell === 0 && wv.arkBillow === 1 && /濤打來/.test(wv.msg), wv);
+    ok2('v0.9.92: a parked boat is not pushed by waves (only the one you are on); inside the unbeaten 修蛇\'s battlefield 湧 and 濤 rise twice as often, after it falls or outside its ground as usual', wv.parked && wv.bossK.join() === '2,1,1', { parked: wv.parked, bossK: wv.bossK });
+    ok2('v0.9.91: …crests are long and curved like real waves, not a short straight line — a 湧 comes in a set of two or three crests at least twelve long, a 濤 is one long bent crest; the same seed gives the same shape (for recording)', wv.shape && wv.shape.swLen >= 12 && wv.shape.swRows >= 2 && wv.shape.swBent >= 2 && wv.shape.same && wv.shape.tLen >= 15 && wv.shape.tBent >= 2, wv.shape);
+    ok2('v0.9.91: …濤 only rises on open sea fifteen tiles from land (none while you stand on the home island), a 湧 never starts on land, and both draw on the sea without errors', wv.billowHome === 0 && wv.notOnLand && wv.drawn === 2, wv);
+    ok2('v0.9.91: …waves run downwind of the season (spring east wind → west, summer south → north, autumn west → east, winter north → south, half the time 45° off); in a gale they follow it', wv.dirs.spring === '-1,-1 -1,0 -1,1' && wv.dirs.summer === '-1,-1 0,-1 1,-1' && wv.dirs.autumn === '1,-1 1,0 1,1' && wv.dirs.winter === '-1,1 0,1 1,1' && wv.gale === '1,0', wv);
+  }
+  // v0.9.91 存檔（使用者定）：完整版換成第五版（2400 的紙）——舊版的紙存的正式存檔標「舊版」、只能匯出或刪，匯入也擋；試玩存的照搬（本島不動、只擴邊界）；試玩照舊第四版、讀到完整版的存檔標「完整版」
+  { const k2 = 'xieyi.save.v5.2', k4 = 'xieyi.save.v5.4';
+    await page.goto(base + '?demo=1&autostart=1&seed=41&slot=4', { waitUntil: 'load' }); await page.waitForFunction(() => window.XIEYI && window.XIEYI.game && window.XIEYI.game.player, null, { timeout: 15000 });
+    const d = await page.evaluate(() => { const g = XIEYI.game, sp = g.spawn; g.world.set(sp.x + 2, sp.y + 2, '磚'); g.save(4); const sv = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(4))); g.save = () => true; return { gen: G.GEN, R: G.WORLD_R, saved: sv.world.gen, demo: sv.demo, brick: [sp.x + 2, sp.y + 2] }; });
+    ok2('v0.9.91: the demo still makes the fourth generation (1600 paper) and marks its saves as demo saves', d.gen === 4 && d.R === 800 && d.saved === 4 && d.demo === 1, d);
+    await page.evaluate(([k2]) => { const sv = JSON.parse(localStorage.getItem('xieyi.save.v5.4')); delete sv.demo; localStorage.setItem(k2, JSON.stringify(Object.assign(sv, { seed: 4242 }))); localStorage.removeItem('xieyi.live'); }, [k2]);
+    await page.goto(base, { waitUntil: 'load' }); await page.waitForTimeout(150);
+    const f = await page.evaluate(() => { document.getElementById('btn-saves').click(); const c = (n) => document.querySelector('.save-card[data-slot="' + n + '"]'); const c2 = c(2), c4 = c(4);
+      return { card: c2 ? c2.textContent : '', bad2: !!(c2 && c2.classList.contains('bad')), card4: c4 ? c4.textContent : '', bad4: !!(c4 && c4.classList.contains('bad')) }; });   // 起始頁沒有 XIEYI（開了局才掛上），只看格子
+    ok2('v0.9.91: in the full game an old-paper save (fourth generation, not from the demo) is marked 舊版 on its card (island number shown) while a demo save still reads', f.bad2 && /舊版/.test(f.card) && /島 #?4242/.test(f.card) && !f.bad4 && !/舊版/.test(f.card4), f);
+    await page.evaluate(() => { localStorage.setItem('xieyi.resume', '4'); });
+    await page.goto(base, { waitUntil: 'load' }); await started();
+    const m = await page.evaluate(([brick, k2]) => { const g = XIEYI.game, GM = XIEYI.Game; g.save(); const sv = JSON.parse(localStorage.getItem(GM.slotKey(0))), st2 = GM.slotState(2); return { gen: G.GEN, R: G.WORLD_R, saved: sv.world.gen, brick: g.world.get(brick[0], brick[1]), toast: document.getElementById('toasts').textContent, b2: st2 && st2.bad, imp: XIEYI.Xfer.refuse(JSON.parse(localStorage.getItem(k2)), 3) }; }, [d.brick, k2]);
+    ok2('v0.9.91: …a demo save moves onto the full game\'s 2400 paper: the home island is untouched (the brick is still there) and a toast says the paper unfolds', m.gen === 5 && m.R === 1200 && m.saved === 5 && m.brick === '磚' && /紙展開了/.test(m.toast), m);
+    ok2('v0.9.91: …the old-paper save can only be exported or deleted: its slot reads as paper, and importing one is refused', m.b2 === 'paper' && /舊版的紙/.test(m.imp || ''), { b2: m.b2, imp: m.imp });
+    await page.evaluate(() => { const g = XIEYI.game; g.save = () => true; localStorage.setItem('xieyi.save.v5.3', localStorage.getItem('xieyi.live')); localStorage.removeItem('xieyi.live'); });
+    await page.goto(base + '?demo=1', { waitUntil: 'load' }); await page.waitForTimeout(150);
+    const dm = await page.evaluate(() => { document.getElementById('btn-saves').click(); const card = document.querySelector('.save-card[data-slot="3"]'); return { bad: !!(card && card.classList.contains('bad')), card: card ? card.textContent : '' }; });
+    ok2('v0.9.91: …and the demo marks a full-game save (fifth generation) 完整版 — it cannot play it', dm.bad && /完整版/.test(dm.card), dm);
+    await page.evaluate(() => { for (const n of [2, 3, 4]) localStorage.removeItem(n > 1 ? 'xieyi.save.v5.' + n : 'xieyi.save.v5'); localStorage.removeItem('xieyi.live'); localStorage.removeItem('xieyi.resume'); });
   }
   // v0.9.3 匯出／匯入存檔：起始頁每格「匯出」、暫停面板「匯出這一局」；「匯入存檔」讀進選著的格（有存檔要按兩次）；測試格的存檔只進測試格
   { await page.goto(base + '?autostart=1&seed=314&slot=3', { waitUntil: 'load' }); await started();
@@ -6042,7 +6122,7 @@ try {
   {
     const key = (n) => n > 1 ? 'xieyi.save.v5.' + n : 'xieyi.save.v5';
     const seedSlots = async (list) => page.evaluate(([list, keys]) => { for (const k of keys) localStorage.removeItem(k); localStorage.removeItem('xieyi.backup');
-      for (const [n, seed, extra] of list) localStorage.setItem(n > 1 ? 'xieyi.save.v5.' + n : 'xieyi.save.v5', JSON.stringify(Object.assign({ v: 5, seed, diff: 'normal', savedAt: Date.now() - n * 1000, world: { time: 1000 }, player: { cour: 0 } }, extra || {}))); }, [list, [1, 2, 3, 4, 5, 6, 7, 8].map(key)]);
+      for (const [n, seed, extra] of list) localStorage.setItem(n > 1 ? 'xieyi.save.v5.' + n : 'xieyi.save.v5', JSON.stringify(Object.assign({ v: 5, seed, diff: 'normal', savedAt: Date.now() - n * 1000, world: { time: 1000, gen: 5 }, player: { cour: 0 } }, extra || {}))); }, [list, [1, 2, 3, 4, 5, 6, 7, 8].map(key)]);
     const look = () => page.evaluate((keys) => ({ seeds: keys.map(k => { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v ? v.seed + (v.backup ? '@' + v.backup.from : '') : '-'; }).join(','), flag: localStorage.getItem('xieyi.backup'), note: document.getElementById('backup-note').classList.contains('hidden') ? '' : document.getElementById('backup-note').textContent,
       marks: [...document.querySelectorAll('.save-card .bakmark')].map(e => e.closest('.save-card').dataset.slot + ':' + e.textContent).join(',') }), [1, 2, 3, 4, 5, 6, 7, 8].map(key));
     await page.goto(base, { waitUntil: 'load' });   // 先離開正在玩的那一局（離開時會自動存檔），再擺測試的存檔
@@ -6074,7 +6154,7 @@ try {
     const key = (n) => n > 1 ? 'xieyi.save.v5.' + n : 'xieyi.save.v5';
     await page.goto(base, { waitUntil: 'load' });
     await page.evaluate(([k3, k4, k5]) => { localStorage.removeItem('xieyi.live'); localStorage.setItem('xieyi.backup', 'v0.9.20'); localStorage.setItem(k3, '{"v":6,"seed":5,"world":{"time":1'); localStorage.setItem(k4, JSON.stringify({ v: 6, ver: 'v9.0.0', seed: 4, diff: 'normal', world: { time: 1000 }, player: {} }));
-      localStorage.setItem(k5, JSON.stringify({ v: 6, ver: 'v0.9.30', seed: 55, diff: 'constructor', world: { time: 1000 }, player: { cour: 0 }, brief: { level: '<img src=x onerror="window.__xss=1">', deaths: '<b>' } })); localStorage.setItem('xieyi.slot', '3'); }, [key(3), key(4), key(5)]);
+      localStorage.setItem(k5, JSON.stringify({ v: 6, ver: 'v0.9.30', seed: 55, diff: 'constructor', world: { time: 1000, gen: 5 }, player: { cour: 0 }, brief: { level: '<img src=x onerror="window.__xss=1">', deaths: '<b>' } })); localStorage.setItem('xieyi.slot', '3'); }, [key(3), key(4), key(5)]);
     await page.goto(base, { waitUntil: 'load' }); await page.waitForTimeout(150);
     const c = await page.evaluate(() => { const card = (n) => document.querySelector('.save-card[data-slot="' + n + '"]'); return { c3: card(3).className + '|' + card(3).textContent, c4: card(4).textContent, c5: card(5).textContent, xss: !!window.__xss, img: !!card(5).querySelector('img'), hint: document.getElementById('new-hint').textContent }; });
     await page.keyboard.press('Enter'); await page.waitForTimeout(150);
@@ -6165,11 +6245,129 @@ try {
   const tocT = await page.evaluate(() => [...document.querySelectorAll('#help-toc a')].map(a => a.textContent));
   ok2('v0.9.9: the 生存之道 contents follow the language — loaded in 简体 it reads 这是什么 (not 什幺); back to 繁體 every link is traditional again', tocH[0] === '这是什么' && tocT[0] === '這是什麼' && tocT.length === tocH.length && tocT.every(t => !/[这么经数龙鸟鱼说读条传门觉压剑盐]/.test(t)), [tocH.slice(0, 3), tocT.filter(t => /[这么经数龙鸟鱼说读条传门觉压剑盐]/.test(t))]);
   ok2('繁體 turns it back', await page.$eval('#start .sub', e => e.textContent) === '字裡行間 · 一紙之島' && await page.evaluate(() => localStorage.getItem('xieyi.lang')) === 'hant');
+  { // ============ v0.9.81 英文介面第一步（使用者定「照推薦」，DAILY〈六十六〉）：起始頁、存檔、成就、匯出、吐槽、暫停面板 ============
+    // 看得見的字裡不該有漢字：地上的字、印、選語言的「繁體」「简体」標了 data-han，不算；收起來的（.hidden）、零大小的、textarea 也不算
+    const hanIn = (sel) => page.evaluate((s) => {
+      const root = document.querySelector(s), out = []; if (!root) return ['(沒有 ' + s + ')'];
+      const seen = (el) => { if (!el || el.closest('[data-han], script, style, svg, textarea, .hidden')) return false; const r = el.getBoundingClientRect(); return (r.width > 0 || r.height > 0) && getComputedStyle(el).visibility !== 'hidden'; };
+      const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n;
+      while ((n = w.nextNode())) if (/[㐀-鿿]/.test(n.nodeValue) && seen(n.parentElement)) out.push(n.nodeValue.trim().slice(0, 50));
+      for (const e of root.querySelectorAll('[title], [placeholder]')) if (seen(e) && /[㐀-鿿]/.test((e.getAttribute('title') || '') + (e.getAttribute('placeholder') || ''))) out.push('@' + (e.id || e.className) + ': ' + (e.getAttribute('title') || e.getAttribute('placeholder')).slice(0, 40));
+      return out;
+    }, sel);
+    // 先開一局存進第一格（前面的測試把八格都清空了），存檔卡、繼續遊戲卡才有字可看
+    await page.goto(base + '?autostart=1&seed=7', { waitUntil: 'load' }); await page.waitForFunction(() => window.XIEYI && window.XIEYI.game, null, { timeout: 15000 });
+    await page.evaluate(() => { const g = XIEYI.game; g.save(1); g.save(); });
+    await page.goto(base, { waitUntil: 'load' }); await page.waitForTimeout(80);
+    await page.click('[data-enlang="en"]'); await page.waitForTimeout(150);
+    const e1 = await page.evaluate(() => ({ lang: document.documentElement.lang, cls: document.documentElement.classList.contains('lang-en'), stored: localStorage.getItem('xieyi.lang'), sub: document.querySelector('#start .sub').textContent, tabs: [...document.querySelectorAll('#start .diffrow button.tab b')].map(b => b.textContent).join(','), desc: document.getElementById('diff-desc').textContent, live: document.getElementById('live').textContent.slice(0, 60), count: document.getElementById('saves-count').textContent, on: document.querySelector('[data-enlang="en"]').classList.contains('on'), hantOn: document.querySelector('[data-lang="hant"]').classList.contains('on') }));
+    const h1 = await hanIn('#start');
+    ok2('v0.9.81: the start page has English next to 繁體／简体; picking it turns the whole start page English (title lines, difficulty tabs and notes, Continue, Saves) and remembers it (xieyi.lang = en)', e1.lang === 'en' && e1.cls && e1.stored === 'en' && e1.sub === 'Between the Lines · An Island of Paper' && e1.tabs === 'Carefree,First Steps,Mortal Realm,Grandmaster' && /Days are/.test(e1.desc) && /Continue/.test(e1.live) && /of 8|all 8/.test(e1.count) && e1.on && !e1.hantOn, e1);
+    ok2('v0.9.81: in English no Chinese is left on the start page except the glyphs themselves (the 人 and 島 of the story, the 繁體／简体 choices)', h1.length === 0, h1);
+    await drawer(page, true); const h2 = await hanIn('#savepanel'), cardsEn = await page.$eval('#saves', e => e.textContent); await drawer(page, false);
+    ok2('v0.9.81: the eight save slots read in English (Island #…, Day …, courage tier …, Load / Export / Delete, Empty)', h2.length === 0 && /Island #/.test(cardsEn) && /Day \d/.test(cardsEn) && /courage tier/.test(cardsEn) && /Load/.test(cardsEn) && /Empty/.test(cardsEn), { h2, cardsEn: cardsEn.slice(0, 160) });
+    await page.click('#btn-ach'); await page.waitForTimeout(150); const h3 = await hanIn('#achpanel'), achEn = await page.$eval('#ach-body', e => e.textContent.slice(0, 400)); await page.keyboard.press('Escape');
+    ok2('v0.9.81: the achievements read in English (the Steamworks names and descriptions already in ach.js); only the seals stay characters', h3.length === 0 && /earned/.test(achEn) && /Into the Paper/.test(achEn) && /Daybreak/.test(achEn), { h3, achEn });
+    await drawer(page, true); await page.click('.save-card .save-out'); await page.waitForTimeout(60); const h4 = await hanIn('#xfer'), xf = await page.$eval('#xfer-title', e => e.textContent); await page.keyboard.press('Escape'); await drawer(page, false);
+    await page.click('#btn-say'); await page.waitForTimeout(120); const h5 = await hanIn('#xfer'), tpl = await page.$eval('#xfer-area', e => e.value); await page.keyboard.press('Escape');
+    ok2('v0.9.81: Export and Feedback open in English too (titles, buttons, notes; the feedback questions are English)', h4.length === 0 && /^Export save · slot \d/.test(xf) && h5.length === 0 && /^1\. What took up/.test(tpl) && !/[㐀-鿿]/.test(tpl), { h4, xf, h5, tpl: tpl.slice(0, 60) });
+    const fitEn = await page.evaluate(() => { const out = {}, p = document.querySelector('#start .panel'); for (const b of document.querySelectorAll('#start .diffrow button.tab')) { b.click(); out[b.dataset.diff] = p.scrollHeight - p.clientHeight; } document.querySelector('#start .diffrow button.tab[data-diff="normal"]').click(); return out; });
+    ok2('v0.9.81: the English start page still fits 1280×720 without scrolling, whichever difficulty is picked', Object.values(fitEn).every(v => v <= 1), fitEn);
+    {   // v0.9.89 使用者定「改版面」：英文的印章寫全 Achievements（長方印、字不出框），書的題簽寫 Survival Notes（兩行、整條在書面上）；中文照舊是方印「成就」
+      const sl = await page.evaluate(() => { const seal = document.getElementById('btn-ach'), sp = seal.querySelector('span'), slip = document.querySelector('#btn-help .slip'), book = document.getElementById('btn-help'), sr = slip.getBoundingClientRect(), br = book.getBoundingClientRect(), r = seal.getBoundingClientRect();
+        return { seal: sp.textContent, w: Math.round(r.width), h: Math.round(r.height), fits: sp.scrollWidth <= seal.clientWidth && sp.getBoundingClientRect().right <= r.right, slip: slip.innerText.replace(/\s+/g, ' ').trim(), slipIn: sr.bottom <= br.bottom && sr.right <= br.right && sr.top >= br.top }; });
+      ok2('v0.9.89: the English start page’s red seal reads “Achievements” in full on a wider oblong seal, and the book’s title slip reads “Survival Notes” on two lines, inside the cover', sl.seal === 'Achievements' && sl.fits && sl.w > sl.h * 2 && sl.slip === 'Survival Notes' && sl.slipIn, sl);
+    }
+    await page.goto(base, { waitUntil: 'load' }); await page.waitForTimeout(80);
+    const e2 = await page.evaluate(() => ({ lang: document.documentElement.lang, sub: document.querySelector('#start .sub').textContent, begin: document.getElementById('btn-new').textContent }));
+    ok2('v0.9.81: reloading keeps English', e2.lang === 'en' && e2.sub === 'Between the Lines · An Island of Paper' && e2.begin === 'Begin', e2);
+    // 開一局、暫停：暫停面板也是英文；遊戲開著時換語言，面板跟著重寫
+    await drawer(page, false); await page.click('#btn-new'); await page.waitForTimeout(200); if (!(await page.evaluate(() => !!(window.XIEYI && window.XIEYI.game)))) await page.click('#btn-new');
+    await page.waitForFunction(() => window.XIEYI && window.XIEYI.game, null, { timeout: 15000 }); await page.waitForTimeout(200);
+    await page.evaluate(() => { const g = XIEYI.game; g.toastQueue = []; if (!g.userPaused) g.togglePause(); }); await page.waitForTimeout(100);
+    const h6 = await hanIn('#pause'), pe = await page.evaluate(() => ({ diff: [...document.querySelectorAll('#pause-diff button')].map(b => b.textContent).join(','), en: document.getElementById('pause-en').textContent, langHidden: document.getElementById('pause-lang').classList.contains('hidden'), slot: document.querySelector('#saveas .saveas-slot span').textContent }));
+    ok2('v0.9.81: the pause panel is English (Resume, Main Menu, difficulty names, Save to with its eight slots); its language button reads 中文', h6.length === 0 && pe.diff === 'Carefree,First Steps,Mortal Realm,Grandmaster' && pe.en === '中文' && pe.langHidden && /This game|Island|Empty/.test(pe.slot), { h6, pe });
+    await page.click('#pause-en'); await page.waitForTimeout(120);
+    const pz = await page.evaluate(() => ({ lang: document.documentElement.lang, diff: [...document.querySelectorAll('#pause-diff button')].map(b => b.textContent).join(','), en: document.getElementById('pause-en').textContent, h: document.querySelector('#pause h1').textContent, stored: localStorage.getItem('xieyi.lang'), resume: document.getElementById('pause-resume').textContent }));
+    await page.click('#pause-en'); await page.waitForTimeout(120);
+    const pe2 = await page.evaluate(() => [...document.querySelectorAll('#pause-diff button')].map(b => b.textContent).join(','));
+    ok2('v0.9.81: switching language while paused rewrites the panel at once — 中文 gives 繁體 (人間, 繼續, 暫停) and English brings the English back', pz.lang === 'zh-TW' && pz.diff === '逍遙,初履,人間,宗師' && pz.en === 'English' && pz.h === '暫停' && pz.resume === '繼續' && pz.stored === 'hant' && pe2 === 'Carefree,First Steps,Mortal Realm,Grandmaster', { pz, pe2 });
+    await page.click('#pause-en'); await page.waitForTimeout(80);   // 回繁體收尾
+    // 简体 → English → 繁體：英文時簡體轉換關掉，回來照常
+    await page.goto(base, { waitUntil: 'load' }); await page.waitForTimeout(80); await page.click('[data-lang="hans"]'); await page.waitForTimeout(80); await page.click('[data-enlang="en"]'); await page.waitForTimeout(120);
+    const hs = await page.evaluate(() => ({ lang: document.documentElement.lang, hans: I18N.hans, sub: document.querySelector('#start .sub').textContent, lab: document.querySelector('#start .diffbox .lab').textContent }));
+    await page.click('[data-lang="hant"]'); await page.waitForTimeout(80);
+    const ht = await page.evaluate(() => ({ lang: document.documentElement.lang, sub: document.querySelector('#start .sub').textContent, lab: document.querySelector('#start .diffbox .lab').textContent, stored: localStorage.getItem('xieyi.lang'), desc: document.getElementById('diff-desc').textContent.slice(0, 12) }));
+    ok2('v0.9.81: 简体 → English → 繁體 works both ways (English turns the simplified conversion off; 繁體 restores every Chinese line, the note under the tabs included)', hs.lang === 'en' && !hs.hans && hs.sub === 'Between the Lines · An Island of Paper' && hs.lab === 'Difficulty' && ht.lang === 'zh-TW' && ht.sub === '字裡行間 · 一紙之島' && ht.lab === '難度' && ht.stored === 'hant' && /^人間一日/.test(ht.desc), { hs, ht });
+    // 預設語言（使用者定）：沒選過的人，Steam 的遊戲語言或系統語言不是中文就預設英文；v0.9.86 英文試玩做完，AUTO 打開
+    const gs = await page.evaluate(() => { const keep = window.XIEYI_STEAM, r = {}; for (const l of ['english', 'tchinese', 'schinese', 'german']) { window.XIEYI_STEAM = { lang: () => l }; r[l] = EN.guess(); } window.XIEYI_STEAM = keep; return { r, auto: EN.AUTO }; });
+    ok2('v0.9.81: the default-language guess follows the Steam game language (English, German → English; 繁中, 简中 → Chinese); it is on from v0.9.86 (the English demo is done)', gs.r.english === 'en' && gs.r.german === 'en' && gs.r.tchinese === '' && gs.r.schinese === '' && gs.auto === true, gs);
+    {   // v0.9.86：沒選過語言的人——英文系統開起來是英文、中文系統（繁或簡）是繁體；選過的照選的
+      const res = {};
+      for (const [loc, pre] of [['en-US', null], ['de-DE', null], ['zh-TW', null], ['zh-CN', null], ['en-US', 'hant']]) {
+        const c = await browser.newContext({ viewport: { width: 1280, height: 720 }, locale: loc }), q = await c.newPage(); q.on('pageerror', (e) => errors.push('locale page ' + loc + ': ' + e.message));
+        if (pre) await q.addInitScript((v) => { try { localStorage.setItem('xieyi.lang', v); } catch (e) { /* ignore */ } }, pre);
+        await q.goto(url.split('?')[0], { waitUntil: 'load' }); await q.waitForTimeout(300);
+        res[loc + (pre ? '+' + pre : '')] = await q.evaluate(() => ({ lang: document.documentElement.lang, sub: document.querySelector('#start .sub').textContent, title: document.title }));
+        await c.close();
+      }
+      ok2('v0.9.86: with no language chosen yet, an English (or German) system opens in English, a Chinese one (繁 or 简) in 繁體; a choice made before still wins', res['en-US'].lang === 'en' && /Between the Lines/.test(res['en-US'].sub) && /^InkWild/.test(res['en-US'].title) && res['de-DE'].lang === 'en' && res['zh-TW'].lang === 'zh-TW' && res['zh-CN'].lang === 'zh-TW' && res['zh-TW'].sub === '字裡行間 · 一紙之島' && res['en-US+hant'].lang === 'zh-TW', res);
+    }
+    const dpe = await browser.newPage({ viewport: { width: 1280, height: 720 } }); dpe.on('pageerror', (e) => errors.push('demo English page: ' + e.message));
+    await dpe.addInitScript(() => { try { localStorage.setItem('xieyi.lang', 'en'); } catch (e) { /* ignore */ } });
+    await dpe.goto(base + '?demo=1', { waitUntil: 'load' }); await dpe.waitForTimeout(150);
+    const dfe = await dpe.evaluate(() => { const p = document.querySelector('#start .panel'), n = document.getElementById('demo-note'); return { over: p.scrollHeight - p.clientHeight, note: n.textContent }; });
+    ok2('v0.9.81: the English 試玩 start page explains the demo in English and still fits 1280×720', dfe.over <= 1 && /^Demo: the home island only/.test(dfe.note), dfe);
+    await dpe.close();
+    // ============ v0.9.82 英文第二步之一：HUD（狀態列、數值、膽氣、囊與具欄、身上、按鍵一覽、提示列、船艙） ============
+    const hud = await browser.newPage({ viewport: { width: 1280, height: 720 } }); hud.on('pageerror', (e) => errors.push('English HUD page: ' + e.message));
+    await hud.addInitScript(() => { try { localStorage.setItem('xieyi.lang', 'en'); } catch (e) { /* ignore */ } });
+    await hud.goto(base + '?autostart=1&seed=7', { waitUntil: 'load' }); await hud.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.player, null, { timeout: 15000 });
+    await hud.waitForTimeout(300);
+    const hudHan = () => hud.evaluate(() => {   // 看得見的 HUD 裡還有沒有漢字（地上的字、囊格的字、印標了 data-han；提示的小框 #toasts 第二步之二才翻，先不查）
+      const g = XIEYI.game; g.msgUntil = 0; g.lastMsg = null; g.updateHUD(); const out = [];
+      const seen = (el) => { if (!el || el.closest('[data-han], script, style, svg, .hidden, .zh-only')) return false; const r = el.getBoundingClientRect(); return r.width > 0 || r.height > 0; };
+      for (const sel of ['#vitals', '#wornwrap', '#topright', '#totemswitch', '#bottom', '#hold']) {
+        const root = document.querySelector(sel); if (!root) continue;
+        const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n;
+        while ((n = w.nextNode())) if (/[㐀-鿿]/.test(n.nodeValue) && seen(n.parentElement)) out.push(sel + ': ' + n.nodeValue.trim().slice(0, 40));
+        for (const e of [root, ...root.querySelectorAll('[title]')]) if (e.title && /[㐀-鿿]/.test(e.title) && seen(e)) out.push(sel + '@' + (e.id || e.className) + ': ' + e.title.slice(0, 40));
+      }
+      return out;
+    });
+    const hh = await hudHan(), st = await hud.$eval('#status', e => e.textContent);
+    ok2('v0.9.82: in English the HUD has no Chinese left (status line with calendar, clock, weather, tide and place; vitals; courage; Raiment switch; tools and bag; worn gear; key list; prompt line) — only the glyphs on slots and the seal stay characters', hh.length === 0 && /^Day 1 1st month, 1st · Start of Spring/.test(st) && /\d\d:\d0/.test(st) && /Mortal Realm|First Steps|Grandmaster|Carefree/.test(st), { hh, st });
+    const facing = await hud.evaluate(() => { const g = XIEYI.game, p = g.player, w = g.world, out = {};
+      for (const ch of ['木', '灶', '缸']) { w.set(p.x + 1, p.y, ch); p.fx = 1; p.fy = 0; g.msgUntil = 0; g.lastMsg = null; g.updateHUD(); out[ch] = document.getElementById('msg').textContent; }
+      w.set(p.x + 1, p.y, '草'); return out; });
+    ok2('v0.9.82: the prompt line names what you face in English with the glyph beside it, and what it gives as an item (a tree gives wood, quicker with an axe); a stove says how to open it', /^Facing: tree \(木\) · E take wood \(quicker with an axe\)/.test(facing['木']) && /open the stove/.test(facing['灶']) && /^Water vat · water/.test(facing['缸']), facing);
+    const holdEn = await hud.evaluate(() => { const g = XIEYI.game, p = g.player; p.hold = [{ n: '孤帆', c: 1, ship: { hp: 120 } }]; g.holdSig = ''; g.buildHold(); return document.getElementById('hold').textContent; });
+    ok2('v0.9.82: the boat hold reads in English (Hold 1/3, Skiff, hull, bare prow, repairs)', /^Hold 1\/3/.test(holdEn) && /Skiff/.test(holdEn) && /hull 120\/120/.test(holdEn) && /bare prow/.test(holdEn), holdEn);
+    {   // v0.9.90 使用者：英文版共工命條旁的方框寫英文（Sea／Land／Sky，換模式時 ?），小魔王命條的命數用半形斜線
+      const b90 = await hud.evaluate(async () => { const g = XIEYI.game, p = g.player, E = g.ents, out = {}, px = p.x, py = p.y, box = () => document.getElementById('bossbar-mode');
+        g.startFight('共工', 'none'); const e = g.bossEnt(); e.hp = e.max = 5000;
+        for (const m of ['sea', 'land', 'sky']) { e.mode = m; e.shiftT = 0; g.bossSig = null; g.bossBar(); out[m] = box().textContent; }
+        out.w = box().getBoundingClientRect().width; out.fit = box().scrollWidth <= box().clientWidth + 1; e.shiftT = 4; g.bossSig = null; g.bossBar(); out.shift = box().textContent; out.shiftCls = box().classList.contains('shift');
+        g.endFight(); p.x = p.rx = px; p.y = p.ry = py; const m = E.add('齒', p.x + 3, p.y); if (m) { m.angry = true; m.provoked = 99; } g.miniSig = null; g.miniBars(); out.mini = document.getElementById('minibars').textContent; if (m) E.remove(m); g.miniBars();
+        return out; });
+      ok2('v0.9.90: in English Gonggong’s mode box beside his health bar reads Sea / Land / Sky (? while he changes) and widens to fit; the small boss bars read “800/800” with a plain slash', b90.sea === 'Sea' && b90.land === 'Land' && b90.sky === 'Sky' && b90.shift === '?' && b90.shiftCls && b90.fit && b90.w > 30 && /Zaochi\s*\d+\/\d+/.test(b90.mini) && !/／/.test(b90.mini), b90);
+    }
+    const sw = await hud.evaluate(async () => { const g = XIEYI.game; EN.set(''); await new Promise(r => setTimeout(r, 120)); const zh = document.getElementById('status').textContent; EN.set('en'); await new Promise(r => setTimeout(r, 120)); return { zh, en: document.getElementById('status').textContent, keys: document.getElementById('keys').innerText }; });
+    ok2('v0.9.82: switching language mid-game redraws the HUD at once (第 1 日 ↔ Day 1; the key list follows)', /^第 1 日/.test(sw.zh) && /^Day 1/.test(sw.en) && /^WASD move/.test(sw.keys), sw);
+    // ============ v0.9.85 英文的生存之道與古籍地名 ============
+    const hp85 = await hud.evaluate(() => { const hp = document.getElementById('help'); hp.classList.remove('hidden');
+      const han = /[㐀-鿿]/, out = [], seen = (el) => { if (!el || el.closest('[data-han], .hidden, .zh-only')) return false; const r = el.getBoundingClientRect(); return r.width > 0 || r.height > 0; };
+      const w = document.createTreeWalker(hp, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) if (han.test(n.nodeValue) && seen(n.parentElement)) out.push(n.nodeValue.trim().slice(0, 40));
+      const toc = [...document.querySelectorAll('#help-toc .toch')].map(a => a.textContent), hits = XIEYI.Help.find('boat'); XIEYI.Help.find(''); hp.classList.add('hidden');
+      return { out, toc, hits, items: XIEYI.Help.items.length, full: EN.full('不周山'), names: [tn('不周山'), tn('招搖山'), tn('丹山'), tn('青島'), tn('玄洲')] }; });
+    ok2('v0.9.85: in English 生存之道 is the English manual (What This Is … Fonts and Licences, 110 entries (v0.9.91 adds swells and great waves), search works) with no Chinese showing except quoted originals; classical place names read “Buzhou Mountain (不周山, …)”', hp85.out.length === 0 && hp85.toc.join('|') === 'What This Is|Seasons, Grains and Cooking|Staying Alive|Controls|Fonts and Licences' && hp85.items === 110 && hp85.hits > 0 && /^Buzhou Mountain \(<span data-han>不周山<\/span>, .+\)$/.test(hp85.full) && hp85.names.join('|') === 'Buzhou Mountain|Zhaoyao Mountain|Cinnabar Mountain|green isle|Xuan Isle', hp85);
+    await hud.close(); }
 } catch (e) { checks2.push('CRASH start page: ' + e.message); }
 result.checks.push(...checks2); result.failed = result.checks.filter(c => c.startsWith('FAIL') || c.startsWith('CRASH')).length;
 console.log(result.checks.join('\n'));
 console.log('fps', result.fps, 'failed', result.failed, 'of', result.checks.length);
 await page.screenshot({ path: out + '/02-end.png' });
 console.log('ERRORS', JSON.stringify(errors));
+if (HANLOG) { fs.writeFileSync(process.env.SMOKE_HANLOG, [...HANLOG.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([k, n]) => n + '\t' + k).join('\n') + '\n'); console.log('HANLOG', HANLOG.size, '→', process.env.SMOKE_HANLOG); }
 await browser.close();
 process.exit(errors.length || result.failed ? 1 : 0);

@@ -1221,12 +1221,41 @@ const result = await page.evaluate(async () => {
       g.keys.delete('KeyD'); g.keys.add('KeyA'); g.handleMove(0.0001);
       const back = { x: p.x - x0, from: p.fromX - x0, left: +(p.moveT / S1).toFixed(2), rx: +(p.rx - x0).toFixed(2), rx1: +(rx1 - x0).toFixed(2), fx: p.fx };
       g.keys.clear(); g.handleMove(S1); const home = p.x === x0 && p.rx === x0 && p.moveT <= 0;
-      g.keys.add('KeyD'); g.handleMove(0); g.handleMove(S1 * 0.4); g.keys.clear(); g.keys.add('KeyW'); g.handleMove(0.0001); const perp = p.x === x0 + 1 && p.y === y0;
-      g.keys.clear(); g.handleMove(S1);
+      g.keys.add('KeyD'); g.handleMove(0); g.handleMove(S1 * 0.6); g.keys.clear(); g.keys.add('KeyW'); g.handleMove(0.0001); const perp = p.x === x0 + 1 && p.y === y0;   // v0.9.109：走過一半的九十度照舊走完這一格（不到一半的改向另有一項）
+      g.keys.clear(); g.handleMove(S1); g.keys.add('KeyA'); g.handleMove(0); g.handleMove(S1 * 2); g.keys.clear(); g.handleMove(S1 * 2);
       const sw = p.swimming; p.swimming = true; p.moveT = 0; p.fromX = p.x - 1; p.fromY = p.y; p.moveT = 0.1; p.stepDur = 0.2; g.keys.add('KeyA'); const swimBack = g.turnBack(); g.keys.clear(); p.swimming = sw; p.moveT = 0; p.rx = p.x; p.ry = p.y;
-      ok('v0.9.99: flicking the stick (or pressing the opposite key) halfway through a step turns back at once from where you stand — no finishing the tile first, no jump — while a 90° turn still finishes the tile; not while swimming', started && back.x === 0 && back.from === 1 && back.left === 0.4 && back.rx === 0.4 && back.rx1 === 0.4 && back.fx === -1 && home && perp && !swimBack, { back, home, perp, swimBack }); }
+      ok('v0.9.99: flicking the stick (or pressing the opposite key) halfway through a step turns back at once from where you stand — no finishing the tile first, no jump — while a 90° turn past the half-way point still finishes the tile; not while swimming', started && back.x === 0 && back.from === 1 && back.left === 0.4 && back.rx === 0.4 && back.rx1 === 0.4 && back.fx === -1 && home && perp && !swimBack, { back, home, perp, swimBack }); }
+    { // v0.9.109 使用者用 PS5 手柄實測：有時換不了向、甚至一秒後才換得過來——一步走不到一半就換方向（九十度以內）從出發那一格改朝新方向走，畫面不跳；搖桿掃過斜角多出來的那一步斜格也改得回來
+      ground(); p.moveT = 0; p.leg = null; const x0 = p.x, y0 = p.y;
+      g.keys.add('KeyD'); g.handleMove(0); const S1 = p.stepDur; g.handleMove(S1 * 0.3); const rxA = p.rx;
+      g.keys.clear(); g.keys.add('KeyW'); g.handleMove(0.0001);
+      const turn = { x: p.x - x0, y: p.y - y0, from: [p.fromX - x0, p.fromY - y0], rx: +(p.rx - x0).toFixed(2), ry: +(p.ry - y0).toFixed(2), rxA: +(rxA - x0).toFixed(2), fy: p.fy, left: +(p.moveT / p.stepDur).toFixed(2) };
+      g.keys.clear(); g.handleMove(p.moveT + 0.001); const arrived = p.x === x0 && p.y === y0 - 1 && p.rx === x0 && p.ry === y0 - 1 && p.moveT <= 0 && !p.leg;
+      g.keys.clear(); g.handleMove(1); p.moveT = 0;
+      // 搖桿從東掃到北：東這一步走完，剛好碰上東北，接著一步斜格才走 0.2 成，就推到北
+      const x1 = p.x, y1 = p.y; g.keys.add('KeyD'); g.handleMove(0); const S2 = p.stepDur; g.handleMove(S2 * 0.98); g.keys.add('KeyW'); g.handleMove(S2 * 0.03);
+      const diag = p.x === x1 + 2 && p.y === y1 - 1; const D = p.stepDur; g.handleMove(D * 0.2); g.keys.delete('KeyD'); g.handleMove(0.0001);
+      const fix = { x: p.x - x1, y: p.y - y1 }; g.keys.clear(); g.handleMove(2);
+      // 走過一半就不改：照舊走完，下一步才轉
+      const x2 = p.x, y2 = p.y; g.keys.add('KeyD'); g.handleMove(0); const S3 = p.stepDur; g.handleMove(S3 * 0.55); g.keys.clear(); g.keys.add('KeyW'); g.handleMove(0.0001); const late = p.x === x2 + 1 && p.y === y2;
+      g.keys.clear(); g.handleMove(2);
+      // 新方向走不過去：照舊走完（不卡在原地）
+      const x3 = p.x, y3 = p.y; w.set(x3, y3 - 1, '山'); g.keys.add('KeyD'); g.handleMove(0); g.handleMove(p.stepDur * 0.3); g.keys.clear(); g.keys.add('KeyW'); g.handleMove(0.0001); const blocked = p.x === x3 + 1 && p.y === y3; w.set(x3, y3 - 1, '草');
+      g.keys.clear(); g.handleMove(2); p.moveT = 0; p.leg = null; p.rx = p.x; p.ry = p.y;
+      ok('v0.9.109: changing direction (up to 90°) in the first half of a step re-aims it from the tile you set out from, picking up from where you are drawn (no jump); a diagonal step taken while the stick swept past the corner is re-aimed too; past half-way, or into a wall, the step finishes as before',
+        turn.x === 0 && turn.y === -1 && turn.from[0] === 0 && turn.from[1] === 0 && turn.rx === turn.rxA && turn.ry === 0 && turn.fy === -1 && turn.left > 1 && turn.left < 1.1 && arrived && diag && fix.x === 1 && fix.y === -1 && late && blocked, { turn, arrived, diag, fix, late, blocked }); }
     { const x0 = p.x; X.axes[0] = 1; await sleep(650); const held = g.keys.has('KeyD'); X.axes[0] = 0; await sleep(120);
       ok('v0.9.74: left stick right holds D and walks east; letting go releases it', held && p.x > x0 && !g.keys.has('KeyD'), { dx: p.x - x0, held }); }
+    { // v0.9.109：八方向偏向正方（正方各 60°、斜方各 30°），遲滯只 4°——從東北往上推，偏右二十度也算北，不再一直斜著走
+      ground(); const ang = async (deg, ms) => { X.axes[0] = Math.cos(deg * Math.PI / 180); X.axes[1] = Math.sin(deg * Math.PI / 180); await sleep(ms); };
+      await ang(-45, 160); const ne = g.keys.has('KeyW') && g.keys.has('KeyD');
+      await ang(-70, 160); const n = g.keys.has('KeyW') && !g.keys.has('KeyD');
+      await ang(-35, 160); const ne2 = g.keys.has('KeyW') && g.keys.has('KeyD');   // 從北推到偏右五十五度：過了正方的二十七度加四度遲滯，是東北
+      await ang(-20, 160); const east = g.keys.has('KeyD') && !g.keys.has('KeyW');
+      await ang(-90, 160); await ang(-178, 160); const west = g.keys.has('KeyA') && !g.keys.has('KeyW');   // 病根：往北走時往左扳到略高於水平——原本角度差沒繞回來，一直當成北
+      await ang(-45, 160); await ang(-140, 160); const nw = g.keys.has('KeyA') && g.keys.has('KeyW') && !g.keys.has('KeyD');
+      X.axes[0] = 0; X.axes[1] = 0; await sleep(140); g.keys.clear();
+      ok('v0.9.109: the left stick turns wherever you push it — walking north and pushing left a little above level now walks west, north-east to north-west turns (the angle used to wrap wrong and keep the old direction); it also favours the four straight directions (20° right of up from north-east is north, 20° off east is east)', ne && n && ne2 && east && west && nw, { ne, n, ne2, east, west, nw }); }
     { // v0.9.79 使用者定：走路歸左搖桿，十字鍵另作他用（↑觀天 ↓睡 ←縮小 →放大）；按 160 毫秒，慢的機器也讀得到
       const tapL = async (k) => { bt(0, k, true); await sleep(160); bt(0, k, false); await sleep(140); };
       ground(); const at0 = { x: p.x, y: p.y }, tile0 = g.renderer.tile, sl = g.sleep; let slept = 0; g.sleep = function () { slept++; };
@@ -4546,6 +4575,55 @@ const result = await page.evaluate(async () => {
     // 雷雨的節奏：先亮一圈、一息後才劈
     at(cx, cy + 6); p.hp = 100; g.bolts = []; g.boltT = 0.001; g.weatherTick(0.01); const warned = g.bolts.length === 1 && g.fx.some(f => f.type === 'boltWarn'); g.weatherTick(0.5); const still = g.bolts.length; g.weatherTick(0.6);
     ok('v0.9.15: in a thunderstorm a strike is marked first (boltWarn) and lands a breath later (bolt, leaving a scorch mark)', warned && still === 1 && g.bolts.length === 0 && g.fx.some(f => f.type === 'bolt') && g.fx.some(f => f.type === 'boltScar'), [warned, still, g.bolts.length]);
+    { // v0.9.110 使用者定：雷照第一支預告片——落雷前一息細細的電聲、劈下來的爆裂、三息半的滾雷、低鼓；雷雨天另有雲層裡的悶雷；遠的小、偏左偏右、屋裡悶
+      const rec = [], keep = { bw: SFX.boltWarn, th: SFX.thunder, cl: SFX.cloud, bh: SFX.boltHit };
+      SFX.boltWarn = (o) => rec.push(['warn', o]); SFX.thunder = (o) => rec.push(['bolt', o]); SFX.cloud = (o) => rec.push(['cloud', o]); SFX.boltHit = (o) => rec.push(['hit', o]);
+      at(cx, cy + 6); g.bolts = []; g.boltT = 99; g.cloudT = 0.001; g.weatherTick(0.01); const cl1 = rec.filter(r => r[0] === 'cloud').length, gap = g.cloudT;
+      g.boltWarn(cx + 10, cy + 6); g.boltStrike(cx + 10, cy + 6); g.boltWarn(cx + 1, cy + 6); g.bolts = [];
+      const wFar = rec.filter(r => r[0] === 'warn')[0][1], bFar = rec.find(r => r[0] === 'bolt')[1], wNear = rec.filter(r => r[0] === 'warn')[1][1], hFar = (rec.find(r => r[0] === 'hit') || [])[1] || {};
+      at(cx + 4, cy - 7); rec.length = 0; g.cloudT = 0.001; g.weatherTick(0.01); g.boltWarn(cx + 4, cy - 4); g.bolts = [];
+      const inCloud = (rec.find(r => r[0] === 'cloud') || [])[1] || {}, inWarn = (rec.find(r => r[0] === 'warn') || [])[1] || {};
+      w.wx = 'rain'; g.weatherTick(0.01); const reset = g.cloudT === undefined; w.wx = 'thunder'; g.boltT = 99; at(cx, cy + 6);
+      Object.assign(SFX, { boltWarn: keep.bw, thunder: keep.th, cloud: keep.cl, boltHit: keep.bh });
+      // 真的算一回：離線把電聲、雷、悶雷算出來，要有聲、不爆
+      const o0 = { ctx: SFX.ctx, out: SFX.out, play: SFX.play, muted: SFX.muted }, sr = 44100, oc = new OfflineAudioContext(2, sr * 9, sr), out = oc.createGain();
+      out.gain.value = 0.45; out.connect(oc.destination); let T = 0;
+      Object.assign(SFX, { ctx: oc, out, muted: false, play(fn) { fn(oc, out, T); } });
+      T = 0.1; SFX.boltWarn({}); T = 1.1; SFX.thunder({}); T = 3; SFX.cloud({});
+      const buf = await oc.startRendering(), L = buf.getChannelData(0), seg = (a, b) => { let m = 0; for (let i = Math.floor(a * sr); i < Math.floor(b * sr); i++) m = Math.max(m, Math.abs(L[i])); return m; };
+      const lv = { warn: +seg(0.6, 1.08).toFixed(3), crack: +seg(1.1, 1.3).toFixed(3), tail: +seg(2.4, 2.9).toFixed(3), cloud: +seg(5, 8.5).toFixed(3), all: +seg(0, 9).toFixed(3) };
+      Object.assign(SFX, o0);
+      ok('v0.9.110/v0.9.112: a faint crackle the second before a strike, then the thunder (a crack and a long rolling tail); storms add rumbles in the clouds every few seconds; far strikes are quieter and pan to their side; indoors everything is muffled; nothing clips',
+        cl1 === 1 && gap >= 6 && gap <= 16 && wFar.k < wNear.k && wFar.pan > 0.5 && bFar.far > 0.6 && bFar.k < 0.8 && bFar.pan > 0.5 && inCloud.muffle === true && inWarn.muffle === true && reset &&
+        lv.warn > 0.005 && lv.crack > lv.warn && lv.tail > 0.001 && lv.cloud > 0.02 && lv.all < 0.9, { cl1, gap, wFar, wNear, bFar, inCloud, inWarn, reset, lv });
+      // v0.9.112 使用者「閃電雷聲請你參考網路上，現在不行」：照雷聲的物理算（曲折的通道、每一點一個 N 型激波、照遠近先後到、遠處高頻被空氣吃掉）
+      const th = {};
+      for (const kd of ['near', 'mid', 'far', 'cloud']) {
+        const d = SFX.thunderMake(kd, 7), N = d.N, sr = d.sr, W = sr >> 3, env = [];
+        for (let i = 0; i + W <= N; i += W) { let q = 0; for (let j = i; j < i + W; j++) q += d.L[j] * d.L[j] + d.R[j] * d.R[j]; env.push(Math.sqrt(q / (2 * W))); }
+        const top = Math.max(...env), at = env.indexOf(top) * W / sr, db = (v) => 20 * Math.log10(v / top + 1e-12), win = (a, b) => Math.max(...env.slice(Math.floor(a * 8), Math.floor(b * 8)));
+        let hi = 0, all = 0, lo = 0; for (const ch of [d.L, d.R]) for (let i = 1; i < N; i++) { const v = ch[i] - ch[i - 1]; hi += v * v; all += ch[i] * ch[i]; }
+        let x = 0; for (let i = 0; i < N; i++) x += d.L[i] * d.R[i];
+        let pk = 0; for (const ch of [d.L, d.R]) for (let i = 0; i < N; i++) pk = Math.max(pk, Math.abs(ch[i]));
+        th[kd] = { sec: +(N / sr).toFixed(1), sr, peakAt: +at.toFixed(2), tail6: +db(win(5, 7)).toFixed(1), bright: +(10 * Math.log10(hi / all)).toFixed(1), corr: +(x / Math.sqrt(d.L.reduce((s, v) => s + v * v, 0) * d.R.reduce((s, v) => s + v * v, 0))).toFixed(2), pk: +pk.toFixed(2) };
+      }
+      const st0 = SFX.thunderState(), kc = { ctx: SFX.ctx, muted: SFX.muted }; Object.assign(SFX, { ctx: oc, muted: false }); SFX.thunderPrep(); const st1 = SFX.thunderState(); SFX.thunderFree(); const st2 = SFX.thunderState(); Object.assign(SFX, kc);
+      ok('v0.9.112: thunder is computed from a tortuous lightning channel — over ten seconds long, a near strike peaks at once and is brighter, far strikes and cloud rumbles build up and are darker, it rolls across the stereo field, no sample clips; storms queue the computing ahead and drop it after',
+        th.near.sec >= 10 && th.mid.sec >= 10 && th.cloud.sec >= 8 && th.near.sr === 16000 && th.near.peakAt < 0.6 && th.far.peakAt > th.near.peakAt &&
+        th.near.tail6 > -45 && th.mid.tail6 > -40 && th.near.bright > th.far.bright && th.far.bright > th.cloud.bright && th.near.corr < 0.98 && th.cloud.corr < 0.98 &&
+        Object.values(th).every(v => v.pk <= 0.95 && v.pk > 0.3) && st1.queued >= 4 && st2.queued === 0 && st2.near === 0, { th, st0, st1, st2 });
+      // v0.9.113 使用者定：四十格內的落雷再疊預告片的閃電爆裂與劈到地上（水上）的聲音
+      const oc2 = new OfflineAudioContext(2, sr * 5, sr), out2 = oc2.createGain(); out2.gain.value = 0.45; out2.connect(oc2.destination); let T2 = 0, plays = 0;
+      const k2 = { ctx: SFX.ctx, out: SFX.out, play: SFX.play, muted: SFX.muted };
+      Object.assign(SFX, { ctx: oc2, out: out2, muted: false, play(fn) { plays++; fn(oc2, out2, T2); } });
+      SFX.boltHit({ d: 41 }); const farPlays = plays; T2 = 0.2; SFX.boltHit({ d: 0 }); T2 = 2.6; SFX.boltHit({ d: 1, water: true });
+      const hb = await oc2.startRendering(), H = hb.getChannelData(0), hpk = (a, b) => { let m = 0; for (let i = Math.floor(a * sr); i < Math.floor(b * sr); i++) m = Math.max(m, Math.abs(H[i])); return m; }, hrms = (a, b) => { let q = 0, n = 0; for (let i = Math.floor(a * sr); i < Math.floor(b * sr); i++) { q += H[i] * H[i]; n++; } return Math.sqrt(q / n); };
+      Object.assign(SFX, k2);
+      const hit = { farPlays, crack: +hpk(0.2, 0.45).toFixed(3), debris: +hrms(0.8, 1.5).toFixed(4), hiss: +hrms(3.4, 4.4).toFixed(4), quiet: +hrms(0, 0.18).toFixed(5), all: +hpk(0, 5).toFixed(3), blast: +hrms(0.25, 0.6).toFixed(4) };
+      ok('v0.9.113: a strike within forty tiles adds the first trailer’s crack and the sound of the ground (or water) being struck — earth blasting, clods and grit falling back, steam hissing on water; past forty tiles it adds nothing; nothing clips',
+        hFar.d === 10 && hFar.water === false && Math.abs(hFar.pan - bFar.pan) < 1e-9 && farPlays === 0 && hit.crack > 0.15 && hit.debris > 0.002 && hit.hiss > 0.002 && hit.quiet < 1e-4 && hit.all < 0.95, { hFar, hit });
+      ok('v0.9.114/v0.9.115: the ground being struck is much louder (over four times v0.9.113 in the first third of a second), and a final soft clip keeps thunder, crack and blast together under full scale',
+        hit.blast > 0.25 && hit.all < 0.95, hit); }
     g.boltT = 99; p.hp = 100;
     // 狂風：往風向吹，陸上一格、水裡兩格；十息最多兩回；屋裡吹不著
     w.wx = 'rain'; w.gale = { until: w.time + 100, dir: 2, day: today() }; g.galePushP = 1; g.galeShoves = []; g.galeAcc = 0; at(cx - 8, cy + 9);

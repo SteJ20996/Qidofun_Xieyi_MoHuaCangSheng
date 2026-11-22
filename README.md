@@ -21,7 +21,7 @@
 ## 上傳時
 
 - 照 Steamworks 的〈Trailers〉頁：多種語言的預告，**基本那一支放英文的**（`trailer1-en.mp4`、`trailer2-en.mp4`），其餘每一支在那支預告的 Advanced Settings 設「這種語言的玩家看得到」（繁中、簡中、日文）。只放一種語言就不必動 Advanced Settings。
-- 要不要兩支都放、哪一支先出，商店頁那邊再定；Steam 的頁面會照上傳的順序排。
+- 要不要兩支都放、哪一支先出，商店頁那邊再定。
 - 第一支的最後一條字幕「即將登上 Steam」在 Steam 自己的頁面上有點多餘，要換成「加入願望清單」之類的話，SteJoy 庫的 `tools/trailer/build.mjs --burn --reuse` 換一份字幕表就能重燒（剪好的沒字幕版還在），網站那一份不必跟著換。
 
 來源：[Trailers (Steamworks Documentation)](https://partner.steamgames.com/doc/store/trailer)、[Localization and Languages](https://partner.steamgames.com/doc/store/localization)。

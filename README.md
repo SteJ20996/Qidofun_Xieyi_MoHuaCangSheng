@@ -46,7 +46,7 @@
 
 ## 立刻開玩
 
-- **線上**：https://claude.ai/artifact/38pjiTLSUdvu2Dnp1w6dgR （拿到連結的人都能開；2026-11-23 起的新連結，舊連結 https://claude.ai/artifact/AaW9h52xsssPP5beWgBErX 是搬家頁：把那個瀏覽器裡的存檔存成整包、到新連結「匯入存檔」讀回來）
+- **線上**：https://claude.ai/artifact/AaW9h52xsssPP5beWgBErX （拿到連結的人都能開；第一章就在這個連結，第二章會另開新連結）
 - **本機**：下載或 clone 這個 repository，**雙擊 `index.html`** 就能玩。也可以起一個本機伺服器：
 
   ```bash

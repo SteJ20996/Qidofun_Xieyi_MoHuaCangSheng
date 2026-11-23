@@ -13,10 +13,10 @@
 ## 每次更新後必做
 1. `python3 -m http.server 8123` 後跑 `NODE_PATH=$(npm root -g) node scripts/smoke.mjs`，全部 PASS、零報錯才算完成；動到生成規則時另跑 `node scripts/gen-check.mjs 80`，八十座島都要通過（v0.7 起也查原本的陸地一格不動、陸地平均 ×1.45 ± 0.05、外島五種都有；v0.8.26 起第一版、第二版生成各查八十座；v0.8.27 起三版；v0.9.5 起預設只查遊戲裡用的第四版，動到共用的規則時加 `1 all` 四版都查）。
 2. 動到 `src/glyphs.js` 的規則表時跑 `node scripts/spec-tables.mjs`，重產 `docs/SPEC.md` 的資料表，並對照改寫規格書裡相關的段落。
-3. `python3 scripts/build-single.py` 產出 `dist/xieyi.html`，發佈到同一個 Artifact（網址見下），不要另開新的。v0.9.3 起頁面要 `downloads` 能力（匯出存檔），v0.9.19 起另要 `comments`（吐槽的留言框）：發佈時 `capabilities: {downloads: true, comments: {composer_only: true}}`；之後重發不帶 `capabilities` 就照舊保留，帶了就整組換掉。 v0.9.38 起 `python3 scripts/build-single.py --demo` 產出 `dist/xieyi-demo.html`（試玩版）：網頁上不另發佈（試玩預覽的 Artifact 是測試庫打的、只給人看），給 Steam 的試玩用；**能上 Steam 的只有這裡打的正式版與試玩版**，用 `desktop/` 的 `npm run pack:steam:*`、`pack:steam-demo:*`（`copy-game.mjs --steam` 擋住測試服）。**v0.9.41 上線時起（使用者定）**：合進 `main` 後 Actions 的「桌面版（Electron）」在 Windows 上打好兩份、各跑冒煙測試，Artifacts 是 `InkWild-full-win64-版號`、`InkWild-demo-win64-版號`（保留三十天，可按 Run workflow 重打）——使用者從這裡下載去傳 Steam；合併後看一下這次執行有沒有過、兩個成品在不在，回覆裡報。
+3. `python3 scripts/build-single.py` 產出 `dist/xieyi.html`，發佈到同一個 Artifact（網址見下），不要另開新的。**v0.9.126 上線時（2026-11-23）正式服換了新連結**（使用者要的）：新的 Artifact 是 `38pjiTLSUdvu2Dnp1w6dgR`；舊的 `AaW9h52xsssPP5beWgBErX` 換成搬家頁（`moved/index.html`，讀那個瀏覽器的存檔存成整包、寫新網址），往後不再發佈遊戲到舊的。v0.9.3 起頁面要 `downloads` 能力（匯出存檔），v0.9.19 起另要 `comments`（吐槽的留言框）：發佈時 `capabilities: {downloads: true, comments: {composer_only: true}}`；之後重發不帶 `capabilities` 就照舊保留，帶了就整組換掉。 v0.9.38 起 `python3 scripts/build-single.py --demo` 產出 `dist/xieyi-demo.html`（試玩版）：網頁上不另發佈（試玩預覽的 Artifact 是測試庫打的、只給人看），給 Steam 的試玩用；**能上 Steam 的只有這裡打的正式版與試玩版**，用 `desktop/` 的 `npm run pack:steam:*`、`pack:steam-demo:*`（`copy-game.mjs --steam` 擋住測試服）。**v0.9.41 上線時起（使用者定）**：合進 `main` 後 Actions 的「桌面版（Electron）」在 Windows 上打好兩份、各跑冒煙測試，Artifacts 是 `InkWild-full-win64-版號`、`InkWild-demo-win64-版號`（保留三十天，可按 Run workflow 重打）——使用者從這裡下載去傳 Steam；合併後看一下這次執行有沒有過、兩個成品在不在，回覆裡報。
 4. 回覆裡用這個格式附上入口，網址獨立成行、後面不接任何文字，這樣才會顯示成可點的卡片：
 
-   **遊戲入口（點開即玩）：** https://claude.ai/artifact/AaW9h52xsssPP5beWgBErX
+   **遊戲入口（點開即玩）：** https://claude.ai/artifact/38pjiTLSUdvu2Dnp1w6dgR
 
 5. 提交、推到分支 `claude/xieyi-open-world`，然後**直接合進 `main`**（開 PR、合併，不用等人審）。GitHub 首頁顯示的是 `main`，沒合進去首頁就看不到。
 6. 回覆裡報目前的檔案大小：單檔遊戲 `dist/xieyi.html` 多大，以及原始碼（`src/`、`index.html`、`style.css`）與整個專案（不含 `.git`）各多大，用 `du -b`／`wc -c` 量。

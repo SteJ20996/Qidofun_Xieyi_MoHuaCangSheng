@@ -372,7 +372,7 @@
           if (!o || o.k < k) best.set(key, { k, col: col || LAMP });
         }
       };
-      if (g.torchLit && g.torchLit()) each(p.rx + 0.5, p.ry + 0.5, g.playerLight(), TORCH);
+      if (g.torchLit && g.torchLit()) each(p.rx + 0.5, p.ry + 0.5, g.playerLight(), (g.lightCol && g.lightCol()) || TORCH);   // v0.10.7 螢囊的光是淡綠
       for (const l of lights) if (!l.me) each(l.cx === undefined ? l.x + 0.5 : l.cx, l.cy === undefined ? l.y + 0.5 : l.cy, l.r, l.c || LAMP);
       return best;
     }
@@ -1194,7 +1194,7 @@
       const wxHere = g.wxHere ? g.wxHere() : '';   // 人站的這一格的天氣：乾地上不畫雨雪（v0.9.17）
       this.rainA = (this.rainA || 0) + ((wxHere === 'rain' || wxHere === 'thunder' ? 1 : 0) - (this.rainA || 0)) * Math.min(1, dt / 1.5);   // 起雨收雨各淡入淡出一息半
       const glowK = Math.max(dark, 0.55 * this.rainA);   // 下雨的白天，燈也透出一點微光（v0.6.4）
-      if (g.torchLit()) lights.push({ x: p.x, y: p.y, cx: p.rx + 0.5, cy: p.ry + 0.5, r: 3, c: TORCH, me: true });   // me：人身上的光，擋光的字照 playerLight 另算（litWalls）
+      if (g.torchLit()) lights.push({ x: p.x, y: p.y, cx: p.rx + 0.5, cy: p.ry + 0.5, r: 3, c: (g.lightCol && g.lightCol()) || TORCH, me: true });   // me：人身上的光，擋光的字照 playerLight 另算（litWalls）
       if (g.pearlShip && g.pearlShip()) lights.push({ x: p.x, y: p.y, cx: p.rx + 0.5, cy: p.ry + 0.5, r: 3, c: AZURE });   // 行船帶著鮫珠（v0.9.21）
       for (const e of g.ents.list) if (e.type === '鮫') lights.push({ x: e.x, y: e.y, r: 1.5, c: AZURE });   // 鮫人身邊微微發光
       this.lastMobile = lights.slice(nGround).filter(l => !l.me);   // 生靈身上的光、訛火：下一幀算哪幾塊擋光的字被照著時用（地上的燈火當幀就算得到）
@@ -1353,7 +1353,7 @@
         const x = p.x - half + i, y = p.y - half + j;
         if (!g.world.isSeen(x, y)) continue;                    // 沒看過的地方還是白紙
         const ch = g.world.get(x, y);
-        m.fillStyle = back ? (ch === '白' ? '#2a2723' : ch === '壁' ? '#5a5853' : ch === '華' || ch === '罅' ? '#fbe7a6' : (G.BACK_INK || {})[ch] ? '#7d776c' : '#4a4640') : g.world.isBurning(x, y) ? MINI['火'] : (MINI[ch] || '#999');
+        m.fillStyle = back ? (ch === '白' ? '#5d584e' : ch === '壁' ? '#262422' : ch === '黑' ? '#35506a' : ch === '華' || ch === '罅' || ch === '株' ? '#fbe7a6' : (G.BACK_INK || {})[ch] ? '#7d776c' : '#4a4640') : g.world.isBurning(x, y) ? MINI['火'] : (MINI[ch] || '#999');
         m.fillRect(i * px, j * px, px + 0.5, px + 0.5);
       }
       m.font = '11px ' + FONT; m.textAlign = 'center'; m.textBaseline = 'middle'; m.fillStyle = '#1c1a17';
@@ -1362,6 +1362,16 @@
         const i = pl.x + (pl.w - 1) / 2 - p.x + half, j = pl.y + (pl.h - 1) / 2 - p.y + half;
         if (i < 0 || j < 0 || i >= N || j >= N) continue;
         m.fillText(L(pl.ch || pl.name), i * px + px / 2, j * px + px / 2);
+      }
+      if (back && g.ch2 && g.ch2.miniMarks) {   // v0.10.13（DAILY〈一百六十六〉第 8 點）紙背：地縫、走到過的若木根、四維、長明株；在圈外的畫成圈邊的小箭頭
+        const R0 = S / 2 - 7, c0 = half * px + px / 2;
+        for (const mk of g.ch2.miniMarks()) {
+          const i = mk.x - p.x + half, j = mk.y - p.y + half, inside = Math.hypot(i - half, j - half) < half - 1.5;
+          m.fillStyle = mk.col; m.strokeStyle = mk.col; m.lineWidth = 1.5;
+          if (inside) { m.beginPath(); m.arc(i * px + px / 2, j * px + px / 2, mk.r, 0, 7); if (mk.ring) m.stroke(); else m.fill(); continue; }
+          if (!mk.edge) continue;
+          const a = Math.atan2(mk.y - p.y, mk.x - p.x); m.save(); m.translate(c0 + Math.cos(a) * R0, c0 + Math.sin(a) * R0); m.rotate(a); m.beginPath(); m.moveTo(5, 0); m.lineTo(-3, -4); m.lineTo(-3, 4); m.closePath(); if (mk.ring) m.stroke(); else m.fill(); m.restore();
+        }
       }
       m.fillStyle = 'rgba(200,198,192,0.85)';
       for (const f of g.world.fogs.values()) for (const k of f.cells) { const [x, y] = U.unkey(k), i = x - p.x + half, j = y - p.y + half; if (i >= 0 && j >= 0 && i < N && j < N && g.world.isSeen(x, y)) m.fillRect(i * px, j * px, px + 0.5, px + 0.5); }

@@ -391,7 +391,7 @@ const result = await page.evaluate(async () => {
   g.addItem('內襯', 1); g.addItem('布褲', 1); g.addItem('鐵甲', 1); g.addItem('鐵盔', 1); g.addItem('鐵靴', 1);
   for (const n of ['內襯', '布褲', '鐵甲', '鐵盔', '鐵靴']) { hold(n); g.pressPlace(); }
   p.cour = 0; await sleep(80);
-  ok('worn panel shows the four live numbers', (() => { const t = document.getElementById('wornstats').textContent; return t.indexOf('傷害獲取70%') >= 0 && t.indexOf('移動速度75%') >= 0 && t.indexOf('傷害輸出105%') >= 0 && t.indexOf('現今蟲獸傷害輸出100%') >= 0 && document.querySelectorAll('#worn1 .slot').length === 3 && document.querySelectorAll('#worn2 .slot').length === 3; })(), document.getElementById('wornstats').textContent);
+  ok('worn panel shows the four live numbers', (() => { const t = document.getElementById('wornstats').textContent; return t.indexOf('受傷70%') >= 0 && t.indexOf('走路75%') >= 0 && t.indexOf('出手105%') >= 0 && t.indexOf('打獸（山海衣）100%') >= 0 && document.querySelectorAll('#worn1 .slot').length === 3 && document.querySelectorAll('#worn2 .slot').length === 3; })(), document.getElementById('wornstats').textContent);
   ok('full iron (甲盔靴 + cloth lining and trousers): 30% less damage, poison immune, 25% slower, +5% attack, +8% drain', Math.abs(g.armorRed() - 0.30) < 1e-9 && g.ironFull() && Math.abs(g.ironSpeed() - 0.75) < 1e-9 && Math.abs(g.dmgMult() - 1.05) < 1e-9 && Math.abs(g.ironDrain() - 1.08) < 1e-9 && Math.abs(g.takenMult() - 0.7) < 1e-9, [g.armorRed(), g.dmgMult(), g.takenMult()]);
   p.poisonT = 0; p.poisonPer = 0; g.bite({ type: '蛇', x: p.x + 1, y: p.y }, 3);
   ok('iron-clad, a snake bite does not poison', p.poisonT === 0 && p.poisonPer === 0);
@@ -1206,7 +1206,7 @@ const result = await page.evaluate(async () => {
     Object.defineProperty(navigator, 'getGamepads', { value: () => pads, configurable: true });
     const mk = (i, id, mapping, nb, na, rest) => (pads[i] = { id, index: i, mapping, connected: true, timestamp: 0, buttons: Array.from({ length: nb }, () => ({ pressed: false, value: 0 })), axes: Array.from({ length: na }, (_, k) => (rest && rest[k] !== undefined ? rest[k] : 0)) });
     const bt = (i, k, d) => { const b = pads[i].buttons[k]; b.pressed = d; b.value = d ? 1 : 0; };
-    const tapB = async (i, k) => { bt(i, k, true); await sleep(70); bt(i, k, false); await sleep(110); };
+    const tapB = async (i, k) => { bt(i, k, true); await sleep(100); bt(i, k, false); await sleep(140); };   // v0.9.133：按住 100、放開等 140（原本 70／110；畫面慢到每格 55 毫秒時，按一下可能只被讀到一次或沒讀到）
     const vis = (id) => !hidden(id), mode = () => PAD.mode, top_ = () => { const e = document.elementFromPoint(innerWidth / 2, innerHeight / 2); return e && e.closest('.overlay') && e.closest('.overlay').id; };
     const ground = () => { calm(); g.ents.list = g.ents.list.filter(e => e.tame || U_cheb(e, p) > 14); for (let j = -3; j <= 3; j++) for (let i = -8; i <= 8; i++) w.set(p.x + i, p.y + j, '草'); g.keys.clear(); g.action = null; g.stopWalk(); };
     try { localStorage.removeItem('xieyi.pad2'); } catch (e) { /* 無痕 */ }
@@ -1535,7 +1535,7 @@ const result = await page.evaluate(async () => {
     const costs = []; for (let i = 0; i < 5; i++) { const c0 = g.count('石子'); rsw.dur = 3; g.craft('regrind'); costs.push(c0 - g.count('石子')); }
     ok('regrinding the same tool costs 1, 2, 4, 8, 8 pebbles', costs.join(',') === '1,2,4,8,8' && rsw.rg === 5 && rsw.dur === 40, costs);
     g.buildCraft(); const rrow = [...document.querySelectorAll('#craft-list .recipe')].find(r => r.textContent.indexOf('重磨') >= 0);
-    ok('the craft row shows the next cost for the tool in hand (6th: 8)', !!rrow && rrow.textContent.indexOf('第 6 次：石子 8') >= 0 && /石子(採)? 7\/8/.test(rrow.textContent), rrow && rrow.textContent.slice(0, 80));
+    ok('the craft row shows the next cost for the tool in hand (6th: 8)', !!rrow && rrow.textContent.indexOf('第 6 次：石子 8') >= 0 && /石子(採)? 8（有7）/.test(rrow.textContent), rrow && rrow.textContent.slice(0, 80));
     g.removeItem('石子', 99); g.addItem('石子', 7); rsw.dur = 3; g.craft('regrind');
     ok('seven pebbles are not enough for an eight-pebble regrind', rsw.dur === 3 && g.count('石子') === 7 && g.msgText.indexOf('材料未備') >= 0);
     g.addItem('石鎬', 1); const rpk = tool('石鎬'); rpk.rg = 0; hold('石鎬'); rpk.dur = 3; g.craft('regrind');
@@ -1927,7 +1927,7 @@ const result = await page.evaluate(async () => {
     { // v0.9.130 使用者：「所有材料都要有一個連結，只是連結目的地不同標示方式不同」——採得到的標「採」、灶窯釜等標那個辦法，點了跳出「怎麼得到」的小窗
       const cat0 = g.craftCat, W = G.RECIPES.find(r => r.id === 'window'), T = G.RECIPES.find(r => (r.need || {})['鎢鋼'] && !r.hidden);
       g.toggleCraft(); let bare = [];
-      for (const c of new Set(G.RECIPES.map(r => r.cat))) { g.craftCat = c; g.buildCraft(); document.querySelectorAll('#craft-list .recipe .needs > span').forEach(sp => { if (!sp.querySelector('a.mk, a.src') && /\d+\/\d+/.test(sp.textContent)) bare.push(sp.textContent); }); }
+      for (const c of new Set(G.RECIPES.map(r => r.cat))) { g.craftCat = c; g.buildCraft(); document.querySelectorAll('#craft-list .recipe .needs > span').forEach(sp => { if (!sp.querySelector('a.mk, a.src') && /\d+（有\d+）/.test(sp.textContent)) bare.push(sp.textContent); }); }
       g.craftCat = W.cat; g.buildCraft();
       const wood = document.querySelector('#craft-list .recipe[data-id="window"] a.src[data-src="木"]'), tag = wood && wood.querySelector('.srctag').textContent, cls = wood && wood.className;
       wood.click(); await sleep(30);
@@ -3724,7 +3724,7 @@ const result = await page.evaluate(async () => {
     const free = A.LIST.map(a => a.id).filter(id => !A.has(id) && ['FU', 'LOCUST', 'BOLT'].indexOf(id) < 0), raw0 = localStorage.getItem(A.KEY);
     let merged = null; if (free.length >= 2) { A.reload(); const o = JSON.parse(localStorage.getItem(A.KEY) || '{"v":1,"got":{}}'); o.got[free[0]] = { t: 1 }; localStorage.setItem(A.KEY, JSON.stringify(o)); A.unlock(free[1], { day: 1 }); const st = JSON.parse(localStorage.getItem(A.KEY)); merged = !!st.got[free[0]] && !!st.got[free[1]]; }
     if (raw0 === null) localStorage.removeItem(A.KEY); else localStorage.setItem(A.KEY, raw0); A.reload();
-    ok('v0.9.62: 破曉 and 待旦 wait for the sunrise after the first night and after the first ghost night (v0.9.73: 18/15/12/9 by difficulty) — they used to come at midnight; 刳木為舟 needs a boat in the water, not just in the hold; 調和 is marked as reachable in the demo; an unlock in one tab no longer wipes one made in another', !dawnMid && dawnSun && !n13Mid && n13Sun && !shipHold && A.BY.HARMONY.demo === 1 && merged === true && !/魄頭一回/.test(A.BY.NIGHT13.desc), { dawnMid, dawnSun, n13Mid, n13Sun, shipHold, merged }); }
+    ok('v0.9.62: 破曉 and 待旦 wait for the sunrise after the first night and after the first ghost night (v0.9.73: 18/15/12/9 by difficulty) — they used to come at midnight; 刳木為舟 needs a boat in the water, not just in the hold; the demo’s achievements are what the demo can reach (v0.9.135: 刳木為舟 and 乘桴 in, 調和 out — no pots in the demo); an unlock in one tab no longer wipes one made in another', !dawnMid && dawnSun && !n13Mid && n13Sun && !shipHold && !A.BY.HARMONY.demo && A.BY.SHIP.demo === 1 && A.BY.ISLE.demo === 1 && merged === true && !/魄頭一回/.test(A.BY.NIGHT13.desc), { dawnMid, dawnSun, n13Mid, n13Sun, shipHold, merged }); }
   { // 手改的怪存檔讀得進
     g.save(); const sv = JSON.parse(localStorage.getItem('xieyi.live')), bad = JSON.parse(JSON.stringify(sv)); bad.player.worn = Object.assign({}, bad.player.worn, { '帽': { n: '木', c: 1 } }); bad.player.meal = { k: '不知道', until: 1e12 }; bad.player.ship = { kind: '孤帆', hp: 10, x0: 'a', y0: 3 }; bad.player.sailing = false;
     let err = ''; try { g.load(bad); g.hudSig = ''; g.updateHUD(); } catch (e) { err = String(e); } const res = { err, hat: p.worn['帽'], meal: p.meal, x0: p.ship && p.ship.x0 };
@@ -5103,6 +5103,24 @@ const result = await page.evaluate(async () => {
     ok('v0.9.17: the meal and the fish register are saved', sv.player.meal && sv.player.meal.k === '鯥' && sv.player.fishLog['何羅魚'] === 2, sv.player.meal);
     g.renderJournal(); const jt = document.getElementById('journal-body').textContent;
     ok('v0.9.17: the journal\'s 魚譜 quotes the source of a caught fish and only says where to look for the rest; 時令 gives today\'s sunrise and sunset', /魚譜/.test(jt) && /譙水出焉/.test(jt) && /青丘之澤的湖/.test(jt) && /日出約/.test(jt), jt.slice(0, 80));
+    { // v0.9.133（使用者問介面哪裡不明確，DAILY〈一百六十六〉第 3、4 點）：時令的晝長照曆法算；字典、製作欄的說明裡不再有版號
+      const yrs = (() => { let mx = 0, mn = 1; for (let d = 0; d < 365; d++) { const f = CAL.dayFrac(d); mx = Math.max(mx, f); mn = Math.min(mn, f); } const hm = (fr) => { const m = Math.round(fr * 1440); return Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0'); }; return [hm(mx), hm(mn)]; })();
+      const latOk = jt.indexOf('北緯二十五度') >= 0 && jt.indexOf('夏至最長約 ' + yrs[0]) >= 0 && jt.indexOf('冬至最短約 ' + yrs[1]) >= 0 && jt.indexOf('三十二度') < 0;
+      const vers = []; const scanV = (o, path, dep) => { if (dep > 4 || !o) return; if (typeof o === 'string') { if (/v0\.\d/.test(o) && /[\u3040-\u30ff\u4e00-\u9fff]/.test(o)) vers.push(path); return; } if (typeof o !== 'object') return; for (const k of Object.keys(o)) scanV(o[k], path + '.' + k, dep + 1); };
+      for (const k of ['DB', 'ITEMS', 'RECIPES', 'KILN', 'PLACES', 'STELES']) scanV(G[k], k, 0);
+      ok('v0.9.133: the journal’s season line gives the longest and shortest day from the calendar (25° north: ' + yrs.join(' / ') + ', not the old 32° 14:06 / 9:54), and no description in the dictionary or crafting panel carries a version number', latOk && vers.length === 0, { latOk, yrs, vers: vers.slice(0, 5) });
+    }
+    { // v0.9.134（DAILY〈一百六十六〉第 7 點）按鍵列照情境：用得到的才列
+      const shown = () => [...document.querySelectorAll('#keys .zh-only .k')].filter(el => getComputedStyle(el).display !== 'none').map(el => el.textContent.trim()).join('|');
+      const tools0 = p.tools, bag0 = p.bag, hold0 = p.hold, sail0 = p.sailing, ents0 = g.ents.list;
+      p.tools = []; p.bag = []; p.hold = []; p.sailing = false; g.ents.list = ents0.filter(e => e.type !== '鷹'); g.keysSig = null; g.keysCtx(); const bare = shown();
+      const bareOk = /WASD/.test(bare) && /取／打/.test(bare) && /製作/.test(bare) && /觀天/.test(bare) && !/武器|農具|互換|神兵|彈弓|船艙|開船|餵/.test(bare);
+      p.tools = [{ n: '石刀', c: 1 }, { n: '石鎬', c: 1 }]; p.bag = [{ n: '彈弓', c: 1 }]; p.hold = [{ kind: '孤帆', hp: 125 }]; p.sailing = true; g.keysCtx(); const full = shown();
+      const fullOk = /武器/.test(full) && /農具/.test(full) && /互換/.test(full) && /彈弓/.test(full) && /船艙/.test(full) && /開船/.test(full) && !/神兵/.test(full);
+      const k2 = document.querySelector('#keys .zh-only .k + .k'), sep = !!k2 && getComputedStyle(k2, '::before').content.indexOf('·') >= 0;
+      p.tools = tools0; p.bag = bag0; p.hold = hold0; p.sailing = sail0; g.ents.list = ents0; g.keysSig = null; g.keysCtx();
+      ok('v0.9.134: the key line lists only what applies — no weapon, farm-tool, swap, divine-weapon, slingshot, hold or sailing keys until you carry or do those things; with a knife and a pick, a slingshot, a ship in the hold and out at sea they appear', bareOk && fullOk && sep, { bare, full, sep });
+    }
     // 夜裡深海行船，文鰩魚飛上船
     { let deepX = null; for (let r = 30; r < 400 && !deepX; r++) if (w.raw(r, 0) === '淼' && w.deepSea(r, 0)) deepX = r; const kx = p.x, ky = p.y, ks = p.sailing; p.x = deepX; p.y = 0; p.sailing = true; w.time = 50 * D + D * 0.95; g.flyAcc = 20; U.trueRand = () => 0.01; p.bag = []; g.fishTick(0.01); U.trueRand = tr; const flew = g.count('文鰩魚') === 1; p.sailing = ks; p.x = kx; p.y = ky;
       ok('v0.9.17: sailing the deep sea at night, now and then a 文鰩魚 flies aboard (以夜飛)', flew); }
@@ -6750,8 +6768,8 @@ try {
   { const k2 = 'xieyi.save.v5.2', k4 = 'xieyi.save.v5.4';
     await page.goto(base + '?demo=1&autostart=1&over=1&seed=41&slot=4', { waitUntil: 'load' }); await page.waitForFunction(() => window.XIEYI && window.XIEYI.game && window.XIEYI.game.player, null, { timeout: 15000 });
     const d = await page.evaluate(() => { const g = XIEYI.game, sp = g.spawn; g.world.set(sp.x + 2, sp.y + 2, '磚'); g.save(4); const sv = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(4))); g.save = () => true; return { gen: G.GEN, R: G.WORLD_R, saved: sv.world.gen, demo: sv.demo, brick: [sp.x + 2, sp.y + 2] }; });
-    ok2('v0.9.91: the demo still makes the fourth generation (1600 paper) and marks its saves as demo saves', d.gen === 4 && d.R === 800 && d.saved === 4 && d.demo === 1, d);
-    await page.evaluate(([k2]) => { const sv = JSON.parse(localStorage.getItem('xieyi.save.v5.4')); delete sv.demo; localStorage.setItem(k2, JSON.stringify(Object.assign(sv, { seed: 4242 }))); localStorage.removeItem('xieyi.live'); }, [k2]);
+    ok2('v0.9.91: the demo makes its own paper (v0.9.135: the sixth generation, 600 paper) and marks its saves as demo saves', d.gen === 6 && d.R === 300 && d.saved === 6 && d.demo === 1, d);
+    await page.evaluate(([k2]) => { const sv = JSON.parse(localStorage.getItem('xieyi.save.v5.4')); delete sv.demo; sv.world.gen = 4; localStorage.setItem(k2, JSON.stringify(Object.assign(sv, { seed: 4242 }))); localStorage.removeItem('xieyi.live'); }, [k2]);
     await page.goto(base, { waitUntil: 'load' }); await page.waitForTimeout(150);
     const f = await page.evaluate(() => { document.getElementById('btn-saves').click(); const c = (n) => document.querySelector('.save-card[data-slot="' + n + '"]'); const c2 = c(2), c4 = c(4);
       return { card: c2 ? c2.textContent : '', bad2: !!(c2 && c2.classList.contains('bad')), card4: c4 ? c4.textContent : '', bad4: !!(c4 && c4.classList.contains('bad')) }; });   // 起始頁沒有 XIEYI（開了局才掛上），只看格子
@@ -6916,15 +6934,14 @@ try {
       return { note: note.classList.contains('hidden') ? '' : note.textContent, c2: card(2).textContent, g2: go(2).disabled, out2: !!card(2).querySelector('.save-out'), c3: card(3).textContent, g3: go(3).disabled, c4: card(4).textContent, g4: go(4).disabled }; });
     await page.keyboard.press('Enter'); await page.waitForTimeout(150);
     const e = await page.evaluate(() => ({ start: !document.getElementById('start').classList.contains('hidden'), game: !!(window.XIEYI && window.XIEYI.game), hint: document.getElementById('new-hint').textContent }));
-    ok2('v0.9.38: the demo start page says it is only the home island up to the first ghost night (v0.9.73: by difficulty, 逍遙十八、初履十五、人間十二、宗師九); a save past it (day 20) or off the island is marked 超出試玩 — 繼續 off, 匯出 kept, Enter leaves it alone — while a day-5 save carries on', /只有本島/.test(c.note) && /魄來的頭一夜/.test(c.note) && /逍遙十八、初履十五、人間十二、宗師九/.test(c.note) && /超出試玩/.test(c.c2) && c.g2 && c.out2 && !/超出試玩/.test(c.c3) && !c.g3 && /超出試玩/.test(c.c4) && c.g4 && e.start && !e.game && /試玩不能接著玩/.test(e.hint), { c, e });
+    ok2('v0.9.38: the demo start page says it is the home island (v0.9.135: and one nearby isle) up to the first ghost night (v0.9.73: by difficulty, 逍遙十八、初履十五、人間十二、宗師九); a save past it (day 20) is marked 超出試玩 — 繼續 off, 匯出 kept, Enter leaves it alone — while a day-5 save carries on (v0.9.135: so does one away from the home island)', /本島與海那邊的一座近島/.test(c.note) && /魄來的頭一夜/.test(c.note) && /逍遙十八、初履十五、人間十二、宗師九/.test(c.note) && /超出試玩/.test(c.c2) && c.g2 && c.out2 && !/超出試玩/.test(c.c3) && !c.g3 && !/超出試玩/.test(c.c4) && !c.g4 && e.start && !e.game && /試玩不能接著玩/.test(e.hint), { c, e });
     await page.evaluate((keys) => { for (const k of keys) localStorage.removeItem(k); localStorage.removeItem('xieyi.slot'); }, [key(2), key(3), key(4)]);
     await page.goto(base + '?demo=1&autostart=1&over=1&seed=5', { waitUntil: 'load' }); await page.waitForFunction(() => window.XIEYI && window.XIEYI.game && !window.XIEYI.game.paused, null, { timeout: 15000 });
     const r = await page.evaluate(() => {
       const g = XIEYI.game, w = g.world, D = XIEYI.DAY, msg = () => g.msgText || '', toastT = () => document.getElementById('toasts').textContent; g.warnEnabled = false; w.fogP = 0; g.ents.seaP = 0;
       const o = { demo: !!g.demo(), nights: g.demoNights() };
-      g.craft('ship'); o.craft = msg(); o.boats = g.count('孤帆');
+      g.craft('ark'); o.ark = msg(); g.player.cour = 400; g.addItem('木板', 8); g.addItem('船槳', 1); g.addItem('船帆', 1); g.player.sta = 100; g.player.food = 100; g.craft('ship'); o.boats = (g.player.hold || []).filter(s => s.n === '孤帆').length;   // v0.9.135：試玩造得了孤帆（方舟沒有）
       g.launchShip({ n: '孤帆' }); o.launch = msg();
-      g.startDeploy('孤帆', { n: '孤帆' }); o.deploy = msg();
       const N = o.nights; w.time = N * D + 0.1 * D; g.update(0.016); o.lastNight = /試玩的最後一夜/.test(toastT()); o.stillOn = !g.demoDone && g.nightNo() === N;
       w.time = N * D + 0.5 * D; g.update(0.016); o.N = N; o.ghost = g.diff.ghost; o.cnN = window.CAL.cn(N);
       o.done = !!g.demoDone && g.paused && !document.getElementById('demoend').classList.contains('hidden'); o.text = document.getElementById('demoend-text').textContent; o.recap = document.getElementById('demoend-recap').textContent;
@@ -6932,7 +6949,7 @@ try {
       const sv = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot))); o.saved = sv && sv.brief && sv.brief.day; o.beyond = XIEYI.Game.demoBeyond(sv);
       return o;
     });
-    ok2('v0.9.38: in the demo you cannot build, launch or deploy a ship (it says the sea is in the full game); the first ghost night (v0.9.73: by difficulty) warns it is the last; at the dawn after it the game stops on 待續 (v0.9.46: which says the island\'s wood makes a 孤帆 and the full game goes to sea) — saved, Esc does not unpause, and the save now counts as past the demo', r.demo && r.nights === r.ghost && r.ghost >= 9 && r.ghost <= 18 && /試玩/.test(r.craft) && r.boats === 0 && /試玩/.test(r.launch) && /試玩/.test(r.deploy) && r.lastNight && r.stillOn && r.done && r.text.indexOf('第' + r.cnN + '夜過去了') >= 0 && /本島的木頭夠造一艘孤帆；完整版裡，膽氣夠了就出海。/.test(r.text) && r.recap.indexOf('第 ' + (r.N + 1) + ' 日') >= 0 && r.noPause && r.saved === r.N + 1 && r.beyond.indexOf('第' + r.cnN + '夜') >= 0, r);
+    ok2('v0.9.38: in the demo (v0.9.135) you can build a skiff but not an ark, and launching is no longer refused for being the demo; the first ghost night (v0.9.73: by difficulty) warns it is the last; at the dawn after it the game stops on 待續 (v0.9.135: naming nothing from later on) — saved, Esc does not unpause, and the save now counts as past the demo', r.demo && r.nights === r.ghost && r.ghost >= 9 && r.ghost <= 18 && /試玩裡做不了/.test(r.ark) && r.boats === 1 && !/試玩/.test(r.launch) && r.lastNight && r.stillOn && r.done && r.text.indexOf('第' + r.cnN + '夜過去了') >= 0 && /近島的那一邊/.test(r.text) && !/共工|青龍|蜃|魔王/.test(r.text) && r.recap.indexOf('第 ' + (r.N + 1) + ' 日') >= 0 && r.noPause && r.saved === r.N + 1 && r.beyond.indexOf('第' + r.cnN + '夜') >= 0, r);
     await page.evaluate(() => { localStorage.clear(); localStorage.setItem('xieyi.backup', 'v0.9.20'); });
   }
   // 起始頁上的「生存之道」在起始頁上面（v0.5.6 前被起始頁蓋住）；起始頁沒有手柄設定
@@ -7043,7 +7060,7 @@ try {
     await dpe.addInitScript(() => { try { localStorage.setItem('xieyi.lang', 'en'); } catch (e) { /* ignore */ } });
     await dpe.goto(base + '?demo=1', { waitUntil: 'load' }); await dpe.waitForTimeout(150);
     const dfe = await dpe.evaluate(() => { const p = document.querySelector('#start .panel'), n = document.getElementById('demo-note'); return { over: p.scrollHeight - p.clientHeight, note: n.textContent }; });
-    ok2('v0.9.81: the English 試玩 start page explains the demo in English and still fits 1280×720', dfe.over <= 1 && /^Demo: the home island only/.test(dfe.note), dfe);
+    ok2('v0.9.81: the English 試玩 start page explains the demo in English and still fits 1280×720', dfe.over <= 1 && /^Demo: the home island and one nearby isle/.test(dfe.note), dfe);
     await dpe.close();
     // ============ v0.9.93 日文第一步：起始頁、存檔、成就、匯出與吐槽、暫停面板（其餘沒翻的退回英文） ============
     {
@@ -7271,6 +7288,27 @@ try {
     ok2('v0.9.132: on a touch phone the stick and buttons show by default; pushing the stick right holds D and you walk right, letting go releases it; 取 holds E while pressed', tl.r.shown && /KeyD/.test(tl.held) && tl.moved >= 2 && !/KeyD/.test(tl.after) && tl.eDown && tl.eUp, tl);
     ok2('v0.9.132: with an upright phone turned to landscape, pushing the stick right on the turned screen still walks right', tr2.r.rot && /KeyD/.test(tr2.held) && tr2.moved >= 2, { rot: tr2.r.rot, held: tr2.held, moved: tr2.moved });
     ok2('v0.9.132: pausing hides the stick and buttons; 觸控 in the pause panel turns them off (stored in xieyi.touchpad) and they stay hidden; a desktop browser has them off by default', tl.pauseHid && tl.off.pref === false && tl.off.stored === '0' && /關/.test(tl.off.txt) && tl.offHid && deskTouch.pref === false && deskTouch.hidden, { pause: tl.pauseHid, off: tl.off, offHid: tl.offHid, deskTouch });
+  }
+  { // v0.9.133（DAILY〈一百六十六〉第 10、11 點）手機橫向：衣甲、搖桿、四顆鈕、右上、底下的囊互不相壓；山海衣的開關收進暫停面板
+    const lay = async (w, h, q) => { const c = await browser.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true }); const pg = await c.newPage(); pg.on('pageerror', (e) => errors.push('phone layout page: ' + e.message));
+      await pg.goto(base + '?autostart=1&over=1&seed=7' + (q || ''), { waitUntil: 'load' }); await pg.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.player, null, { timeout: 15000 }); await pg.waitForTimeout(500);
+      const r = await pg.evaluate(() => {
+        document.querySelectorAll('.toast').forEach(e => e.remove());
+        const box = (el) => { if (!el) return null; const s = getComputedStyle(el); if (s.display === 'none' || s.visibility === 'hidden') return null; const b = el.getBoundingClientRect(); return b.width > 1 && b.height > 1 ? [b.left, b.top, b.right, b.bottom] : null; };
+        const parts = { vitals: '#vitals', worn: '#worn', stick: '#tp-stick', e: '#tp-btns .tp-e', f: '#tp-btns .tp-f', v: '#tp-btns .tp-v', c: '#tp-btns .tp-c', status: '#status', btns: '#topright .hudbtns', toolbar: '#toolbar', bagbar: '#bagbar' };
+        const B = {}; for (const k in parts) B[k] = box(document.querySelector(parts[k]));
+        const hits = [], ks = Object.keys(B).filter(k => B[k]);
+        for (let i = 0; i < ks.length; i++) for (let j = i + 1; j < ks.length; j++) { const a = B[ks[i]], b = B[ks[j]], ow = Math.min(a[2], b[2]) - Math.max(a[0], b[0]), oh = Math.min(a[3], b[3]) - Math.max(a[1], b[1]); if (ow > 2 && oh > 2) hits.push(ks[i] + '×' + ks[j] + ' ' + Math.round(ow) + '×' + Math.round(oh)); }
+        return { hits, missing: Object.keys(parts).filter(k => !B[k]), totem: !!box(document.getElementById('totemswitch')) };
+      });
+      await pg.evaluate(() => XIEYI.game.togglePause()); await pg.waitForTimeout(150);
+      const pz = await pg.evaluate(() => { const row = document.getElementById('pause-totem-row'), b = document.getElementById('pause-totem'); const vis = !!row && getComputedStyle(row).display !== 'none'; const t0 = b && b.textContent; if (b) b.click(); return { vis, t0, t1: b && b.textContent, off: !!XIEYI.game.player.totemOff }; });
+      await c.close(); return Object.assign(r, { pz }); };
+    const L = { 'iPhone 13': await lay(750, 342), '844×390': await lay(844, 390), 'Pixel 7': await lay(863, 360), 'iPhone SE': await lay(568, 320), 'upright→landscape': await lay(390, 844) };
+    const bad = Object.keys(L).filter(k => L[k].hits.length || L[k].missing.length || L[k].totem);
+    ok2('v0.9.133: on landscape phones (iPhone 13 750×342, 844×390, Pixel 7 863×360, iPhone SE 568×320, and an upright phone turned) the worn slots, the stick, the four buttons, the status line and buttons up top and the bag rows don’t cover each other; the Raiment switch is gone from the corner', bad.length === 0, bad.length ? Object.fromEntries(bad.map(k => [k, L[k]])) : 'ok');
+    const pz = L['iPhone 13'].pz;
+    ok2('v0.9.133: on a phone the Raiment switch sits in the pause panel and toggles there', pz.vis && /開/.test(pz.t0 || '') && /關/.test(pz.t1 || '') && pz.off, pz);
   }
 } catch (e) { checks2.push('CRASH start page: ' + e.message); }
 result.checks.push(...checks2); result.failed = result.checks.filter(c => c.startsWith('FAIL') || c.startsWith('CRASH')).length;

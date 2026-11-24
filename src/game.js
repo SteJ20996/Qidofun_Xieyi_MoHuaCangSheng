@@ -18,7 +18,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.9.128';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.9.132';   // 版號（吐槽時附上；每次改版號跟著改）
   // 存檔格式（v0.9.21 自查）：世界的差異層換成 dz／tz 的寫法，改記 6——舊版（只認 5）讀到 6 會當成沒有存檔、匯入時拒絕，不會把世界讀成空的再存回去；這裡 5、6 都認
   const SAVE_V = 6, saveV = (s) => s.v === 5 || s.v === 6;
   // v0.9.35 自查（存讀的極端測試）：存檔裡讀出來的字放進頁面前一律跳脫（匯入的存檔夾帶 <img onerror> 原本會在起始頁直接執行）；版號比這裡新的存檔不讀
@@ -57,7 +57,7 @@
   const SHIP_KEYS = { Digit1: [-1, 0], Digit2: [0, -1], Digit3: [0, 1], Digit4: [1, 0] };   // v0.8.17 使用者定：在船上 1 左 2 上 3 下 4 右開船（WASD 是人在船上走）
   const N8 = [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]];
   const N4 = [[0, -1], [-1, 0], [1, 0], [0, 1]];
-  const BASE_SLOTS = 16, STACK = 64, CHEST_SLOTS = 24, BASE_TOOLS = 6, MAX_POUCHES = 8, FERMENT_NIGHTS = 15, SHIP_LEVEL = 8, TOTEM_LEVEL = 16, DECAY_LEVEL = 31, DECAY_DAYS = 3;   // TOTEM_LEVEL：山海衣的門檻（v0.4.11 從十重改十六重，另要至少一件鎢鋼護具）
+  const BASE_SLOTS = 16, STACK = 64, CHEST_SLOTS = 24, BASE_TOOLS = 9, TOOL_KEEP = 2, MAX_POUCHES = 8, FERMENT_NIGHTS = 15, SHIP_LEVEL = 8, TOTEM_LEVEL = 16, DECAY_LEVEL = 31, DECAY_DAYS = 3;   // TOTEM_LEVEL：山海衣的門檻（v0.4.11 從十重改十六重，另要至少一件鎢鋼護具）
   // 難度：一日幾息（day，v0.6.10）、飽掉得多快（hunger，v0.6.10：初履慢兩成）、魄從第幾夜起、受傷與攻擊倍率、夜裡狼虎豹蛇的數量倍率
   // warn：數值不到四分之一要不要彈窗提醒（宗師只閃不彈）；room／ghostRoom：磚與門圍起不超過幾格的小屋擋得住獸／魄（0 ＝ 磚擋不住魄，只有光）
   const DIFF = { easy: { key: 'easy', name: '初履', day: 480, hunger: 0.8, nightWarm: 50, sanFast: 1.15, ghost: 15, taken: 0.9, dmg: 1.1, beasts: 1, warn: true, room: 28, ghostRoom: 18, ghostMax: 8, ghostSan: 4, lampP: 1 / 4500, cour: 1.4, god: { days: 4, floor: 28, sta: 0 }, bossHp: 1.12, godDmg: 1.03, bossT: { away: 2100, sum: 3360, cap: 8400 } }, normal: { key: 'normal', name: '人間', day: 480, hunger: 1, nightWarm: 70, sanFast: 1.15, ghost: 12, taken: 1, dmg: 1, beasts: 1, warn: true, room: 18, ghostRoom: 8, ghostMax: 8, ghostSan: 4, lampP: 1 / 2500, cour: 1.25, god: { days: 3, floor: 27, sta: 0 }, bossHp: 1.25, godDmg: 1.04, bossT: { away: 1800, sum: 2880, cap: 7200 } }, hard: { key: 'hard', name: '宗師', day: 480, hunger: 1, dayFood: 55, nightWarm: 100, sanFast: 1.15, ghost: 9, taken: 1.1, dmg: 0.9, beasts: 1.5, warn: false, room: 10, ghostRoom: 0, ghostMax: 10, ghostSan: 5, lampP: 1 / 800, cour: 1.15, god: { days: 2, floor: 26, sta: 0.3 }, bossHp: 1.45, godDmg: 1.05, bossT: { away: 1500, sum: 2400, cap: 6000 } } };
@@ -281,6 +281,20 @@
   const SAN_REST = 0.1, CONTENT_AT = 90;   // 飽、暖、力都在九成以上：愜意不掉，反而每息回 0.1×倍率（v0.5.1）
   const CRUSH_PEBBLES = 2, STONE_TOOLS = ['石刀', '石鎬', '石鋤', '石劍', '石斧', '石戈'];   // 舊石器磨回石子（v0.6.4）
   const FARM_KINDS = '鎬鋤斧';
+  // v0.9.130 使用者：製作欄的材料都是連結，去處與標法不同——做得出來的跳到那一條；地圖上採得到的標「採」、灶窯釜甑釣獵等別的辦法得到的標那個辦法，點了跳出小窗說怎麼得到。
+  // 斃了掉什麼（kill() 也照這張；蟾有毒的掉毒蟾肉）；表裡算不出來的幾樣另寫怎麼來〔中, 英, 日〕
+  const KILL_DROPS = { '鹿': ['肉', 2], '狸': ['肉', 1], '虎': ['肉', 3], '豹': ['肉', 2], '狼': ['肉', 2], '蛇': ['蛇肉', 1], '蟾': ['蟾蜍肉', 1], '龜': ['龜甲', 1], '豬': ['肉', 3], '牛': ['肉', 4] };
+  const GRAIN_HOW = ['種在田裡，熟了面向它按 E 收割；田裡落的「穗」按 E 也拾得到一把。', 'Grow it in a field and press E to reap it when ripe; ears left lying in fields (穗) can be gleaned with E too.', '田に植えて、熟したら向かって E で刈る。田に落ちた「穗」も E で拾える。'];
+  const GET_HOW = {
+    '油脂': ['斃野豬、野牛時，35% 的機會割下一份；要有空的麻布包才裝得走。', 'A 35% chance of a portion when you slay a wild boar or wild ox; you need an empty hemp fat bag to carry it.', '猪や野牛を倒すと 35% で一つ切り取れる。空の麻布袋がないと持てない。'],
+    '畢方羽': ['斃畢方（火島上的小魔王）留下一或二根。', 'Left by a slain Bifang (the small demon of the fire isle), one or two.', '畢方（火の島の小魔王）を倒すと一、二本残る。'],
+    '海水瓶': ['拿空的玻璃瓶面向海水按 E，取一瓶。', 'Hold an empty glass bottle, face the sea and press E.', '空のガラス瓶を持って海に向かい E で汲む。'],
+    '醉果': ['果子放過十五夜就醉了（放在甕裡不會）。', 'Fruit kept for fifteen nights ferments (not in a jar).', '果を十五夜おくと酔う（甕に入れておけば酔わない）。'],
+    '埴': ['拿鋤在淡水（川、湖、池、泉）邊兩格內鋤土、鋤草，三成的機會帶出一塊；在沼裡鋤，五成。', 'Hoe earth or grass within two tiles of fresh water (river, lake, pool, spring): a 30% chance of a lump; in a marsh, 50%.', '淡水（川・湖・池・泉）から二マス以内で土や草を鍬で耕すと三割で一塊、沼なら五割。'],
+    '稷': GRAIN_HOW, '菽': GRAIN_HOW, '稻': GRAIN_HOW, '黍': GRAIN_HOW, '麥': GRAIN_HOW,
+    '魚': ['拿著漁網面向淺水按 F 撒網，過一陣收網得魚。', 'Hold a fishing net, face shallow water and press F to cast it; haul it in after a while for fish.', '漁網を持って浅い水に向かい F で投げ、しばらくして引き上げれば魚。'],
+    '繭': ['養蠶：把蠶放在箔上、餵柘葉，結了繭面向箔按 E 收。', 'Raise silkworms: put them on a tray, feed them silkthorn leaves, and press E at the tray to collect the cocoons.', '蚕を飼う：箔に蚕を置き柘の葉を与え、繭になったら箔に向かって E で集める。'],
+  };
   // 兵器有形（v0.9.27 使用者定：只改形、不改數）：刀橫掃面前三格、劍直刺兩格、戈往前突刺三格（使用者定：前兩格照原本的傷害、第三格戈尖 GE_TIP 一半，跟劍分開）；斧一下 AXE_K 倍、揮得也慢 AXE_K 倍（每息的傷害不變）
   // 每隻挨中的照一下的數值算，同一隻（大身子的魔王）一揮只算一下；旁邊那幾格只打敵對的、惹惱了的與魔王影子，不會順手砍到半友好的獸
   // v0.9.31 使用者定：戈長柄收回慢，冷卻 GE_CD（刀劍 0.45）——每下傷害不動，近身連砍刀贏、先手搆遠戈贏，不讓戈全面壓過刀
@@ -1105,7 +1119,11 @@
     }
     shichen() { const hour = (this.dayT() * 24) % 24; if (EN.ja) return SHICHEN[Math.floor(((hour + 1) % 24) / 2)] + 'の刻'; if (EN.on) { const m = Math.floor(hour * 6) * 10, h = Math.floor(m / 60) % 24, mm = m % 60; return (h < 10 ? '0' : '') + h + ':' + (mm < 10 ? '0' : '') + mm; } return SHICHEN[Math.floor(((hour + 1) % 24) / 2)] + '時'; }   // v0.9.82 英文寫鐘點、十分鐘一跳
     slots() { return BASE_SLOTS + 2 * this.player.pouches + (this.test ? TEST_BAG : 0); }          // 錦囊：每個多兩格；測試格另多三十格（v0.8.14）
-    toolSlots() { return BASE_TOOLS + this.player.pouches; }           // 錦囊：每個多一格具欄
+    toolSlots() { return BASE_TOOLS + this.player.pouches; }           // 錦囊：每個多一格具欄（v0.9.130 使用者定：六格改九格）
+    toolRoom(group) {   // v0.9.130 使用者定：具欄武、農共用，但各至少留 TOOL_KEEP 格——這一段還放得下幾把
+      const p = this.player, T = this.toolSlots(), w = p.tools.filter(s => this.toolGroup(s.n) !== 'farm').length, f = p.tools.length - w;
+      return group === 'farm' ? Math.max(0, T - Math.max(w, TOOL_KEEP) - f) : Math.max(0, T - Math.max(f, TOOL_KEEP) - w);
+    }
     pouchFull() { return this.player.pouches + this.count('錦囊') >= MAX_POUCHES; }   // 錦囊上限八個（v0.6.10）：已用的加上囊裡的湊滿八個就不給再織
     beastMult() { return this.diff.beasts; }
     hasGod() { const is = (s) => GODS.indexOf(s.n) >= 0; return this.player.tools.some(is) || this.player.bag.some(is); }   // 身上帶著神兵（具欄或囊；幾件都只算一重減益）
@@ -2645,6 +2663,7 @@
       $('world').style.transform = nx ? 'rotate(' + nx.toFixed(3) + 'deg) scale(' + this.tiltK.toFixed(4) + ')' : '';
     }
     unTilt(x, y) {       // 螢幕上的點轉回畫布上的點（畫面斜著時）
+      if (window.XIEYI_ROT && XIEYI_ROT.on()) ({ x, y } = XIEYI_ROT.toView(x, y));   // v0.9.131 手機直拿轉成橫向：先轉回畫面的座標
       const d = this.tiltDeg || 0; if (!d) return { x, y };
       const r = this.renderer, a = -d * Math.PI / 180, cx = r.w / 2, cy = r.h / 2, vx = (x - cx) / this.tiltK, vy = (y - cy) / this.tiltK;
       return { x: cx + vx * Math.cos(a) - vy * Math.sin(a), y: cy + vx * Math.sin(a) + vy * Math.cos(a) };
@@ -3608,7 +3627,7 @@
       const bag = this.player.bag, it = G.item(n), used = this.bagUsed();
       if (n === '油脂') return this.oilRoom() >= c;
       if (this.infOk(n, extra)) return bag.some(s => s.n === n && s.dur === undefined && !s.store) || used < this.slots();   // 測試格：有一疊就收得下
-      if ((it && (it.dur || it.single)) || (extra && (extra.dur !== undefined || extra.store))) return Math.max(0, c - (this.isTool(n) ? Math.max(0, this.toolSlots() - this.player.tools.length) : 0)) * this.spanOf(n) + used <= this.slots();   // 只有兵器農具進具欄（陶釜陶甑、衣甲只進囊）
+      if ((it && (it.dur || it.single)) || (extra && (extra.dur !== undefined || extra.store))) return Math.max(0, c - (this.isTool(n) ? this.toolRoom(this.toolGroup(n)) : 0)) * this.spanOf(n) + used <= this.slots();   // 只有兵器農具進具欄（陶釜陶甑、衣甲只進囊）
       const q = (extra && extra.q) || '';
       for (const s of bag) if (s.n === n && s.dur === undefined && !s.store && s.c < STACK && (s.q || '') === q) c -= Math.min(c, STACK - s.c);   // 裝著東西的櫃、灶、鼎自成一格，不算空位（跟 addItem 一致；v0.8.15 自查）
       return c <= 0 || used + Math.ceil(c / STACK) <= this.slots();
@@ -3627,7 +3646,7 @@
       if ((it && (it.dur || it.single)) || (extra && (extra.dur !== undefined || extra.store))) {     // 工具、穿過的衣甲、燈帽、裝著東西的櫃、船、麻布包各佔一欄
         const tools = this.player.tools, isTool = this.isTool(n), ex = {}; for (const k in extra || {}) if (extra[k] !== undefined) ex[k] = extra[k]; extra = ex;   // 沒值的欄位不帶（免得蓋掉預設，例如麻布包的油 0）
         if (n === '麻布包' && extra.oil === undefined) extra.oil = 0;
-        while (c > 0 && isTool && tools.length < this.toolSlots()) { tools.push(Object.assign({ n, c: 1, dur: it.dur }, extra || {})); if (this.player.tool < 0) this.player.tool = tools.length - 1; c--; }
+        while (c > 0 && isTool && this.toolRoom(this.toolGroup(n)) > 0) { tools.push(Object.assign({ n, c: 1, dur: it.dur }, extra || {})); if (this.player.tool < 0) this.player.tool = tools.length - 1; c--; }
         while (c > 0 && this.bagUsed() + this.spanOf(n) <= this.slots()) { bag.push(Object.assign({ n, c: 1 }, it && it.dur ? { dur: it.dur } : {}, it && it.single && it.fuel !== undefined ? { fuel: it.fuel } : {}, extra || {})); c--; }
         this.barSig = ''; return c;
       }
@@ -3729,6 +3748,37 @@
       this.prevTool = null; this.barSig = '';
       this.message(tr(p.tool < 0 ? '空手。' : '手持「' + p.tools[p.tool].n + '」。', p.tool < 0 ? 'Empty-handed.' : 'In hand: ' + tn(p.tools[p.tool].n) + '.', p.tool < 0 ? '素手。' : '「' + tn(p.tools[p.tool].n) + '」を手にした。')); this.buildBag();
     }
+    // v0.9.130 使用者（測手柄時提）：/（手柄按左搖桿）武器、農具互換；手柄 L2／R2 單按拿出武器／農具、拿著的就換右邊下一把，按住再撥右搖桿左右換一格；L1／R1 長按在物品與吃的之間跳
+    armsList(group) { const p = this.player; this.sortTools(); const idx = []; p.tools.forEach((s, i) => { if (this.toolGroup(s.n) === group) idx.push(i); }); return idx; }   // 這一段的格（神兵也算武器）
+    armsHold(i) {   // 拿起具欄第 i 把，說一聲
+      const p = this.player; p.tool = i; this.prevTool = null; this.barSig = '';
+      this.message(tr(i < 0 ? '空手。' : '手持「' + p.tools[i].n + '」。', i < 0 ? 'Empty-handed.' : 'In hand: ' + tn(p.tools[i].n) + '.', i < 0 ? '素手。' : '「' + tn(p.tools[i].n) + '」を手にした。')); this.buildBag();
+    }
+    armsNone(group) { this.message(tr(group === 'farm' ? '具欄裡沒有農具。' : '具欄裡沒有武器。', group === 'farm' ? 'No farm tools on your belt.' : 'No weapons on your belt.', group === 'farm' ? '道具欄に農具がない。' : '道具欄に武器がない。')); }
+    swapArms() {   // /：拿著武器就換成上回拿的農具；拿著農具或空手就換成上回拿的武器
+      const p = this.player, cur = this.activeTool(), to = cur && this.toolGroup(cur.n) === 'weapon' ? 'farm' : 'weapon', idx = this.armsList(to);
+      if (!idx.length) { this.armsNone(to); return; }
+      const last = (this.lastArm || {})[to], at = last ? p.tools.indexOf(last) : -1;
+      this.armsHold(idx.indexOf(at) >= 0 ? at : idx[0]);
+    }
+    padArms(group) {   // 手柄 L2（武器）／R2（農具）單按：手上不是這一段的就拿出上回拿的那把；是的就換右邊下一把（到頭繞回第一把，不空手）
+      const p = this.player, idx = this.armsList(group); if (!idx.length) { this.armsNone(group); return; }
+      const cur = idx.indexOf(p.tool);
+      if (cur < 0) { const last = (this.lastArm || {})[group], at = last ? p.tools.indexOf(last) : -1; this.armsHold(idx.indexOf(at) >= 0 ? at : idx[0]); }
+      else this.armsHold(idx[(cur + 1) % idx.length]);
+    }
+    stepArms(group, d) {   // 手柄按住 L2／R2 撥右搖桿：這一段往左、往右換一格（手上不是這一段的就從上回那把起算）
+      const p = this.player, idx = this.armsList(group); if (!idx.length) { this.armsNone(group); return; }
+      let cur = idx.indexOf(p.tool); if (cur < 0) { const last = (this.lastArm || {})[group], at = last ? p.tools.indexOf(last) : -1; cur = idx.indexOf(at); if (cur < 0) { this.armsHold(idx[0]); return; } }
+      this.armsHold(idx[(cur + d + idx.length) % idx.length]);
+    }
+    isFoodStack(st) { const it = st && G.item(st.n); return !!(it && it.food); }
+    jumpKind(d) {   // 手柄長按 L1（往左）／R1（往右）：選著物品就跳到這個方向最近的吃的，選著吃的就跳到最近的物品
+      const p = this.player, n = p.bag.length; if (n < 2) return;
+      const food = this.isFoodStack(p.bag[p.sel]);
+      for (let k = 1; k < n; k++) { const i = ((p.sel + d * k) % n + n) % n; if (this.isFoodStack(p.bag[i]) !== food) { p.sel = i; this.stats.picked = (this.stats.picked || 0) + 1; if (p.holdSel >= 0) { p.holdSel = -1; this.holdSig = ''; } this.buildBag(); return; } }
+      this.message(tr(food ? '囊裡只有吃的。' : '囊裡沒有吃的。', food ? 'Your bag holds only food.' : 'There is no food in your bag.', food ? '袋には食べ物しかない。' : '袋に食べ物がない。'));
+    }
     stoneToCrush() {   // 要磨回石子的那把：手上是石器就是它，否則囊裡第一把石器
       const p = this.player, s = this.activeTool();
       if (s && STONE_TOOLS.indexOf(s.n) >= 0) return { s, from: 'tools' };
@@ -3771,7 +3821,7 @@
     }
     equipFromBag(i) {
       const p = this.player, s = p.bag[i]; if (!s || !this.isTool(s.n)) return false;
-      if (p.tools.length >= this.toolSlots()) { this.message(tr('具欄滿了。', 'Your tool slots are full.', '道具欄がいっぱいだ。')); SFX.fail(); return false; }
+      if (this.toolRoom(this.toolGroup(s.n)) <= 0) { const fm = this.toolGroup(s.n) === 'farm'; this.message(tr('具欄滿了：' + (fm ? '農具' : '武器') + '那一段沒有空格（武器、農具各至少留兩格）。', 'Your tool slots are full: no room for another ' + (fm ? 'farm tool' : 'weapon') + ' (weapons and farm tools each keep at least two slots).', '道具欄がいっぱいだ：' + (fm ? '農具' : '武器') + 'の側に空きがない（武器と農具はそれぞれ二枠以上残してある）。')); SFX.fail(); return false; }
       p.bag.splice(i, 1); p.tools.push(s); if (p.tool < 0) p.tool = p.tools.length - 1;
       if (p.sel >= p.bag.length) p.sel = Math.max(0, p.bag.length - 1);
       this.barSig = ''; this.buildBag(); this.message(tr('「' + s.n + '」移進具欄。', EN.cap(tn(s.n)) + ' moved to your tool slots.', '「' + tn(s.n) + '」を道具欄へ移した。')); SFX.write(); return true;
@@ -4361,7 +4411,7 @@
       if (e.shade) { this.shadeDown(e); return; }        // 玄武吐的墨影（v0.8.8）
       if (this.bossGlyph(e.type)) { this.bossDown(e); return; }   // 大魔王（v0.8.7 封豨、v0.8.16 修蛇）
       if (e.type === '雀') { this.sparrowDown(e); return; }   // v0.9.22：彈弓打得死雀，不掉東西，膽氣照非敵對的算；v0.9.25 田邊打得太兇招蝗
-      const drops = { '鹿': ['肉', 2], '狸': ['肉', 1], '虎': ['肉', 3], '豹': ['肉', 2], '狼': ['肉', 2], '蛇': ['蛇肉', 1], '蟾': [e.venom ? '毒蟾肉' : '蟾蜍肉', 1], '龜': ['龜甲', 1], '豬': ['肉', 3], '牛': ['肉', 4] }[e.type];
+      const drops = e.type === '蟾' && e.venom ? ['毒蟾肉', 1] : KILL_DROPS[e.type];   // v0.9.130 抽成 KILL_DROPS（製作欄的「獵」也照這張）
       const cour = { '鹿': 3, '狸': 2, '虎': 30, '豹': 15, '狼': 15, '蛇': 7.5, '蛛': 5, '蟾': 3, '鷹': 5, '龜': 3, '蜃': 40, '豬': 15, '牛': 10, '齒': 40, '雕': 40, '畢': 40 }[e.type] || 2;   // v0.4.13：虎加倍、豹狼蛇一倍半；v0.6 野豬同豹、野牛十
       const hostile = e.type !== '鹿' && e.type !== '龜' && e.type !== '狸', gain = hostile ? cour * (this.isNight() ? KILL_NIGHT : KILL_DAY) : cour;   // 敵對的：白日八成、夜裡加半成；難度加成在 addCourage 裡乘，最後一次取整
       this.ents.remove(e); this.stats.kills++; const got = this.addCourage(gain, hostile ? 'kill' : 'other');
@@ -4497,7 +4547,7 @@
       if (it.tool && it.dur) { this.equipFromBag(p.sel); return; }
       if (it.tool || it.kind === 'wear') { this.message(tr('「' + name + '」' + (it.light ? '拿在手上就亮。' : '在囊中即生效。'), it.light ? 'Hold the ' + tn(name) + ' in your hand and it gives light.' : 'Works from your bag: just keep the ' + tn(name) + ' with you.', '「' + tn(name) + '」は' + (it.light ? '手に持つと明るくなる。' : '袋に入れておくだけで効く。'))); return; }
       if ((name === '磚' && base === '墟') || ((name === '窗' || name === '門') && base === name && w.wallHurt(t.x, t.y))) {   // 補：磚直接砌在墟上、新窗新門換掉撞裂的（v0.6.2 使用者定）
-        w.set(t.x, t.y, name); w.wallHp.delete(U.key(t.x, t.y)); this.removeItem(name, 1);
+        w.set(t.x, t.y, name); w.wallHp.delete(U.key(t.x, t.y)); this.removeItem(name, 1); this.stats.placed = (this.stats.placed || 0) + 1;
         this.message(tr(base === '墟' ? '磚砌在墟上，又是一堵整磚。' : '換上新的「' + name + '」，撞裂的那個拆了。', base === '墟' ? 'You lay the brick on the ruin; it’s a whole brick again.' : 'You put in a new ' + tn(name) + ' and take down the cracked one.', base === '墟' ? '廃墟の上に煉瓦を積むと、また丸ごとの煉瓦になった。' : '新しい「' + tn(name) + '」に替え、ひびの入った古いほうは外した。')); SFX.write();
         this.fx.push({ type: 'write', x: t.x, y: t.y, ch: name, color: DB[name].ink, t: 0, dur: 0.35 }); return;
       }
@@ -4525,6 +4575,7 @@
         if (this.ents.at(t.x, t.y)) { this.message(tr('有生靈在那兒，放不下。', 'Something living is there; you can’t put it down.', 'そこに生き物がいて、置けない。')); fail(); return; }
       }
       w.set(t.x, t.y, tileName);
+      this.stats.placed = (this.stats.placed || 0) + 1;   // v0.9.129 教程看「放下了沒」
       let under = '';   // 壓在草、花、田、路上：一半機會順手收到底下的草、花或土（真隨機）
       if (green) { const got = GREEN_YIELD[base]; if (U.trueRand() < GREEN_P && this.canAdd(got, 1)) { this.addItem(got, 1); under = tr('（底下的「' + base + '」順手收了一' + (got === '土' ? '捧土' : '把' + got) + '）', ' (you also pick up a handful of ' + (got === '土' ? 'earth' : tn(got)) + ' from underneath)', '（下の「' + tnT(base) + '」も' + (got === '土' ? '土をひとすくい' : tn(got) + 'をひとつかみ') + '拾った）'); } else under = tr('（底下的「' + base + '」壓壞了）', ' (the ' + tnT(base) + ' underneath is crushed)', '（下の「' + tnT(base) + '」はつぶれた）'); }
       if (s.store) { p.bag.splice(p.bag.indexOf(s), 1); if (p.sel >= p.bag.length) p.sel = Math.max(0, p.bag.length - 1); this.barSig = ''; } else this.removeItem(name, 1);   // 裝著東西的櫃：拿掉的是手上這一個
@@ -4984,6 +5035,7 @@
       const ate = s.n === '果' ? this.takeFruit(1) : null;
       if (ate) { } else if (s.q) { s.c--; if (s.c <= 0) { p.bag.splice(p.bag.indexOf(s), 1); if (p.sel >= p.bag.length) p.sel = Math.max(0, p.bag.length - 1); } this.barSig = ''; } else this.removeItem(s.n, 1);   // 新穀陳穀做的菜（v0.9.19）：吃手上這一疊
       const age = ate && ate.length ? this.day() - ate[0] : 0;
+      this.stats.ate = (this.stats.ate || 0) + 1;   // v0.9.129 教程看「吃了沒」
       if (f.bottle) this.addItem('玻璃瓶', 1);
       if (f.knock) { this.knockOut(f); return; }
       const parts = [];
@@ -5025,8 +5077,72 @@
 
     // ---------- 製作（C） ----------
     toggleCraft() {
-      const el = $('craft'); el.classList.toggle('hidden'); this.keys.clear();
+      const el = $('craft'); el.classList.toggle('hidden'); this.keys.clear(); this.craftBack = [];   // v0.9.130：開、合都清掉「回到剛才那一樣」
+      this.srcClose();
       if (!el.classList.contains('hidden')) this.buildCraft();
+    }
+    // v0.9.130 使用者：「製作」材料那一列每個材料加連結，點了跳到做它的那一條；右下角回到跳之前那一樣（一層一層回）
+    makerOf(n) {   // 做得出 n 的第一條配方（採來的木、石、草……沒有）
+      if (!this.makers) { this.makers = {}; for (const r of G.RECIPES) { if (r.out && !this.makers[r.out]) this.makers[r.out] = r; for (const c of r.choose || []) if (!this.makers[c]) this.makers[c] = r; } }
+      return this.makers[n] || null;
+    }
+    sourcesOf(n) {   // 不是配方做的：哪裡來（照字庫的取物、灶的 COOK、窯、釜甑、垂釣、斃了掉的；都沒有就照 GET_HOW）〔{k, text}〕
+      const out = [], L = (ch) => '「' + ch + '」', Ln = (ch) => (EN.on ? tn(ch) + ' (<span data-han>' + ch + '</span>)' : L(ch)), list = (o) => Object.keys(o).map(m => tn(m) + ' ×' + o[m]).join(tr('、', ', ', '、'));
+      const tiles = Object.keys(DB).filter(ch => !DB[ch].back && ((DB[ch].yield && DB[ch].yield[n]) || (DB[ch].bonus && DB[ch].bonus[n])));
+      const main = tiles.filter(ch => DB[ch].yield && DB[ch].yield[n]), rare = tiles.filter(ch => !(DB[ch].yield && DB[ch].yield[n]));
+      const TJ = { '鎬': 'つるはし', '鋤': '鍬', '劍': '剣' }, tz = (k) => G.TOOL_NAMES[k] || k, te = (k) => EN.a(G.TOOL_EN[k] || k), tj = (k) => TJ[k] || tn(G.TOOL_NAMES[k] || k);   // 工具的叫法照提示列
+      for (const need of [...new Set(main.map(ch => DB[ch].need || ''))]) {   // 照要不要工具分開寫
+        const ts = main.filter(ch => (DB[ch].need || '') === need).slice(0, 6);
+        out.push({ k: 'gather', text: tr('在地圖上採：面向' + ts.map(L).join('') + '按 E' + (need ? '（要用' + tz(need) + '）' : '') + '。', 'Gather it on the map: face ' + ts.map(Ln).join(', ') + ' and press E' + (need ? ' (you need ' + te(need) + ')' : '') + '.', '地図で採る：' + ts.map(L).join('') + 'に向かって E' + (need ? '（' + tj(need) + 'が要る）' : '') + '。') });
+      }
+      for (const ch of rare) { const pr = DB[ch].bonus[n], need = DB[ch].need; out.push({ k: 'gather', text: tr('在地圖上偶爾採到：' + (need ? '拿' + tz(need) : '') + '採' + L(ch) + '時約 ' + Math.round(1 / pr) + ' 次有一次。', 'Now and then on the map: about one time in ' + Math.round(1 / pr) + ' when you take ' + Ln(ch) + (need ? ' with ' + te(need) : '') + '.', '地図でまれに：' + (need ? tj(need) + 'で' : '') + L(ch) + 'を採るとおよそ ' + Math.round(1 / pr) + ' 回に一回。') }); }
+      for (const k in G.COOK) { const c = G.COOK[k]; if (c.out !== n) continue; const need = Object.assign({ [k]: c.n || 1 }, c.extra || {}); out.push({ k: 'stove', text: tr('灶上燒（灶裡生著火，面向灶按 F）：' + list(need) + ' → ' + n + ' ×' + (c.k || 1) + '。', 'On a stove (with a fire lit, face it and press F): ' + list(need) + ' → ' + tn(n) + ' ×' + (c.k || 1) + '.', 'かまどで焼く（火を入れて、向かって F）：' + list(need) + ' → ' + tn(n) + ' ×' + (c.k || 1) + '。') }); }
+      if (G.KILN[n]) out.push({ k: 'kiln', text: tr('窯裡燒（窯旁邊的灶要生著火，面向窯按 F）：' + list(G.KILN[n].need) + ' → ' + n + ' ×' + G.KILN[n].k + '。', 'Fired in a kiln (a stove beside it must be lit; face the kiln and press F): ' + list(G.KILN[n].need) + ' → ' + tn(n) + ' ×' + G.KILN[n].k + '.', '窯で焼く（そばのかまどに火を入れて、窯に向かって F）：' + list(G.KILN[n].need) + ' → ' + tn(n) + ' ×' + G.KILN[n].k + '。') });
+      if (G.POT[n]) { const r = G.POT[n]; out.push({ k: 'pot', text: tr('帶著' + (r.vessel === '甑' ? '釜和甑，在生著火的灶上蒸' : '釜，在生著火的灶上' + r.verb) + '：' + list(r.need) + ' → ' + n + ' ×' + r.k + '。', 'Carry a ' + (r.vessel === '甑' ? 'pot and a steamer' : 'pot') + ' and ' + (r.vessel === '甑' ? 'steam' : r.enVerb || 'cook') + ' it on a lit stove: ' + list(r.need) + ' → ' + tn(n) + ' ×' + r.k + '.', (r.vessel === '甑' ? '釜と甑を持って、火の入ったかまどで蒸す' : '釜を持って、火の入ったかまどで' + (r.jaVerb || r.verb)) + '：' + list(r.need) + ' → ' + tn(n) + ' ×' + r.k + '。') }); }
+      { const fs = (G.FISH || []).filter(f => f.n === n); if (fs.length) { const w = fs.map(f => tr((f.layer === 'deep' ? '深海（淼）' : f.fresh ? '湖、川' : f.sea ? '離岸兩格外的海' : '湖、川或離岸兩格外的海') + (f.night ? '、夜裡' : '') + (f.summer ? '、夏天' : '') + (f.zone ? '、' + f.zone + '的地界' : ''), (f.layer === 'deep' ? 'the deep sea (淼)' : f.fresh ? 'lakes and rivers' : f.sea ? 'the sea two tiles or more offshore' : 'lakes, rivers or the sea two tiles offshore') + (f.night ? ', at night' : '') + (f.summer ? ', in summer' : '') + (f.zone ? ', in the ' + tn(f.zone) + ' realm' : ''), (f.layer === 'deep' ? '深い海（淼）' : f.fresh ? '湖・川' : f.sea ? '岸から二マス以上の海' : '湖・川か岸から二マス以上の海') + (f.night ? '、夜' : '') + (f.summer ? '、夏' : '') + (f.zone ? '、' + tn(f.zone) + 'の地界' : ''))); out.push({ k: 'fish', text: tr('垂釣：', 'Fishing with a rod: ', '竿で釣る：') + [...new Set(w)].join(tr('；', '; ', '；')) + tr('。', '.', '。') }); } }
+      { const by = Object.keys(KILL_DROPS).filter(t => KILL_DROPS[t][0] === n).concat(n === '毒蟾肉' ? ['蟾'] : []); if (by.length) { const nm = (t) => tn((DB[t] && DB[t].name) || t); out.push({ k: 'hunt', text: tr('打獵：斃了' + by.map(t => L((DB[t] && DB[t].name) || t)).join('') + '會掉' + (n === '毒蟾肉' ? '（有毒的蟾）' : n === '蟾蜍肉' ? '（無毒的蟾）' : '') + '。', 'Hunting: dropped by ' + by.map(nm).join(', ') + (n === '毒蟾肉' ? ' (a poisonous toad)' : n === '蟾蜍肉' ? ' (a harmless toad)' : '') + '.', '狩り：' + by.map(nm).join('・') + 'を倒すと落とす' + (n === '毒蟾肉' ? '（毒のある蟾）' : n === '蟾蜍肉' ? '（毒のない蟾）' : '') + '。') }); } }
+      if (GET_HOW[n]) out.push({ k: 'how', text: tr(GET_HOW[n][0], GET_HOW[n][1], GET_HOW[n][2]) });
+      if (!out.length) { const it = G.item(n); out.push({ k: 'how', text: (it && tf(it, 'flavor')) || tr('還沒寫怎麼得到。', 'How to get it isn’t written yet.', '入手方法はまだ書かれていない。') }); }
+      return out;
+    }
+    matHtml(n, have, need) {   // 材料一格：做得出來的跳到那一條（點線）；採得到的標「採」、別的辦法得到的標那個辦法（點了跳出小窗）
+      const mk = this.makerOf(n), cls = have >= need ? 'ok' : 'lack';
+      if (mk) return '<span class="' + cls + '"><a href="#" class="mk" data-mk="' + mk.id + '" title="' + tr('跳到做「' + n + '」那一條', 'Go to the recipe for ' + tn(n), '「' + tn(n) + '」の作り方へ') + '">' + tn(n) + '</a> ' + num(have) + '/' + need + '</span>';
+      const src = this.sourcesOf(n), k = src[0].k, TAG = { gather: ['採', 'gather', '採'], stove: ['灶', 'stove', '竈'], kiln: ['窯', 'kiln', '窯'], pot: ['釜', 'pot', '釜'], fish: ['釣', 'fish', '釣'], hunt: ['獵', 'hunt', '狩'], how: ['得', 'how', '入手'] }[k];
+      const tip = k === 'gather' ? tr('地圖上採得到：點一下看在哪裡採', 'Gathered on the map: click to see where', '地図で採れる：押すとどこで採るかが出る') : tr('點一下看怎麼得到', 'Click to see how to get it', '押すと入手方法が出る');
+      return '<span class="' + cls + '"><a href="#" class="src ' + (k === 'gather' ? 'gather' : 'other') + '" data-src="' + n + '" title="' + tip + '">' + tn(n) + '<sup class="srctag">' + tr(TAG[0], TAG[1], TAG[2]) + '</sup></a> ' + num(have) + '/' + need + '</span>';
+    }
+    srcPop(n, a) {   // 怎麼得到的小窗（v0.9.130）：在製作欄裡、連結旁邊；點別處、Esc（手柄 B）收起
+      const pop = $('craft-pop'), panel = pop && pop.parentElement; if (!pop) return;
+      const src = this.sourcesOf(n), LBL = { gather: tr('採', 'Gather', '採る'), stove: tr('灶', 'Stove', 'かまど'), kiln: tr('窯', 'Kiln', '窯'), pot: tr('釜甑', 'Pot', '釜'), fish: tr('釣', 'Fishing', '釣り'), hunt: tr('獵', 'Hunting', '狩り'), how: tr('得', 'How', '入手') };
+      pop.innerHTML = '<div class="pophead"><b>' + tr('「' + n + '」怎麼得到', 'How to get ' + tn(n), '「' + tn(n) + '」の手に入れ方') + '</b><button type="button" class="ghost popx" aria-label="close">×</button></div>' + src.map(x => '<p><span class="srctag ' + x.k + '">' + LBL[x.k] + '</span>' + x.text + '</p>').join('');
+      pop.classList.remove('hidden'); this.srcOpen = n; this.srcA = a; if (a.scrollIntoView) a.scrollIntoView({ block: 'nearest' }); this.srcPlace();   // 半露的連結先捲進清單
+      pop.querySelector('.popx').addEventListener('click', (ev) => { ev.stopPropagation(); this.srcClose(); });
+      if (window.PAD && PAD.last === 'pad' && PAD.focusOn) PAD.focusOn(pop.querySelector('.popx'));
+    }
+    srcPlace() {   // 小窗擺在連結下面（放不下就上面）；清單捲動時跟著連結走，連結捲出清單外就收
+      const pop = $('craft-pop'), a = this.srcA, panel = pop && pop.parentElement, list = $('craft-list'); if (!pop || !a || !a.isConnected) { this.srcClose(); return; }
+      const pr = panel.getBoundingClientRect(), ar = a.getBoundingClientRect(), lr = list.getBoundingClientRect(), W = pop.offsetWidth, H = pop.offsetHeight;
+      if (ar.bottom < lr.top || ar.top > lr.bottom) { this.srcClose(); return; }
+      let x = ar.left - pr.left, y = ar.bottom - pr.top + 6; if (x + W > pr.width - 12) x = pr.width - 12 - W; if (y + H > pr.height - 12) y = ar.top - pr.top - H - 6;
+      pop.style.left = Math.max(12, x) + 'px'; pop.style.top = (Math.max(12, y) + panel.scrollTop) + 'px';   // 面板本身也會捲
+    }
+    srcClose() { const pop = $('craft-pop'); if (pop) pop.classList.add('hidden'); this.srcOpen = null; this.srcA = null; }
+    craftJump(id, from) {
+      const r = G.RECIPES.find(x => x.id === id); if (!r) return;
+      (this.craftBack = this.craftBack || []).push({ cat: this.craftCat, id: from });
+      if (this.craftCat !== '全部' && r.cat !== this.craftCat) this.craftCat = r.cat;
+      this.buildCraft(); this.craftFocus(id);
+    }
+    craftReturn() {
+      const b = (this.craftBack || []).pop(); if (!b) return;
+      this.craftCat = b.cat; this.buildCraft(); this.craftFocus(b.id);
+    }
+    craftFocus(id) {   // 捲到那一列、閃一下；手柄的紅框落在它的鈕上
+      const row = id && $('craft-list').querySelector('.recipe[data-id="' + id + '"]'); if (!row) return;
+      if (row.scrollIntoView) row.scrollIntoView({ block: 'center' });
+      row.classList.remove('flash'); void row.offsetWidth; row.classList.add('flash');
+      const b = row.querySelector('button:not([disabled])') || row.querySelector('button'); if (b && window.PAD && PAD.last === 'pad' && PAD.focusOn) PAD.focusOn(b);
     }
     canCraft(r) { if (r.crush) return !!this.stoneToCrush(); const need = this.needOf(r); for (const n in need) if (this.count(n) < need[n]) return false; return true; }
     regrindCost(s) { return Math.min(REGRIND_CAP, Math.pow(2, (s && s.rg) || 0)); }   // 1、2、4、8、8……
@@ -5050,23 +5166,23 @@
       }
       if (p.sailing && p.ship) {   // v0.8.19 使用者定：在船上按 C，最上面一列是修這艘船
         const sh = p.ship, f = SHIP_FIX[sh.kind] || SHIP_FIX['孤帆'], need = this.shipFixCost(sh), to = this.shipFixTo(sh), max = this.shipMax(sh), ok = need && this.hasAll(need) && sh.hp < to;
-        const row = document.createElement('div'); row.className = 'recipe shipfix' + (ok ? '' : ' cant');
-        row.innerHTML = '<span class="head"><span class="num" data-han>船</span><b>' + tr('修' + sh.kind, 'Repair the ' + tn(sh.kind), tn(sh.kind) + 'を修理') + '</b></span><span class="needs">' + (need ? Object.keys(need).map(n => '<span class="' + (this.count(n) >= need[n] ? 'ok' : 'lack') + '">' + tn(n) + ' ' + num(this.count(n)) + '/' + need[n] + '</span>').join(' ') : '<span class="lack">' + tr('修滿 ' + f.cost.length + ' 次了', 'all ' + f.cost.length + ' repairs used', f.cost.length + ' 回とも修理済み') + '</span>') + '</span><span class="sta">' + tr('命 ', 'Hull ', '命 ') + Math.round(sh.hp) + '/' + Math.round(max) + '</span><span class="note">' + tr('第 ' + Math.min(f.cost.length, (sh.repairs || 0) + 1) + '/' + f.cost.length + ' 次，修回 ' + Math.round(to) + '（命上限的 ' + Math.round(to / max * 100) + '%）', 'repair ' + Math.min(f.cost.length, (sh.repairs || 0) + 1) + '/' + f.cost.length + ', back to ' + Math.round(to) + ' (' + Math.round(to / max * 100) + '% of max hull)', Math.min(f.cost.length, (sh.repairs || 0) + 1) + '/' + f.cost.length + ' 回目、' + Math.round(to) + 'まで戻る（命の上限の ' + Math.round(to / max * 100) + '%）') + '</span><button data-shipfix="1"' + (need ? '' : ' disabled') + '>' + tr('修', 'Fix', '修') + '</button>';
+        const row = document.createElement('div'); row.className = 'recipe shipfix' + (ok ? '' : ' cant'); row.dataset.id = 'shipfix';
+        row.innerHTML = '<span class="head"><span class="num" data-han>船</span><b>' + tr('修' + sh.kind, 'Repair the ' + tn(sh.kind), tn(sh.kind) + 'を修理') + '</b></span><span class="needs">' + (need ? Object.keys(need).map(n => this.matHtml(n, this.count(n), need[n])).join(' ') : '<span class="lack">' + tr('修滿 ' + f.cost.length + ' 次了', 'all ' + f.cost.length + ' repairs used', f.cost.length + ' 回とも修理済み') + '</span>') + '</span><span class="sta">' + tr('命 ', 'Hull ', '命 ') + Math.round(sh.hp) + '/' + Math.round(max) + '</span><span class="note">' + tr('第 ' + Math.min(f.cost.length, (sh.repairs || 0) + 1) + '/' + f.cost.length + ' 次，修回 ' + Math.round(to) + '（命上限的 ' + Math.round(to / max * 100) + '%）', 'repair ' + Math.min(f.cost.length, (sh.repairs || 0) + 1) + '/' + f.cost.length + ', back to ' + Math.round(to) + ' (' + Math.round(to / max * 100) + '% of max hull)', Math.min(f.cost.length, (sh.repairs || 0) + 1) + '/' + f.cost.length + ' 回目、' + Math.round(to) + 'まで戻る（命の上限の ' + Math.round(to / max * 100) + '%）') + '</span><button data-shipfix="1"' + (need ? '' : ' disabled') + '>' + tr('修', 'Fix', '修') + '</button>';
         list.appendChild(row);
       }
       if (this.craftCat === '神兵') this.godsOwned().forEach((s, gi) => {   // v0.8.22：神兵那一類的最上面，一件神兵一列「修」
         const max = ITEMS[s.n].dur, left = s.dur === undefined ? max : s.dur, need = this.fixCost(s), fresh = !this.canRenew(s), ok = !fresh && this.hasAll(need) && p.sta >= 16 && p.food >= 20;
-        const row = document.createElement('div'); row.className = 'recipe godfix' + (ok ? '' : ' cant');
-        row.innerHTML = '<span class="head"><span class="num"' + (EN.on ? '>' : ' data-han>修') + '</span><b>' + tr('修' + s.n, 'Repair ' + tn(s.n), tn(s.n) + 'を修理') + '</b></span><span class="needs">' + Object.keys(need).map(n => '<span class="' + (this.count(n) >= need[n] ? 'ok' : 'lack') + '">' + tn(n) + ' ' + num(this.count(n)) + '/' + need[n] + '</span>').join(' ') + '</span><span class="sta">' + tr('力 16<br>飽 20', 'Stam 16<br>Food 20', '力 16<br>飽 20') + '</span><span class="note">' + tr('耐久 ' + Math.ceil(left) + '／' + max + '；這一把第 ' + ((s.rg || 0) + 1) + ' 次修（料是鎢鋼的兩倍）', 'durability ' + Math.ceil(left) + '/' + max + '; repair no. ' + ((s.rg || 0) + 1) + ' for this one (twice the materials of tungsten steel)', '耐久 ' + Math.ceil(left) + '／' + max + '。この一振りの ' + ((s.rg || 0) + 1) + ' 回目の修理（材料はタングステン鋼の倍）') + (fresh ? '<br><i class="fresh">' + tr('還剩 ' + Math.round(this.leftFrac(s) * 100) + '%，用過一半才能修', Math.round(this.leftFrac(s) * 100) + '% left; it must be half worn before you can repair it', '残り ' + Math.round(this.leftFrac(s) * 100) + '%。半分使ってからでないと修理できない') + '</i>' : '') + '</span><button data-godfix="' + gi + '"' + (fresh ? ' disabled title="' + tr('用過一半才能修', 'Must be half worn before repair', '半分使ってからでないと修理できない') + '"' : '') + '>' + tr('修', 'Fix', '修') + '</button>';
+        const row = document.createElement('div'); row.className = 'recipe godfix' + (ok ? '' : ' cant'); row.dataset.id = 'godfix-' + gi;
+        row.innerHTML = '<span class="head"><span class="num"' + (EN.on ? '>' : ' data-han>修') + '</span><b>' + tr('修' + s.n, 'Repair ' + tn(s.n), tn(s.n) + 'を修理') + '</b></span><span class="needs">' + Object.keys(need).map(n => this.matHtml(n, this.count(n), need[n])).join(' ') + '</span><span class="sta">' + tr('力 16<br>飽 20', 'Stam 16<br>Food 20', '力 16<br>飽 20') + '</span><span class="note">' + tr('耐久 ' + Math.ceil(left) + '／' + max + '；這一把第 ' + ((s.rg || 0) + 1) + ' 次修（料是鎢鋼的兩倍）', 'durability ' + Math.ceil(left) + '/' + max + '; repair no. ' + ((s.rg || 0) + 1) + ' for this one (twice the materials of tungsten steel)', '耐久 ' + Math.ceil(left) + '／' + max + '。この一振りの ' + ((s.rg || 0) + 1) + ' 回目の修理（材料はタングステン鋼の倍）') + (fresh ? '<br><i class="fresh">' + tr('還剩 ' + Math.round(this.leftFrac(s) * 100) + '%，用過一半才能修', Math.round(this.leftFrac(s) * 100) + '% left; it must be half worn before you can repair it', '残り ' + Math.round(this.leftFrac(s) * 100) + '%。半分使ってからでないと修理できない') + '</i>' : '') + '</span><button data-godfix="' + gi + '"' + (fresh ? ' disabled title="' + tr('用過一半才能修', 'Must be half worn before repair', '半分使ってからでないと修理できない') + '"' : '') + '>' + tr('修', 'Fix', '修') + '</button>';
         list.appendChild(row);
       });
       this.visibleRecipes().forEach((r, i) => {
         const locked = (r.level && this.level() < r.level) || this.demoShip(r);   // v0.9.38：試玩造不了船
-        const row = document.createElement('div'); row.className = 'recipe' + (r.choose ? ' choose' : '') + (this.canCraft(r) && p.sta >= r.sta && !locked ? '' : ' cant');
+        const row = document.createElement('div'); row.className = 'recipe' + (r.choose ? ' choose' : '') + (this.canCraft(r) && p.sta >= r.sta && !locked ? '' : ' cant'); row.dataset.id = r.id;
         const need = this.needOf(r);
         const crush = r.crush ? this.stoneToCrush() : null;
         const needs = r.crush ? (crush ? '<span class="ok">' + tr((crush.from === 'tools' ? '手上' : '囊裡') + '的「' + crush.s.n + '」', 'the ' + tn(crush.s.n) + (crush.from === 'tools' ? ' in hand' : ' in your bag'), (crush.from === 'tools' ? '手の' : '袋の') + '「' + tn(crush.s.n) + '」') + '</span>' : '<span class="lack">' + tr('要有一把石器', 'You need a stone tool', '石の道具が一つ要る') + '</span>')
-          : Object.keys(need).map(n => '<span class="' + (this.count(n) >= need[n] ? 'ok' : 'lack') + '">' + tn(n) + ' ' + num(this.count(n)) + '/' + need[n] + '</span>').join(' ');
+          : Object.keys(need).map(n => this.matHtml(n, this.count(n), need[n])).join(' ');
         const owned = r.out && ITEMS[r.out] && ITEMS[r.out].slot && this.ownedPiece(r.out);
         const better = r.out && !owned ? this.betterPiece(r.out) : null;   // 已經有同一格更強的衣甲（v0.7.1）
         const fixing = r.regrind ? this.activeTool() : r.mend ? this.heldNet() : owned || null;   // 這一列要翻新、修、加固的是哪一件
@@ -5083,6 +5199,11 @@
         row.innerHTML = '<span class="head"><span class="num">' + (i + 1) + '</span><b>' + title + '</b></span><span class="needs">' + needs + '</span><span class="sta">' + tr('力 ', 'Stam ', '力 ') + r.sta + (r.food ? tr('<br>飽 ', '<br>Food ', '<br>飽 ') + r.food : '') + (locked ? '<br><i>' + tr(this.demoShip(r) ? '試玩造不了船' : '需' + r.level + '重', this.demoShip(r) ? 'Demo: no boats' : 'Tier ' + r.level, this.demoShip(r) ? '体験版では船を造れない' : r.level + ' 段が要る') + '</i>' : '') + '</span><span class="note">' + (EN.on ? (r.out ? '<strong>' + EN.cap(tn(r.out)) + '</strong> · ' : '') : '') + tf(r, 'note') + (fresh ? '<br><i class="fresh">' + tr('還剩 ' + Math.round(this.leftFrac(fixing) * 100) + '%，用過一半才能' + (r.mend ? '加固' : r.regrind ? (this.metalOf(fixing.n) ? '修' : '重磨') : '翻新'), Math.round(this.leftFrac(fixing) * 100) + '% left; it must be half worn before you can ' + (r.mend ? 'reinforce' : r.regrind ? (this.metalOf(fixing.n) ? 'repair' : 'regrind') : 'renew') + ' it', '残り ' + Math.round(this.leftFrac(fixing) * 100) + '%。半分使ってからでないと' + (r.mend ? '補強' : r.regrind ? (this.metalOf(fixing.n) ? '修理' : '研ぎ直し') : '新調') + 'できない') + '</i>' : '') + (r.regrind && this.activeTool() ? tr('（這把第 ' + (((this.activeTool().rg) || 0) + 1) + ' 次：' + Object.entries(this.needOf(r)).map(([k, v]) => k + ' ' + v).join('、') + '）', ' (' + EN.nth(((this.activeTool().rg) || 0) + 1) + ' time for this tool: ' + Object.entries(this.needOf(r)).map(([k, v]) => tn(k) + ' ' + v).join(', ') + ')', '（この一振りの ' + (((this.activeTool().rg) || 0) + 1) + ' 回目：' + Object.entries(this.needOf(r)).map(([k, v]) => tn(k) + ' ' + v).join('、') + '）') : '') + (r.mend && this.heldNet() ? '<br><i>' + tr('這張第 ' + ((this.heldNet().rf || 0) + 1) + ' 次：棉麻各 ' + this.mendCost(this.heldNet()) + (this.heldNet().dur === undefined ? '；還沒用過，不用固' : '，耐 ' + this.heldNet().dur + '／' + this.world.netDur(DB[ITEMS[this.heldNet().n].tile].net)), EN.nth((this.heldNet().rf || 0) + 1) + ' time for this net: ' + this.mendCost(this.heldNet()) + ' each of cotton and hemp' + (this.heldNet().dur === undefined ? '; never used, no need yet' : ', durability ' + this.heldNet().dur + '/' + this.world.netDur(DB[ITEMS[this.heldNet().n].tile].net)), 'この網の ' + ((this.heldNet().rf || 0) + 1) + ' 回目：綿と麻を各 ' + this.mendCost(this.heldNet()) + (this.heldNet().dur === undefined ? '。まだ使っていないので補強は要らない' : '、耐 ' + this.heldNet().dur + '／' + this.world.netDur(DB[ITEMS[this.heldNet().n].tile].net))) + '</i>' : '') + '</span><span class="btns">' + btns + '</span>';
         list.appendChild(row);
       });
+      list.querySelectorAll('a.mk').forEach(a => a.addEventListener('click', (ev) => { ev.preventDefault(); ev.stopPropagation(); const row = a.closest('.recipe'); this.craftJump(a.dataset.mk, row && row.dataset.id); }));   // v0.9.130 材料的連結
+      list.querySelectorAll('a.src').forEach(a => a.addEventListener('click', (ev) => { ev.preventDefault(); ev.stopPropagation(); if (this.srcOpen === a.dataset.src) { this.srcClose(); return; } this.srcPop(a.dataset.src, a); }));   // 採得到的、別的辦法得到的：小窗
+      this.srcClose();
+      { const bk = $('craft-back'), top = (this.craftBack || [])[(this.craftBack || []).length - 1], tr0 = top && G.RECIPES.find(x => x.id === top.id), nm = tr0 ? (tr0.out || tr0.title || '') : '';
+        if (bk) { bk.classList.toggle('hidden', !top); if (top) bk.textContent = nm ? tr('← 回到「' + nm + '」', '← Back to ' + tn(nm), '← 「' + tn(nm) + '」に戻る') : tr('← 回到剛才那一樣', '← Back', '← さっきのものに戻る'); } }
       list.querySelectorAll('button').forEach(b => b.addEventListener('click', (ev) => { ev.stopPropagation(); if (b.dataset.shipfix) { this.repairShip(this.player.ship); this.buildCraft(); return; } if (b.dataset.godfix !== undefined) { this.godFix(this.godsOwned()[+b.dataset.godfix]); return; } this.craft(b.dataset.r, b.dataset.c); }));
     }
     craft(id, choice) {
@@ -5136,13 +5257,19 @@
         this.barSig = ''; this.toast(tr('「' + out + '」翻新了', EN.cap(tn(out)) + ' renewed', '「' + tn(out) + '」を新調した'), tr('同一類衣甲只留一件：壽命回滿，損耗重新起算。　愜意 +', 'You keep only one of each kind of clothing or armour: its life is full again and wear starts over. Ease +', '同じ種類の衣と鎧は一つだけ残す：寿命は満ちに戻り、損耗は数え直し。　愜意 +') + this.shown('san', gain)); SFX.fuse();
         this.buildCraft(); this.buildBag(); return;
       }
-      if (!this.canAdd(out, n)) { this.message(tr(this.isShip(out) ? '船艙滿了（最多帶 ' + HOLD_MAX + ' 艘），造好了也沒處放。' : '囊已滿。', this.isShip(out) ? 'The hold is full (it carries at most ' + HOLD_MAX + ' boats); there’s nowhere to put a new one.' : 'Your bag is full.', this.isShip(out) ? '船倉がいっぱいで（最大 ' + HOLD_MAX + ' 艘）、造っても置き場がない。' : '袋がいっぱいだ。')); SFX.fail(); return; }
+      if (!this.canAdd(out, n) && !this.fitsAfter(r.need, out, n)) { this.message(tr(this.isShip(out) ? '船艙滿了（最多帶 ' + HOLD_MAX + ' 艘），造好了也沒處放。' : '囊已滿。', this.isShip(out) ? 'The hold is full (it carries at most ' + HOLD_MAX + ' boats); there’s nowhere to put a new one.' : 'Your bag is full.', this.isShip(out) ? '船倉がいっぱいで（最大 ' + HOLD_MAX + ' 艘）、造っても置き場がない。' : '袋がいっぱいだ。')); SFX.fail(); return; }
       if (r.food && p.food < r.food) { this.message(tr('太餓了，砌不動（要飽 ' + r.food + '）。', 'Too hungry to build (needs food ' + r.food + ').', '腹が減りすぎて、積めない（飽 ' + r.food + 'が要る）。')); SFX.fail(); return; }   // 台與階：耗力也耗飽
       for (const m in r.need) this.removeItem(m, r.need[m]);
       p.sta -= r.sta; if (r.food) p.food -= r.food; this.addItem(out, n); const gain = this.afterCraft(r);
       { const it = G.item(out); if (it && it.kind === 'wear' && !it.iron && !it.light) this.xing('初'); }   // 行字（v0.9.122）：裁衣之始（布、絲的衣，鐵甲燈帽不算）
       this.toast(tr('造了「' + out + '」' + (n > 1 ? ' ×' + n : ''), 'Made ' + tn(out) + (n > 1 ? ' ×' + n : ''), '「' + tn(out) + '」を作った' + (n > 1 ? ' ×' + n : '')), tr(G.item(out).flavor + '　愜意 +', (G.item(out).enFlavor ? G.item(out).enFlavor + ' ' : '') + 'Ease +', (G.item(out).jaFlavor || G.item(out).enFlavor || G.item(out).flavor) + '　愜意 +') + this.shown('san', gain)); SFX.fuse();
       this.buildCraft(); this.buildBag();
+    }
+    fitsAfter(need, out, n) {   // 材料拿掉以後放不放得下成品（v0.9.131 審查報告第 5 項：囊全滿、其中一格剛好是兩塊木，做木板會空出那一格，原本照「囊已滿」擋下）：試完原樣放回
+      const p = this.player, snap = JSON.stringify({ bag: p.bag, hold: p.hold || null }), sel0 = p.sel, hs0 = p.holdSel;
+      for (const m in need || {}) this.removeItem(m, need[m]);
+      const ok = this.canAdd(out, n), o = JSON.parse(snap); p.bag = o.bag; if (o.hold) p.hold = o.hold; p.sel = sel0; p.holdSel = hs0; this.barSig = '';
+      return ok;
     }
     afterCraft(r) {
       const p = this.player, now = this.world.time, e = p.craftLog[r.id], n = e && now - e.t <= 60 ? e.n + 1 : 1;
@@ -6467,7 +6594,8 @@
       const d0 = w.dayIdx(), tm = CAL.term(d0), n = tm.k * 3 + tm.hou, s = (p.wuhou || '').padEnd(72, '0');
       if (s[n] !== '1') p.wuhou = s.slice(0, n) + '1' + s.slice(n + 1); else if (s !== p.wuhou) p.wuhou = s;
       const f = p.firsts || (p.firsts = {}), wx = this.wxHere(), day = this.day(), first = (k, n2) => { if (!f[k]) { f[k] = day; this.message(tr('物候冊記下了：' + n2 + '。', 'Noted in your book of seasonal signs: ' + n2 + '.', '物候帳に記した：' + n2 + '。')); } };
-      if (G.GEN >= 3 && DB[w.get(p.x, p.y)].kind !== 'water' && !G.zoneAt(p.x, p.y, this.seed)) { const rg = G.regionAt(p.x, p.y, this.seed), R0 = p.regions || (p.regions = {}); if (rg && rg.name && !R0[rg.name]) { R0[rg.name] = { day, at: this.placeName() }; this.message(tr('見聞錄記下了：頭一回走進' + rg.name + '。', 'Noted in your journal: your first time in ' + tn(rg.name).replace(/^(?!the )/, 'the ') + '.', '見聞録に記した：はじめて' + tn(rg.name) + 'に足を踏み入れた。')); } }   // 到過的地域（v0.9.21）
+      // 五方（v0.9.131 審查報告第 6 項）：只記大陸上的地域——isleOf() 在本島、孤嶼、海上回空；原本用 regionAt()，整張紙都回「最近的地域」，人還站在本島草原就記了雪原、川原
+      if (G.GEN >= 3 && DB[w.get(p.x, p.y)].kind !== 'water' && !G.zoneAt(p.x, p.y, this.seed)) { const rg = G.isleOf(p.x, p.y, this.seed), R0 = p.regions || (p.regions = {}); if (rg && rg.name && !R0[rg.name]) { R0[rg.name] = { day, at: this.placeName() }; this.message(tr('見聞錄記下了：頭一回走進' + rg.name + '。', 'Noted in your journal: your first time in ' + tn(rg.name).replace(/^(?!the )/, 'the ') + '.', '見聞録に記した：はじめて' + tn(rg.name) + 'に足を踏み入れた。')); } }   // 到過的地域（v0.9.21）
       if (this.northSea(p.x, p.y) && DB[w.get(p.x, p.y)].kind === 'water') { const R0 = p.regions || (p.regions = {}); if (!R0['北冥']) { R0['北冥'] = { day, at: '北冥' }; this.message(tr('見聞錄記下了：到了北冥。', 'Noted in your journal: you reached the Northern Darkness.', '見聞録に記した：北冥に着いた。')); } }
       if (this.southSea(p.x, p.y) && DB[w.get(p.x, p.y)].kind === 'water') { const R0 = p.regions || (p.regions = {}); if (!R0['南冥']) { R0['南冥'] = { day, at: '南冥' }; this.message(tr('見聞錄記下了：到了南冥。', 'Noted in your journal: you reached the Southern Darkness.', '見聞録に記した：南冥に着いた。')); } }   // v0.9.26
       if (wx === 'snow') first('snow', tr('初雪', 'first snow', '初雪')); if (wx === 'thunder' || wx === 'dry') first('thunder', tr('初雷', 'first thunder', '初雷'));
@@ -6610,7 +6738,7 @@
         if (!$('start').classList.contains('hidden')) return;   // 起始頁的按鍵在 boot() 裡管
         if (Xfer.isOpen()) return;   // 匯出／匯入的視窗開著（v0.9.3）：打字、Esc 都歸它
         if (this.demoDone) { ev.preventDefault(); return; }   // 試玩到此（v0.9.38）：只剩「匯出這一局」「回到主頁」兩顆鈕
-        if ((ev.code === 'Slash' || ev.code === 'NumpadDivide' || ev.key === '/') && !this.xie) { ev.preventDefault(); this.snapshot(); return; }   // 一鍵截圖（v0.9.66 使用者提）：生存之道開著時 / 照舊跳到檢索框（那邊先攔下）
+        if ((ev.code === 'Backslash' || ev.code === 'IntlBackslash' || ev.key === '\\') && !this.xie) { ev.preventDefault(); this.snapshot(); return; }   // 一鍵截圖（v0.9.130 從 / 挪到 \：/ 讓給武器、農具互換）   // 一鍵截圖（v0.9.66 使用者提）：生存之道開著時 / 照舊跳到檢索框（那邊先攔下）
         if (this.player.dead) { if (ev.code === 'Enter' || ev.code === 'Space') { ev.preventDefault(); if (this.player.fallCause && this.diff.revive) this.fallPick('up'); else this.respawn(); } return; }
         if (this.flight && !this.paused) { ev.preventDefault(); return; }   // 騎鵬（v0.9.26）：飛的十六息裡按什麼都不作數；v0.9.34 自查：飛到一半暫停了（切走分頁），Esc 照樣關得掉暫停
         if (this.naming) {   // 取名框：v0.8.28 數字鍵挑；v0.8.29 一批十二個，鍵盤最上一排 1–9、0、−、= 挑，空白鍵換一批；Enter／E／Esc 第一個（一定要有個名字）
@@ -6661,6 +6789,7 @@
           const d = /^Digit([1-4])$/.exec(ev.code); if (d) { this.nongTab = NONG_TABS[+d[1] - 1][0]; this.renderNong(); } else if (['KeyK', 'Escape', 'KeyE'].indexOf(ev.code) >= 0) this.toggleNong();
           if (ev.code !== 'Tab') ev.preventDefault(); return; }
         if (ev.code === 'KeyK') { this.toggleNong(); ev.preventDefault(); return; }   // 農書（v0.9.19）
+        if (this.srcOpen && ev.code === 'Escape') { this.srcClose(); ev.preventDefault(); return; }   // v0.9.130 製作欄的小窗先收
         if (ev.code === 'Escape') {
           const open = ['help', 'map', 'journal', 'craft'].filter(id => !$(id).classList.contains('hidden'));
           if (open.length) open.forEach(id => $(id).classList.add('hidden')); else this.togglePause();
@@ -6696,6 +6825,7 @@
           case 'KeyR': this.sleep(); break;
           case 'KeyP': { const h = this.activeTool(); if (h && GODS.indexOf(h.n) >= 0) this.putAway(); else this.cycleGroup('weapon'); break; }   // P 換武器；拿著神兵時 P 收回
           case 'KeyO': this.cycleGroup('farm'); break;   // O 換農具（v0.6.4；N 是靜音）
+          case 'Slash': case 'NumpadDivide': this.swapArms(); break;   // v0.9.130 使用者定：/ 武器、農具互換（截圖挪到 \）
           case 'KeyL': this.drawGod(); break;
           case 'KeyY': this.toggleSling(); break;
           case 'KeyT': this.toggleGaze(); break;   // 觀天（v0.9.16）
@@ -6712,9 +6842,9 @@
         ev.preventDefault();
       });
       window.addEventListener('keyup', (ev) => { this.keys.delete(ev.code); if (this.gaze) this.gaze.held.delete(ev.code); });
-      { const sk = $('sky'), at = (ev) => [ev.clientX, ev.clientY];   // 觀星：拖曳轉頭、滾輪遠近、指著星看名字
+      { const sk = $('sky'), at = (ev) => { const v = window.XIEYI_ROT ? XIEYI_ROT.toView(ev.clientX, ev.clientY) : { x: ev.clientX, y: ev.clientY }; return [v.x, v.y]; };   // 觀星：拖曳轉頭、滾輪遠近、指著星看名字（v0.9.131 照轉過去的畫面座標）
         sk.addEventListener('mousedown', (ev) => { if (!this.gaze) return; this.gaze.drag = at(ev); this.gaze.mouse = at(ev); sk.classList.add('drag'); ev.preventDefault(); });
-        window.addEventListener('mousemove', (ev) => { const g = this.gaze; if (!g) return; g.mouse = at(ev); if (g.drag && this.sky && this.sky.F) { const k = (this.renderer.dpr || 1) / this.sky.F; g.az -= (ev.clientX - g.drag[0]) * k; g.alt = Math.max(GAZE_ALT_MIN, Math.min(GAZE_ALT_MAX, g.alt + (ev.clientY - g.drag[1]) * k)); g.drag = at(ev); } });
+        window.addEventListener('mousemove', (ev) => { const g = this.gaze; if (!g) return; g.mouse = at(ev); if (g.drag && this.sky && this.sky.F) { const k = (this.renderer.dpr || 1) / this.sky.F, m = g.mouse; g.az -= (m[0] - g.drag[0]) * k; g.alt = Math.max(GAZE_ALT_MIN, Math.min(GAZE_ALT_MAX, g.alt + (m[1] - g.drag[1]) * k)); g.drag = at(ev); } });
         window.addEventListener('mouseup', () => { if (this.gaze) this.gaze.drag = null; sk.classList.remove('drag'); });
         sk.addEventListener('wheel', (ev) => { if (!this.gaze) return; this.gazeZoom(ev.deltaY < 0 ? 1 : -1); ev.preventDefault(); }, { passive: false });
         sk.addEventListener('contextmenu', (ev) => ev.preventDefault()); }
@@ -6724,7 +6854,7 @@
       cv.addEventListener('mousedown', (ev) => {
         if (this.paused || this.flight || this.player.dead || this.player.knock > 0) return;   // 騎鵬（v0.9.26）飛著的時候點了不算
         const r = this.renderer, T = r.tile, p = this.player, q = this.unTilt(ev.clientX, ev.clientY);   // 共工的空把畫面斜了，點的地方照轉回來算（v0.9）
-        const fx = (q.x - (r.w / 2 - r.camX * T)) / T, fy = (q.y - (r.h / 2 - r.camY * T)) / T;
+        const fx = (q.x - (r.w / 2 - r.camX * T)) / T, fy = (q.y - ((r.cy0 ? r.cy0() : r.h / 2) - r.camY * T)) / T;   // v0.9.132 手機矮畫面的中心往上挪
         let ent = null, bd = 0.75;   // 點到會動的生靈（照牠畫在哪裡算，魄摸不著不算）
         for (const e of this.ents.list) { if (e.type === '魄') continue; const big = e.type === '牛', bx = big ? e.bx / 2 : 0, by = big ? e.by / 2 : 0, dd = Math.hypot(e.rx - bx + 0.5 - fx, e.ry - by + 0.5 - fy) - (big ? 0.5 : 0); if (dd < bd) { bd = dd; ent = e; } }   // 野牛照身子的中間算，兩格都點得到
         const wx = ent ? ent.x : Math.floor(fx), wy = ent ? ent.y : Math.floor(fy), d = U.cheb(wx, wy, p.x, p.y);
@@ -6746,11 +6876,15 @@
       $('map-in').addEventListener('click', () => this.zoomMap(1)); $('map-guide').addEventListener('click', () => this.toggleGuide()); $('map-out').addEventListener('click', () => this.zoomMap(-1));   // v0.8.24 大地圖放大縮小
       { const cv = $('bigmap'); let drag = null;
         cv.addEventListener('wheel', (ev) => { ev.preventDefault(); this.zoomMap(ev.deltaY < 0 ? 1 : -1); }, { passive: false });
-        cv.addEventListener('pointerdown', (ev) => { if (this.mapZoom) { drag = { x: ev.clientX, y: ev.clientY }; cv.setPointerCapture(ev.pointerId); } });
-        cv.addEventListener('pointermove', (ev) => { if (!drag) return; const v = this.renderer.mapView, k = cv.width / cv.getBoundingClientRect().width / (v ? v.px : 1), dx = Math.round((drag.x - ev.clientX) * k), dy = Math.round((drag.y - ev.clientY) * k);
+        const P = (ev) => (window.XIEYI_ROT ? XIEYI_ROT.toView(ev.clientX, ev.clientY) : { x: ev.clientX, y: ev.clientY });   // v0.9.131 手機直拿轉成橫向：照畫面的座標拖
+        cv.addEventListener('pointerdown', (ev) => { if (this.mapZoom) { drag = P(ev); cv.setPointerCapture(ev.pointerId); } });
+        cv.addEventListener('pointermove', (ev) => { if (!drag) return; const v = this.renderer.mapView, q = P(ev), k = cv.width / (cv.clientWidth || cv.getBoundingClientRect().width) / (v ? v.px : 1), dx = Math.round((drag.x - q.x) * k), dy = Math.round((drag.y - q.y) * k);
           if (dx || dy) { const pan = this.mapPan || (this.mapPan = { x: 0, y: 0 }); pan.x += dx; pan.y += dy; drag.x -= dx / k; drag.y -= dy / k; this.renderer.drawBigMap(this, cv); } });
         const up = () => { drag = null; }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); }
       $('craft-close').addEventListener('click', () => this.toggleCraft());
+      $('craft-back').addEventListener('click', (ev) => { ev.stopPropagation(); this.craftReturn(); });   // v0.9.130
+      $('craft').addEventListener('click', (ev) => { if (this.srcOpen && !ev.target.closest('#craft-pop')) this.srcClose(); });   // 怎麼得到的小窗：點別處收起
+      $('craft-list').addEventListener('scroll', () => { if (this.srcOpen) this.srcPlace(); }, { passive: true });   // 清單捲了，小窗跟著連結走
       $('chest-close').addEventListener('click', () => this.closeChest());
       $('stove-close').addEventListener('click', () => this.closeStove());
       $('kiln-close').addEventListener('click', () => this.closeKiln());
@@ -6771,6 +6905,7 @@
       $('pause-resume').addEventListener('click', () => this.togglePause());
       $('pause-amb').addEventListener('input', (e) => { if (window.AMB) { AMB.setVol(e.target.value); this.ambVolUI(); } });   // 背景聲的大小（v0.9.116）
       $('pause-help').addEventListener('click', () => $('help').classList.toggle('hidden'));
+      { const b = $('pause-tut'); if (b) b.addEventListener('click', () => { if (!window.TUT) return; if (this.userPaused) this.togglePause(); TUT.offer(this, true); }); }   // v0.9.129 教程：暫停面板隨時再走一遍
       $('pause-export').addEventListener('click', () => {   // v0.9.3 匯出這一局：先存一次，再把這一格存成檔案
         const ok = this.save() !== false;
         if (this.tabGone) { Xfer.openExport(this.slot, this.saveObj()); Xfer.note(tr('別的分頁接手了「繼續遊戲」，這個分頁不再存檔；這裡匯出的是這個分頁眼前的這一局。', 'Another tab has taken over “Continue”, so this tab no longer saves; what you export here is the game in front of you in this tab.', '別のタブが「続きから」を引き継いだので、このタブはもう保存しない。ここで書き出すのは、このタブでいま目の前にある一局。')); return; }   // v0.9.62：原本讀「繼續遊戲」那一格，匯出的是別的分頁的局
@@ -6793,9 +6928,14 @@
       $('fogask-no').addEventListener('click', () => this.fogRefuse());
       $('voyage-back').addEventListener('click', () => { this.voyArm = false; this.voyageArmUI(); $('voyage').classList.add('hidden'); this.paused = false; this.message(tr('回頭。再開出去就走了。', 'You turn back. Sail out again and you’ll be gone for good.', '引き返した。もう一度漕ぎ出せば、もう戻れない。')); });
       $('voyage-new').addEventListener('click', () => { if (!this.voyArm) { this.voyArm = true; this.voyageArmUI(); return; }   // v0.9.105 使用者定：渡海要先問一聲，按兩次才渡
+        if (!this.ownsSave()) {   // v0.9.131 審查報告第 2 項：別的分頁接手了這一局，這個分頁的進度是舊的——不渡、不清任何存檔（原本照清「繼續遊戲」，清掉的是那個分頁的）
+          this.tabLost(); this.voyArm = false; this.voyageArmUI();
+          $('voyage-text').innerHTML += tr('<br><b class="warn">別的分頁接著玩這一局了：這個分頁的進度是舊的，不能從這裡渡海（也不清任何存檔）。到那個分頁渡，或重新整理這裡。</b>', '<br><b class="warn">Another tab has taken over this game, so this tab’s progress is out of date: you can’t sail out from here (and no save is cleared). Sail from that tab, or reload this one.</b>', '<br><b class="warn">別のタブがこの一局を引き継いだ。このタブの進み具合は古いので、ここからは海を渡れない（セーブも消さない）。あちらのタブで渡るか、ここを再読み込みしよう。</b>');
+          return;
+        }
         try { localStorage.setItem(CARRY_KEY, this.player.cour + '@' + this.home + (this.test ? '' : ':n')); localStorage.setItem(CARRY_CLK_KEY, JSON.stringify({ t: this.clock == null ? null : U.r4(this.clock), low: this.player.lowDiff, no: this.lhbNo || undefined, slot: this.home })); } catch (e) { $('voyage-text').innerHTML += tr('<br><b class="warn">瀏覽器存不進去了，膽氣帶不走——這一格先不清。到起始頁刪一格或匯出、騰出空間再開出去。</b>', '<br><b class="warn">The browser can’t save any more, so your courage can’t come with you; this slot is left as it is. Delete or export a slot on the start page to make room, then sail out again.</b>', '<br><b class="warn">ブラウザにもう保存できないため、胆力を持っていけない。このスロットはそのままにしておく。タイトルでスロットを一つ削除するか書き出して空きを作り、それから漕ぎ出そう。</b>'); this.saveFail(); return; } this.frozen = true; Game.clearSave(0); { const st = Game.slotState(this.home); if (st && st.s && sameGame(st.s, this)) Game.clearSave(this.home); } try { localStorage.setItem(SLOT_KEY, String(this.home)); } catch (e) { /* ignore */ } location.reload(); });   // v0.9.41：清掉「繼續遊戲」；這一局出自的那格存的是這座島，也清掉（從前清這一格），落筆就寫回那格   // v0.9.35 自查：帶走的膽氣寫不進去就不清舊存檔（原本照清，新島膽氣是 0、舊的也沒了）   // 這一格清掉，重載後還選著它，落筆就寫回這格   // v0.9.62：出自的那一格存的是這一局才清（原本照「上回存在哪格」判斷：存到過別格就不清，讀回舊島第一日；那一格換成別局（匯入）了照清）
     }
-    cycle(d) { const p = this.player; if (p.bag.length) p.sel = (p.sel + d + p.bag.length) % p.bag.length; if (p.holdSel >= 0) { p.holdSel = -1; this.holdSig = ''; } this.buildBag(); }   // 換囊格就不選船艙裡的船
+    cycle(d) { const p = this.player; this.stats.picked = (this.stats.picked || 0) + 1; if (p.bag.length) p.sel = (p.sel + d + p.bag.length) % p.bag.length; if (p.holdSel >= 0) { p.holdSel = -1; this.holdSig = ''; } this.buildBag(); }   // 換囊格就不選船艙裡的船
     // 背景聲（v0.9.116 使用者定放進遊戲；聲音本身在 src/amb.js）：照人站的地方挑一處，每半息看一回，同一處要連著一息才換（走過交界不會來回跳），
     // 換的時候交疊三息淡入淡出；屋外下雨壓一半，暫停或開著介面壓到三成；靜音收起。
     ambTick(dt, halt) {
@@ -7001,22 +7141,24 @@
           el.title = EN.on ? this.tipOf(s.n) + (s.n === '果' && !s.inf ? '\n' + this.fruitNote(s) : this.aged(s.n) && !s.inf ? '\n' + this.grainNote(s) : s.q ? '\n' + (s.q === 'new' ? (EN.ja ? '新穀で作った：一食の効き目は三割減' : 'Made with new grain: its meal buff cuts by 30%') : (EN.ja ? '古米で作った：一食の効き目は一割五分減だけ' : 'Made with aged grain: its meal buff cuts only 15%')) : '') + (s.store ? (EN.ja ? '\n中身：' : '\nInside: ') + s.store.map(x => tn(x.n) + (x.inf ? ' ∞' : ' ×' + x.c)).join(EN.ja ? '、' : ', ') : '')
             : it.flavor + (s.n === '果' && !s.inf ? '\n' + this.fruitNote(s) : this.aged(s.n) && !s.inf ? '\n' + this.grainNote(s) : s.q ? '\n' + (s.q === 'new' ? '新穀做的：這一頓少三成' : '陳穀做的：這一頓只少一成五') : '') + (s.store ? '\n裡面：' + s.store.map(x => x.n + (x.inf ? '∞' : '×' + x.c)).join('、') : '');
         }
-        el.addEventListener('mousedown', (ev) => { ev.stopPropagation(); if (!s) return; if (this.isTool(s.n) && this.equipFromBag(i)) return; p.sel = i; p.holdSel = -1; this.holdSig = ''; this.buildBag(); });
+        el.addEventListener('mousedown', (ev) => { ev.stopPropagation(); if (!s) return; if (this.isTool(s.n) && this.equipFromBag(i)) return; p.sel = i; this.stats.picked = (this.stats.picked || 0) + 1; p.holdSel = -1; this.holdSig = ''; this.buildBag(); });
         bar.appendChild(el);
       }
       const tb = $('toolbar'); tb.innerHTML = '';
       this.sortTools();
-      const nWeap = p.tools.filter(s => this.toolGroup(s.n) !== 'farm').length, mkTag = (t, tip) => { const l = document.createElement('span'); l.className = 'rowlabel sub'; l.textContent = t; l.title = tip; return l; };
+      { const held = p.tools[p.tool]; if (held) (this.lastArm = this.lastArm || {})[this.toolGroup(held.n)] = held; }   // v0.9.130：記著兩段各自上回拿的那把（/ 互換、手柄 L2／R2 拿出時用）
+      const nWeap = p.tools.filter(s => this.toolGroup(s.n) !== 'farm').length, nFarm = p.tools.length - nWeap, TS = Math.max(this.toolSlots(), nWeap + Math.max(nFarm, TOOL_KEEP)), wShow = Math.max(nWeap, TS - Math.max(nFarm, TOOL_KEEP)), mkTag = (t, tip) => { const l = document.createElement('span'); l.className = 'rowlabel sub'; l.textContent = t; l.title = tip; return l; };
       tb.appendChild(mkTag(tr('武', 'arms', '武'), tr('武器：刀、劍、彈弓、神兵。P 換', 'Weapons: sabers, swords, dagger-axes, the slingshot, divine weapons. P to switch', '武器：刀、剣、戈、パチンコ、神兵。P で切り替え')));
-      for (let i = 0; i < this.toolSlots(); i++) {
-        if (i === nWeap) tb.appendChild(mkTag(tr('農', 'farm', '農'), tr('農具：鎬、鋤、斧。O 換', 'Farm tools: picks, hoes, axes. O to switch', '農具：つるはし、鍬、斧。O で切り替え')));
-        const s = p.tools[i], el = document.createElement('div');
-        el.className = 'slot bag tool' + (s ? '' : ' empty') + (s && i === p.tool ? ' sel' : '');
+      for (let k = 0; k < TS; k++) {   // v0.9.130：前 wShow 格是武器那一段（空的也留著）、後面是農具那一段（至少兩格）
+        const i = k < wShow ? (k < nWeap ? k : -1) : (k - wShow < nFarm ? nWeap + k - wShow : -1);
+        if (k === wShow) tb.appendChild(mkTag(tr('農', 'farm', '農'), tr('農具：鎬、鋤、斧。O 換', 'Farm tools: picks, hoes, axes. O to switch', '農具：つるはし、鍬、斧。O で切り替え')));
+        const s = i >= 0 ? p.tools[i] : null, el = document.createElement('div');
+        el.className = 'slot bag tool' + (s ? '' : ' empty') + (s && i === p.tool ? ' sel' : '') + (k < wShow ? ' arm' : ' farm');
         if (s) {
           const it = ITEMS[s.n];
           el.innerHTML = '<span class="ch' + (s.n.length > 1 ? ' word' : '') + (s.n.length > 2 ? ' long' : '') + '" data-han>' + s.n + '</span><span class="cost">' + tr('耐 ', '', '耐 ') + Math.ceil(s.dur) + '</span><i class="ring' + (s.dur / it.dur <= 0.25 ? ' low' : '') + '" style="--p:' + Math.round(100 * s.dur / it.dur) + '%"></i>'; el.classList.add('ringed');
           el.title = EN.on ? this.tipOf(s.n) + (EN.ja ? '\n（押せば手に持ち、もう一度押せば素手。右クリックで袋へ戻す）' : '\n(click to hold it, click again for empty hands; right-click to move it back to the bag)') : it.flavor + '（點一下手持，再點一下空手；右鍵移回囊）';
-        } else el.title = tr('具欄：武器與農具共用這些格子；P 換武器、O 換農具', 'Tool belt: weapons and farm tools share these slots. P switches weapons, O farm tools', '道具欄：武器と農具でこの枠を共用する。P で武器、O で農具を切り替え');
+        } else el.title = tr('具欄：武器與農具共用這些格子（各至少留兩格）；P 換武器、O 換農具、/ 兩樣互換', 'Tool belt: weapons and farm tools share these slots (each keeps at least two). P switches weapons, O farm tools, / swaps between them', '道具欄：武器と農具でこの枠を共用する（それぞれ二枠以上残す）。P で武器、O で農具を切り替え、/ で両者を入れ替え');
         el.addEventListener('mousedown', (ev) => { ev.stopPropagation(); if (!s) return; if (ev.button === 2) { this.unequipToBag(i); return; } p.tool = (p.tool === i) ? -1 : i; this.buildBag(); });
         el.addEventListener('contextmenu', (ev) => ev.preventDefault());
         tb.appendChild(el);
@@ -7301,10 +7443,7 @@
     // ---------- 存檔 ----------
     save(slot) {   // slot：抄到別的格（暫停面板「存到」，v0.8）；不給就存在這一局的格。v0.9.2：抄進測試格的那一份記成測試格（讀進來就是測試格）
       if (this.frozen) return;   // 正在換難度、要重新讀檔（v0.8.2）：別再存回去
-      if (!slot || slot === this.slot) {   // 別的分頁接手了這一格（v0.9.35）：不存，免得蓋掉那邊的進度
-        let own = null; try { own = localStorage.getItem(TAB_KEY + '.' + this.slot); } catch (e) { own = null; }
-        if (own && own !== this.tabId) { this.tabLost(); return false; }
-      }
+      if ((!slot || slot === this.slot) && !this.ownsSave()) { this.tabLost(); return false; }   // 別的分頁接手了這一格（v0.9.35）：不存，免得蓋掉那邊的進度
       const p = this.player;
       try {
         localStorage.setItem(Game.slotKey(slot || this.slot), JSON.stringify(this.saveObj(slot)));
@@ -7318,6 +7457,10 @@
       return { v: SAVE_V, ver: GAME_VER, shipFix: 1, seed: this.seed, gid: this.gid, played: this.played, clock: this.clock == null ? undefined : U.r4(this.clock), clockNo: this.lhbNo || undefined, lhb: this.lhbRec || undefined, home: slot ? undefined : this.home, mark: slot ? undefined : this.mark || undefined, diff: this.diff.key, demo: this.demo() ? 1 : undefined, test: (this.test || (slot && slot !== this.slot && TEST_SLOTS.indexOf(slot) >= 0)) || undefined, savedAt: Date.now(), brief: this.brief(), world: this.world.serialize(), ents: this.ents.serialize(), chase: this.demoDone ? undefined : this.pursuit(),
           player: { x: p.x, y: p.y, fx: p.fx, fy: p.fy, hp: p.hp, food: p.food, warm: p.warm, sta: p.sta, staMax: p.staMax, san: p.san, cour: p.cour, bag: p.bag, sel: p.sel, home: p.home, readSteles: p.readSteles,
             places: p.places, isles: p.isles, isleNews: p.isleNews, zones: p.zones, zoneNews: p.zoneNews, creatures: p.creatures, raftTaken: p.raftTaken, dragon: p.dragon, azure: p.azure, bai: p.bai, zhu: p.zhu, deathKeep: p.deathKeep, fallCause: p.fallCause || undefined, yu: p.yu || undefined, cun: p.cun || undefined, fight: p.fight, bosses: p.bosses, feats: p.feats, inBoss: p.inBoss, bossOut: p.bossOut, bossDeclined: p.bossDeclined, bossBuff: p.bossBuff, trialTries: p.trialTries, gates: p.gates, gateCredit: p.gateCredit || undefined, masses: p.masses, massOrder: p.massOrder, massNames: p.massNames, gold: p.gold || undefined, hardOnly: !!p.hardOnly, lowDiff: p.lowDiff, gongLost: p.gongLost, trophies: p.trophies, dead: p.dead, deadText: p.deadText, xuan: p.xuan, scrolls: p.scrolls, xuanjia: p.xuanjia, wish: p.wish, redeemed: p.redeemed, key2: p.key2, gongStele: p.gongStele, pavilion: p.pavilion, puppet: p.puppet, jingOld: p.jingOld, jingFor: p.jingFor, shade9: p.shade9, jingCour: p.jingCour, testKit: p.testKit, scaleTaken: p.scaleTaken, bed: p.bed, codex: p.codex, finished: p.finished, deaths: p.deaths, burn: p.burn, lastDay: p.lastDay, poisonT: p.poisonT, heatT: p.heatT, poisonPer: p.poisonPer, poisonBy: p.poisonBy || undefined, sailing: p.sailing, tools: p.tools, tool: p.tool, decayAt: p.decayAt, worn: p.worn, hitWin: p.hitWin, totemOff: p.totemOff, pouches: p.pouches, noGhostUntil: p.noGhostUntil, sanBoostUntil: U.r4(p.sanBoostUntil || 0), hpMax: p.hpMax, pillsMade: p.pillsMade, pillsEaten: p.pillsEaten, inFog: p.inFog, ship: p.ship, hold: p.hold || [], nestHints: p.nestHints, swimming: p.swimming, swimT: p.swimT, swimShips: p.swimShips || 0, meal: p.meal || undefined, sideAt: p.sideAt, fishLog: p.fishLog || undefined, mealN: p.mealN || undefined, wuhou: p.wuhou || undefined, visits: p.visits || undefined, firsts: p.firsts || undefined, readRain: p.readRain, readNight: p.readNight, plaqueDay: p.plaqueDay, granDay: p.granDay, jiao: p.jiao, kun: p.kun, rare: p.rare, regions: p.regions, xiu: p.xiu, zhong: p.zhong, tut: p.tut || undefined, idle: p.idle || undefined, awake: p.awake ? U.r4(p.awake) : undefined, stillT: p.stillT ? U.r4(p.stillT) : undefined, stillX: p.stillT ? p.stillX : undefined, stillY: p.stillT ? p.stillY : undefined, snowT: p.snowT ? U.r4(p.snowT) : undefined, knock: p.knock > 0 ? U.r4(p.knock) : undefined, chokeT: p.chokeT > 0 ? U.r4(p.chokeT) : undefined, chokePer: p.chokeT > 0 ? p.chokePer : undefined, chokeBy: p.chokeT > 0 && p.chokeBy || undefined, fearT: p.fearT > 0 ? U.r4(p.fearT) : undefined, confuseT: p.confuseT > 0 ? U.r4(p.confuseT) : undefined, snuffT: p.snuffT > 0 ? U.r4(p.snuffT) : undefined, craftLog: this.craftLogKeep(), warned: p.warned && typeof p.warned === 'object' && Object.keys(p.warned).length ? p.warned : undefined }, stats: this.stats };   // v0.9.62：醒著幾日讀得回來；窒、懼、亂、吹熄、製作的愜意遞減也存（原本一讀檔就甩掉）
+    }
+    ownsSave() {   // 這個分頁還能不能寫這一局的存檔（v0.9.131 抽出來：save()、渡海都問這裡；審查報告第 2 項：舊分頁渡海時清掉了新分頁的「繼續遊戲」）
+      let own = null; try { own = localStorage.getItem(TAB_KEY + '.' + this.slot); } catch (e) { own = null; }
+      return !own || own === this.tabId;
     }
     tabLost() {   // 同一格在別的分頁讀進去了：這個分頁從此不存，說一聲（只說一回）
       if (this.tabGone) return; this.tabGone = true;
@@ -7419,6 +7562,10 @@
       for (const k of ['x', 'y', 'fx', 'fy', 'hp', 'food', 'warm', 'sta', 'staMax', 'san', 'cour', 'bag', 'hold', 'nestHints', 'sel', 'home', 'readSteles', 'places', 'isles', 'isleNews', 'zones', 'zoneNews', 'creatures', 'raftTaken', 'dragon', 'azure', 'bai', 'zhu', 'deathKeep', 'fallCause', 'fight', 'bosses', 'feats', 'inBoss', 'bossOut', 'bossDeclined', 'bossBuff', 'roundPenal', 'bound', 'trialTries', 'gates', 'gateCredit', 'masses', 'massOrder', 'massNames', 'gold', 'hardOnly', 'lowDiff', 'gongLost', 'trophies', 'dead', 'deadText', 'xuan', 'jing', 'scrolls', 'xuanjia', 'wish', 'redeemed', 'key2', 'gongStele', 'pavilion', 'puppet', 'jingOld', 'jingFor', 'shade9', 'jingCour', 'testKit', 'scaleTaken', 'bed', 'codex', 'finished', 'deaths', 'burn', 'lastDay', 'poisonT', 'poisonPer', 'poisonBy', 'heatT', 'sailing', 'tools', 'tool', 'decayAt', 'worn', 'hitWin', 'totemOff', 'pouches', 'noGhostUntil', 'sanBoostUntil', 'hpMax', 'pillsMade', 'pillsEaten', 'inFog', 'ship', 'swimming', 'swimT', 'swimShips', 'meal', 'sideAt', 'fishLog', 'mealN', 'wuhou', 'visits', 'firsts', 'readRain', 'readNight', 'plaqueDay', 'granDay', 'jiao', 'kun', 'rare', 'regions', 'xiu', 'zhong', 'tut', 'idle', 'awake', 'stillT', 'stillX', 'stillY', 'snowT', 'knock', 'chokeT', 'chokePer', 'chokeBy', 'fearT', 'confuseT', 'snuffT', 'craftLog', 'warned', 'yu', 'cun']) if (sp[k] !== undefined) p[k] = sp[k];   // v0.9.63 使用者定：一次性的提示（warned）也存，讀檔不再說第二次
       if (Array.isArray(p.feats)) for (const f of p.feats) if (f && typeof f.text === 'string') f.text = Game.diffRename(f.text);   // v0.9.67 難度改名：舊戰績裡寫的難度跟著改
       this.fixNums();   // v0.9.35：數值壞了（NaN 存成 null、小數座標、字串）照預設補，不再卡死或一死再死
+      if (p.regions && typeof p.regions === 'object' && G.REGION_NAMES) {   // v0.9.131 審查報告第 6 項：從前在本島、孤嶼上也照「最近的地域」記了五方，記下的地名只有地貌（例如「草原」）；大陸上記的會帶地域名。不帶的清掉
+        const EN_R = { '大漠': 'desert', '火山': 'volcano', '川原': 'river plain', '雪原': 'snowfield', '青野': 'green wild' };
+        for (const r of Object.values(G.REGION_NAMES)) { const e = p.regions[r]; if (!e || typeof e !== 'object' || typeof e.at !== 'string') continue; const at = e.at.toLowerCase(); if (at.indexOf(r) < 0 && at.indexOf(EN_R[r] || '\u0000') < 0) delete p.regions[r]; }
+      }
       { const ok = (v) => typeof v === 'number' && isFinite(v) && v >= 0;   // v0.9.62：窒懼亂吹熄、製作紀錄也存了，照型別收；影子的窒毒（試煉不存檔）與戰事已了的魔王窒不帶進來
         for (const k of ['chokeT', 'chokePer', 'fearT', 'confuseT', 'snuffT']) if (p[k] !== undefined && !ok(p[k])) p[k] = 0;
         if (p.chokeBy && (typeof p.chokeBy !== 'object' || p.chokeBy.shade || (p.chokeBy.big && !p.fight))) { p.chokeT = 0; p.chokePer = 0; p.chokeBy = null; }
@@ -7624,7 +7771,7 @@
   const XFER_KIND = 'xieyi-save';
   // v0.9.126 整包：把一個瀏覽器裡這一服的 xieyi.* 原樣包成一份，另一個連結一次讀進來（v0.9.127 使用者定：原連結就是第一章、不換連結、遊戲裡不提搬家；留著給第二章的新連結帶存檔用）。
   // keys 是 localStorage 的鍵與原文；八格與「繼續遊戲」照原格號讀進來，成就、龍虎榜跟這裡的併，設定只補這裡沒有的
-  const BUNDLE_KIND = 'xieyi-bundle', BUNDLE_PREFS = ['xieyi.slot', 'xieyi.lang', 'xieyi.amb', 'xieyi.pad2', 'xieyi.helpmode'];
+  const BUNDLE_KIND = 'xieyi-bundle', BUNDLE_PREFS = ['xieyi.slot', 'xieyi.lang', 'xieyi.amb', 'xieyi.pad2', 'xieyi.helpmode', 'xieyi.touchpad'];   // v0.9.132 加觸控搖桿的開關
   // 生存之道的檢索與目錄（v0.9.8 使用者要的）：目錄照三大段與每一條開頭的粗體字列出，點了捲過去、閃一下；
   //   檢索框打字就只留下含那些字的條目（空白隔開的幾個詞都要有），簡繁都找得到；找到的字用 CSS 的標示（::highlight）畫底色，不動文字節點（免得跟簡繁轉換打架）
   // v0.9.119 使用者要的：生存之道右上角多一套「專題」檢索（原本的打字檢索照留）——大類（武器、器物、生產……）點進去是細類，細類列出條目、點了只看那幾條。
@@ -7900,18 +8047,18 @@
       return '';
     },
     // v0.9.126 整包：先算好哪幾份讀得進哪一格（place 給了就照它挑格，桌面版 import 資料夾用：放第一個空格）
-    bundlePlan(b, place) {
-      const K = b.keys, items = [], skip = [], used = new Set();
+    bundlePlan(b, place) {   // place(存檔, 原本哪格, 用掉的格, 原文)：回放哪一格；-1 沒有空格（v0.9.131：記在 left）、-2 這一份已經讀進來過（記在 dup）
+      const K = b.keys, items = [], skip = [], used = new Set(); let left = 0, dup = 0;
       for (let n = 0; n <= SAVE_SLOTS; n++) {
         const raw = K[Game.slotKey(n)]; if (typeof raw !== 'string') continue;
         const where = n === 0 ? tr('「繼續遊戲」', '“Continue”', '「続きから」') : tr('第' + SLOT_NAMES[n] + '格', 'slot ' + n, 'スロット' + n);
         const r = this.parse(raw); if (r.why || !r.save) { skip.push(where + tr('：', ': ', '：') + (r.why || tr('讀不出來', 'can’t be read', '読めない'))); continue; }
-        const to = place ? place(r.save, n, used) : n; if (to < 0) { skip.push(where + tr('：', ': ', '：') + tr('沒有空格放', 'no empty slot for it', '空きスロットがない')); continue; }
+        const to = place ? place(r.save, n, used, raw) : n; if (to === -2) { dup++; continue; } if (to < 0) { left++; skip.push(where + tr('：', ': ', '：') + tr('沒有空格放', 'no empty slot for it', '空きスロットがない')); continue; }
         const bad = this.refuse(r.save, to); if (bad) { skip.push(where + tr('：', ': ', '：') + bad); continue; }
         used.add(to); items.push({ from: n, n: to, save: r.save, raw, over: !!Game.slotState(to) });
       }
       const ach = typeof K['xieyi.ach'] === 'string' ? K['xieyi.ach'] : null, lhb = typeof K['xieyi.lhb'] === 'string' ? K['xieyi.lhb'] : null;
-      return { items, skip, ach, lhb, over: items.filter(it => it.over) };
+      return { items, skip, ach, lhb, over: items.filter(it => it.over), left, dup };
     },
     bundleApply(b, plan) {   // 回寫不進去的那幾份（空陣列＝全進了）
       const failed = [];
@@ -8039,6 +8186,10 @@
   // ---------- 啟動畫面 ----------
   function boot() {
     const q = new URLSearchParams(location.search);
+    // v0.9.131 審查報告第 1 項：網址的 autostart（測試、錄影用）只認 1——原本只要帶了這個參數（連 autostart=0）就清掉上次玩的那一格開新局，「繼續遊戲」也跟著換掉；
+    // 現在只開在空格、「繼續遊戲」空著時才開，否則停在起始頁說一聲；要蓋掉（冒煙測試）另帶 over=1。用過就從網址拿掉，「返回首頁」重新載入時不會再開一次
+    const AUTO = /^(1|true|yes|on)$/i.test(q.get('autostart') || ''), AUTO_OVER = AUTO && q.get('over') === '1';
+    if (q.has('autostart') || q.has('over')) try { const u = new URL(location.href); u.searchParams.delete('autostart'); u.searchParams.delete('over'); history.replaceState(history.state, '', u.pathname + u.search + u.hash); } catch (e) { /* ignore */ }
     const bk = Game.backupOld();   // v0.9.20：改版前的存檔先抄一份備份
     const saves = [null], bads = [null]; for (let n = 1; n <= SAVE_SLOTS; n++) { const st = Game.slotState(n); saves[n] = (st && st.s) || null; bads[n] = st && st.bad ? st : null; }   // bads：有東西卻讀不進的格（v0.9.35）
     let live = null, liveBad = null; { const st = Game.slotState(0); live = (st && st.s) || null; liveBad = st && st.bad ? st : null; }   // v0.9.41「繼續遊戲」
@@ -8062,16 +8213,26 @@
         const nm = tr('「' + f.name.slice(0, 60) + '」', '“' + f.name.slice(0, 60) + '”: ', '「' + f.name.slice(0, 60) + '」'), r = Xfer.parse(f.text);   // 寫進 textContent，不必跳脫
         if (r.why) { skip.push(nm + r.why); tag(f, 'bad'); continue; }
         if (r.bundle) {   // v0.9.126 整包（網頁版匯出的一個瀏覽器的全部）：每一份放第一個空格（「繼續遊戲」空著就照放回去），成就龍虎榜照併；一份都放不進就留著下回再讀
-          const plan = Xfer.bundlePlan(r.bundle, (sv, from, used) => {
+          const IN_DONE = 'xieyi.disk.inbox';   // v0.9.131：整包讀到一半時，記這個檔裡哪幾份讀過了（xieyi.disk.* 不寫成存檔檔、不上雲）
+          let inDone = {}; try { inDone = JSON.parse(localStorage.getItem(IN_DONE) || '{}') || {}; } catch (e) { inDone = {}; }
+          const had = Array.isArray(inDone[f.name]) ? inDone[f.name] : [];
+          const plan = Xfer.bundlePlan(r.bundle, (sv, from, used, raw) => {
+            if (had.indexOf(from) >= 0) return -2;   // 上回已經讀進來的那幾份不再放一次
+            for (let k = 0; k <= SAVE_SLOTS; k++) { let v = null; try { v = localStorage.getItem(Game.slotKey(k)); } catch (e) { v = null; } if (v === raw) return -2; }
             if (from === 0 && !live && !liveBad && !used.has(0)) return 0;
             for (let k = 1; k <= SAVE_SLOTS; k++) if (!saves[k] && !bads[k] && !used.has(k) && (sv.test ? TEST_SLOTS.indexOf(k) >= 0 : TEST_SLOTS.indexOf(k) < 0)) return k;
             return -1;
           });
+          if (!plan.items.length && !plan.left && plan.dup) { tag(f, 'done'); delete inDone[f.name]; try { localStorage.setItem(IN_DONE, JSON.stringify(inDone)); } catch (e) { /* ignore */ } continue; }   // 全都讀過了（上回讀到一半、這回騰出空格前就已補齊）
           if (!plan.items.length && !plan.ach && !plan.lhb) { skip.push(nm + (plan.skip.join('；') || tr('整包裡沒有讀得進來的', 'nothing in the bundle could be read in', '一括ファイルに読み込めるものがない'))); continue; }
           const failed = Xfer.bundleApply(r.bundle, plan);
           for (const it of plan.items) if (failed.indexOf(it) < 0) { if (it.n === 0) { live = it.save; liveBad = null; } else { saves[it.n] = it.save; bads[it.n] = null; } got.push(it.n === 0 ? tr('繼續遊戲', 'Continue', '続きから') : tr('第' + SLOT_NAMES[it.n] + '格', 'slot ' + it.n, 'スロット' + it.n)); }
           if (plan.skip.length || failed.length) skip.push(nm + plan.skip.concat(failed.map(it => tr('第' + SLOT_NAMES[it.n] + '格寫不進去', 'slot ' + it.n + ' couldn’t be written', 'スロット' + it.n + 'に書き込めなかった'))).join('；'));
-          tag(f, 'done'); continue;
+          // v0.9.131 審查報告第 3 項：還有沒空格放的（或寫不進去的）就先不標 .done，留在 import 資料夾，騰出空格再開遊戲接著讀（讀過的那幾份照原文認得，不會再放一次）；原本照標，剩下的就再也不讀
+          { const now = had.concat(plan.items.filter(it => failed.indexOf(it) < 0).map(it => it.from)); if (plan.left || failed.length) inDone[f.name] = now; else delete inDone[f.name]; try { if (Object.keys(inDone).length) localStorage.setItem(IN_DONE, JSON.stringify(inDone)); else localStorage.removeItem(IN_DONE); } catch (e) { /* ignore */ } }
+          if (plan.left || failed.length) skip.push(nm + tr('還有' + (plan.left + failed.length) + '份沒讀進來，檔案留在 import 資料夾；騰出空格再開遊戲會接著讀。', EN.pl(plan.left + failed.length, 'save') + ' not read in yet; the file stays in the import folder, and once you free a slot the rest is read in the next time the game opens.', 'まだ' + (plan.left + failed.length) + '件読み込めていない。ファイルは import フォルダに残し、スロットを空けて次にゲームを開けば続きを読み込む。'));
+          else tag(f, 'done');
+          continue;
         }
         let n = 0; for (let k = 1; k <= SAVE_SLOTS && !n; k++) if (!saves[k] && !bads[k] && !Xfer.refuse(r.save, k) && (r.save.test || TEST_SLOTS.indexOf(k) < 0)) n = k;
         if (!n) { const why = Xfer.refuse(r.save, 1) && !TEST_SLOTS.length ? Xfer.refuse(r.save, 1) : ''; if (why) tag(f, 'bad'); skip.push(nm + (why || tr('八格都滿了，刪一格再開遊戲就讀得進來。', 'all eight slots are full; delete one and restart the game to read it in.', '八つのスロットがすべて埋まっている。一つ消してからゲームを起動し直せば読み込まれる。'))); continue; }
@@ -8121,6 +8282,7 @@
       if (!useSave) {   // 開場的兩句只在新開的局說（v0.9.9 自查：從前讀檔接著玩也說，第十五日還在講第幾夜起有魄）
         game.toast(tr('墨畫蒼生', 'InkWild', '墨畫蒼生'), tr('取木、取棉、取石子；砌磚、造床、磨劍。第 ' + game.diff.ghost + ' 夜起有魄，備好火把。按 H 看生存之道。' + (game.demo() ? '試玩只有本島，到第' + CAL.cn(game.demoNights()) + '夜過完。' : ''), 'Gather wood, cotton and pebbles; lay bricks, build a bed, grind a sword. Wraiths come from night ' + game.diff.ghost + ' — have torches ready. Press H for The Way to Survive.' + (game.demo() ? ' The demo is the home island only, until the end of night ' + game.demoNights() + '.' : ''), '木を取り、綿を取り、小石を取る。煉瓦を積み、寝床を作り、剣を研ぐ。' + game.diff.ghost + '夜目から魄が出る。松明を用意しておこう。H で「生存の道」を開ける。' + (game.demo() ? '体験版は本島だけ、' + game.demoNights() + '夜目が明けるまで。' : '')), 7000);
         setTimeout(() => { if (game) game.toast(tr('聽說島上有一座塔', 'They say there is a tower on the island', '島には塔が一つあるという'), tr('從塔上能看見整座本島。黃昏時跟著雀走。', 'From the tower you can see the whole home island. At dusk, follow the sparrows.', '塔に登れば本島がまるごと見える。夕暮れには雀について行こう。'), 8000); }, 5000);
+        if (window.TUT && (q.get('tut') || !AUTO)) TUT.offer(game, !!q.get('tut'));   // v0.9.129 開局問要不要教程（鍵盤／手柄；看過的不再問，?tut=1 一定問）；網址帶 autostart 的（測試、錄影）不問
       }
       window.addEventListener('beforeunload', () => game.save());
       document.addEventListener('visibilitychange', () => { if (document.hidden) game.save(); });
@@ -8128,6 +8290,7 @@
     // 八格存檔（v0.8）：每格寫島號、難度、第幾日、膽氣第幾重、死過幾次、存檔時刻。點格子選它；「繼續」讀那格；「落筆」寫進選著的格，格裡有存檔要再按一次才覆蓋；「刪」也要按兩次
     const disarm = () => { if (!armed) return; armed.el.textContent = armed.text; armed.el.classList.remove('arm'); clearTimeout(armed.t); armed = null; };
     const arm = (el, text) => { disarm(); armed = { el, text: el.textContent, t: setTimeout(disarm, 3000) }; el.textContent = text; el.classList.add('arm'); };
+    const NEW_HERE = () => tr('在這格落筆', 'Begin here', 'ここで書きはじめる');   // v0.9.129（main 是 v0.10.1）：「存檔」裡每一格都能直接開新局
     // 選著的那一格要說的話（在「存檔」裡點過格時，落筆旁邊也照這個寫）
     const slotMsg = (n) => bads[n] ? tr('第' + SLOT_NAMES[n] + '格的' + Game.badText(bads[n]) + '。可以匯出原文；落筆會覆蓋它，要按兩次。', 'Slot ' + n + ': ' + Game.badText(bads[n]) + '. You can export the raw text; Begin will overwrite it (press twice).', 'スロット' + n + '：' + Game.badText(bads[n]) + '。原文は書き出せる。「書きはじめる」で上書きするなら二度押す。') : stray(saves[n], n) ? tr('第' + SLOT_NAMES[n] + '格是測試的局，這一服不能接著玩；落筆會覆蓋它。', 'Slot ' + n + ' is a test game, and this server can’t carry it on; Begin will overwrite it.', 'スロット' + n + 'はテストの一局で、このサーバーでは続けられない。「書きはじめる」で上書きされる。') : Game.demoBeyond(saves[n]) ? tr('第' + SLOT_NAMES[n] + '格' + Game.demoBeyond(saves[n]) + '，試玩不能接著玩；可以匯出，帶到完整版。落筆會覆蓋它。', 'Slot ' + n + ' is ' + Game.demoBeyond(saves[n]) + ', so the demo can’t carry it on; you can export it to the full game. Begin will overwrite it.', 'スロット' + n + 'は' + Game.demoBeyond(saves[n]) + 'ため、体験版では続けられない。書き出して製品版へ持っていける。「書きはじめる」で上書きされる。') : saves[n] ? tr('第' + SLOT_NAMES[n] + '格有存檔，落筆會覆蓋它。', 'Slot ' + n + ' has a save; Begin will overwrite it.', 'スロット' + n + 'にはセーブがある。「書きはじめる」で上書きされる。') : tr('落筆寫在第' + SLOT_NAMES[n] + '格。', 'Begin writes to slot ' + n + '.', 'スロット' + n + 'に書きはじめる。');
     // v0.9.68：八格收進「存檔」，看不到格子——沒在裡面點過格，落筆寫第一個空格（測試格不算）；都滿了才照選著的那格（上回玩的），照舊按兩次才覆蓋
@@ -8178,16 +8341,17 @@
         if (s) {
           const m = Game.summary(s);
           const from = s.backup ? (SLOT_NAMES[s.backup.from] ? s.backup.from : '?') : 0, fromZh = s.backup ? (SLOT_NAMES[s.backup.from] || '？') : '';
-          card.innerHTML = '<div class="save-no">' + tr(SLOT_NAMES[n], String(n), String(n)) + '</div><div class="save-body">' + (tst ? '<span class="testmark">' + tr('測試', 'test', 'テスト') + '</span>' : '') + (lost && !over ? '<span class="testmark" title="' + tr('這一服沒有測試格了：測試的局不能在正式格裡接著玩，可以匯出或刪掉', 'This server has no test slots now: a test game can’t be carried on in a regular slot; you can export or delete it', 'このサーバーにはもうテストスロットがない：テストの一局は通常のスロットでは続けられない。書き出すか削除しよう') + '">' + tr('測試 · 不能接著玩', 'test · can’t continue', 'テスト · 続けられない') + '</span>' : '') + (over ? '<span class="testmark" title="' + tr(over + '：試玩不能接著玩，可以匯出，帶到完整版', over + ': the demo can’t carry it on; export it to the full game', over + '：体験版では続けられない。書き出して製品版へ持っていける') + '">' + tr('超出試玩 · 可匯出', 'past the demo · can export', '体験版の範囲外 · 書き出し可') + '</span>' : '') + (s.backup ? '<span class="bakmark" title="' + tr('改版前的原樣，從第' + fromZh + '格抄來的', 'As it was before the update, copied from slot ' + from, '更新前の元のまま。スロット' + from + 'から写したもの') + '">' + tr('備份 · 原第' + fromZh + '格', 'backup · from slot ' + from, 'バックアップ · 元はスロット' + from) + '</span>' : '') + '<b>' + tr('島', 'Island', '島') + ' #' + esc(m.seed) + '</b> · ' + m.diff + '<br>' + esc(m.dayText) + ' · ' + tr('膽氣第 ' + esc(m.level) + ' 重', 'courage tier ' + esc(m.level), '胆力 ' + esc(m.level) + ' 段') + (m.redeemed ? tr(' · 已還願', ' · vow fulfilled', ' · 願ほどき済み') : m.key2 ? tr(' · 得' + KEY2.name, ' · holds ' + tn(KEY2.name), ' · ' + tn(KEY2.name) + 'を得た') : '') + '<br><span class="dim small">' + (m.deaths ? tr('死過 ' + esc(m.deaths) + ' 次 · ', 'died ' + EN.pl(m.deaths, 'time') + ' · ', '死んだ回数 ' + esc(m.deaths) + ' · ') : '') + (m.whenText ? tr('存於 ', 'saved ', '保存 ') + esc(m.whenText) : '') + '</span>' + (live && sameGame(s, live) ? '<br><span class="livemark">' + tr('這一局正在「繼續遊戲」', 'this game is the one in “Continue”', 'この一局は「続きから」に入っている') + '</span>' : '') + '</div><div class="save-btns"><button class="save-go">' + tr('讀這格', 'Load', 'ロード') + '</button><button class="save-out ghost">' + tr('匯出', 'Export', '書き出す') + '</button><button class="save-del ghost">' + tr('刪', 'Delete', '削除') + '</button></div>';
+          card.innerHTML = '<div class="save-no">' + tr(SLOT_NAMES[n], String(n), String(n)) + '</div><div class="save-body">' + (tst ? '<span class="testmark">' + tr('測試', 'test', 'テスト') + '</span>' : '') + (lost && !over ? '<span class="testmark" title="' + tr('這一服沒有測試格了：測試的局不能在正式格裡接著玩，可以匯出或刪掉', 'This server has no test slots now: a test game can’t be carried on in a regular slot; you can export or delete it', 'このサーバーにはもうテストスロットがない：テストの一局は通常のスロットでは続けられない。書き出すか削除しよう') + '">' + tr('測試 · 不能接著玩', 'test · can’t continue', 'テスト · 続けられない') + '</span>' : '') + (over ? '<span class="testmark" title="' + tr(over + '：試玩不能接著玩，可以匯出，帶到完整版', over + ': the demo can’t carry it on; export it to the full game', over + '：体験版では続けられない。書き出して製品版へ持っていける') + '">' + tr('超出試玩 · 可匯出', 'past the demo · can export', '体験版の範囲外 · 書き出し可') + '</span>' : '') + (s.backup ? '<span class="bakmark" title="' + tr('改版前的原樣，從第' + fromZh + '格抄來的', 'As it was before the update, copied from slot ' + from, '更新前の元のまま。スロット' + from + 'から写したもの') + '">' + tr('備份 · 原第' + fromZh + '格', 'backup · from slot ' + from, 'バックアップ · 元はスロット' + from) + '</span>' : '') + '<b>' + tr('島', 'Island', '島') + ' #' + esc(m.seed) + '</b> · ' + m.diff + '<br>' + esc(m.dayText) + ' · ' + tr('膽氣第 ' + esc(m.level) + ' 重', 'courage tier ' + esc(m.level), '胆力 ' + esc(m.level) + ' 段') + (m.redeemed ? tr(' · 已還願', ' · vow fulfilled', ' · 願ほどき済み') : m.key2 ? tr(' · 得' + KEY2.name, ' · holds ' + tn(KEY2.name), ' · ' + tn(KEY2.name) + 'を得た') : '') + '<br><span class="dim small">' + (m.deaths ? tr('死過 ' + esc(m.deaths) + ' 次 · ', 'died ' + EN.pl(m.deaths, 'time') + ' · ', '死んだ回数 ' + esc(m.deaths) + ' · ') : '') + (m.whenText ? tr('存於 ', 'saved ', '保存 ') + esc(m.whenText) : '') + '</span>' + (live && sameGame(s, live) ? '<br><span class="livemark">' + tr('這一局正在「繼續遊戲」', 'this game is the one in “Continue”', 'この一局は「続きから」に入っている') + '</span>' : '') + '</div><div class="save-btns"><button class="save-go">' + tr('讀這格', 'Load', 'ロード') + '</button><button class="save-new ghost">' + NEW_HERE() + '</button><button class="save-out ghost">' + tr('匯出', 'Export', '書き出す') + '</button><button class="save-del ghost">' + tr('刪', 'Delete', '削除') + '</button></div>';
           if (lost) { const b = card.querySelector('.save-go'); b.disabled = true; b.title = over ? tr(over + '：試玩不能接著玩', over + ': the demo can’t carry it on', over + '：体験版では続けられない') : tr('測試的局不能在正式格裡接著玩', 'A test game can’t be carried on in a regular slot', 'テストの一局は通常のスロットでは続けられない'); }
           card.querySelector('.save-go').addEventListener('click', (ev) => { ev.stopPropagation(); const b = ev.currentTarget, again = armed && armed.el === b; if (refresh()) return; if (lost) { pick(n, true); return; } if (liveUnsaved() && !again) { pick(n, true); arm(b, tr('再按一次照樣讀', 'Press again to load anyway', 'もう一度押すとそのままロード')); say(liveWarn('讀第' + SLOT_NAMES[n] + '格', 'loading slot ' + n, 'スロット' + n + 'をロードする')); return; } disarm(); pick(n, true); start(s.seed, true); });   // v0.9.41：「繼續遊戲」裡有沒存進格子的進度，讀別格要按兩次
           card.querySelector('.save-out').addEventListener('click', (ev) => { ev.stopPropagation(); disarm(); pick(n, true); Xfer.openExport(n); });   // v0.9.3
           card.querySelector('.save-del').addEventListener('click', (ev) => { ev.stopPropagation(); const b = ev.currentTarget; if (armed && armed.el === b) { disarm(); if (refresh()) return; Game.clearSave(n); saves[n] = null; renderLive(); renderSaves(); pick(n, true); } else { pick(n, true); arm(b, tr('真的刪？', 'Really delete?', '本当に削除する？')); } });
         } else if (bads[n]) {   // 有東西卻讀不進（v0.9.35）：不當空格，原文匯得出來，刪要按兩次
-          card.className = 'save-card bad'; card.innerHTML = '<div class="save-no">' + tr(SLOT_NAMES[n], String(n), String(n)) + '</div><div class="save-body"><span class="testmark">' + Game.badLabel(bads[n].bad) + '</span><b>' + (bads[n].bad === 'newer' ? tr('新版的存檔', 'A newer save', '新しい版のセーブ') : bads[n].bad === 'old' ? tr('舊格式的存檔', 'An old-format save', '古い形式のセーブ') : (bads[n].bad === 'paper' || bads[n].bad === 'full') && bads[n].keep ? Game.badBrief(bads[n].keep) : tr('壞掉的存檔', 'A broken save', '壊れたセーブ')) + '</b><br><span class="dim small">' + esc(Game.badText(bads[n])) + tr('。', '.', '。') + '</span></div><div class="save-btns"><button class="save-out ghost">' + tr('匯出原文', 'Export raw', '原文を書き出す') + '</button><button class="save-del ghost">' + tr('刪', 'Delete', '削除') + '</button></div>';
+          card.className = 'save-card bad'; card.innerHTML = '<div class="save-no">' + tr(SLOT_NAMES[n], String(n), String(n)) + '</div><div class="save-body"><span class="testmark">' + Game.badLabel(bads[n].bad) + '</span><b>' + (bads[n].bad === 'newer' ? tr('新版的存檔', 'A newer save', '新しい版のセーブ') : bads[n].bad === 'old' ? tr('舊格式的存檔', 'An old-format save', '古い形式のセーブ') : (bads[n].bad === 'paper' || bads[n].bad === 'full') && bads[n].keep ? Game.badBrief(bads[n].keep) : tr('壞掉的存檔', 'A broken save', '壊れたセーブ')) + '</b><br><span class="dim small">' + esc(Game.badText(bads[n])) + tr('。', '.', '。') + '</span></div><div class="save-btns"><button class="save-new ghost">' + NEW_HERE() + '</button><button class="save-out ghost">' + tr('匯出原文', 'Export raw', '原文を書き出す') + '</button><button class="save-del ghost">' + tr('刪', 'Delete', '削除') + '</button></div>';
           card.querySelector('.save-out').addEventListener('click', (ev) => { ev.stopPropagation(); disarm(); pick(n, true); Xfer.openRaw(n, bads[n]); });
           card.querySelector('.save-del').addEventListener('click', (ev) => { ev.stopPropagation(); const b = ev.currentTarget; if (armed && armed.el === b) { disarm(); if (refresh()) return; Game.clearSave(n); bads[n] = null; renderLive(); renderSaves(); pick(n, true); } else { pick(n, true); arm(b, tr('真的刪？', 'Really delete?', '本当に削除する？')); } });
-        } else card.innerHTML = '<div class="save-no">' + tr(SLOT_NAMES[n], String(n), String(n)) + '</div><div class="save-body">' + (tst ? tr('<span class="testmark">測試</span><b>測試格</b><br>不會死、膽氣無窮，採到的東西無數個。', '<span class="testmark">test</span><b>Test slot</b><br>No dying, endless courage, and everything you gather is unlimited.', '<span class="testmark">テスト</span><b>テストスロット</b><br>死なない、胆力は無限、採ったものは無数。') : tr('<b>空格</b><br>選這一格，落筆開新島。', '<b>Empty</b><br>Select this slot, then Begin a new island.', '<b>空き</b><br>このスロットを選んで「書きはじめる」と、新しい島が始まる。')) + '</div>';
+        } else card.innerHTML = '<div class="save-no">' + tr(SLOT_NAMES[n], String(n), String(n)) + '</div><div class="save-body">' + (tst ? tr('<span class="testmark">測試</span><b>測試格</b><br>不會死、膽氣無窮，採到的東西無數個。', '<span class="testmark">test</span><b>Test slot</b><br>No dying, endless courage, and everything you gather is unlimited.', '<span class="testmark">テスト</span><b>テストスロット</b><br>死なない、胆力は無限、採ったものは無数。') : tr('<b>空格</b><br>在這一格落筆開新島：難度、島號照首頁選的。', '<b>Empty</b><br>Begin a new island in this slot, with the difficulty and island number chosen on the start page.', '<b>空き</b><br>このスロットで新しい島を書きはじめる。難易度と島の番号はタイトル画面で選んだもの。')) + '</div><div class="save-btns"><button class="save-new">' + NEW_HERE() + '</button></div>';
+        { const nb = card.querySelector('.save-new'); if (nb) nb.addEventListener('click', (ev) => { ev.stopPropagation(); if (!(armed && armed.el === nb)) pick(n, true); begin(n, nb); }); }   // v0.9.129（main 是 v0.10.1）使用者：開新局時在「存檔」裡就能挑開在哪一格（第二下不再 pick：pick 會收回第一下）
         card.addEventListener('click', () => pick(n, true));
         box.appendChild(card);
       }
@@ -8205,8 +8369,10 @@
     const seedInput = $('seed');
     seedInput.value = q.get('seed') || String(Math.floor(Math.random() * 1e6));
     const newGame = (t) => { slot = t; Game.clearSave(t); saves[t] = null; bads[t] = null; let s = parseInt(seedInput.value, 10); if (isNaN(s)) s = Array.from(seedInput.value).reduce((a, c) => (a * 31 + c.charCodeAt(0)) | 0, 7); start(s, false); };
-    $('btn-new').addEventListener('click', () => { if (game) return; if (refresh()) return; const b = $('btn-new'), t = target(), has = !!(saves[t] || bads[t]), un = liveUnsaved(); if ((has || un) && !(armed && armed.el === b)) { arm(b, has && un ? tr('覆蓋第' + SLOT_NAMES[t] + '格與繼續遊戲？', 'Overwrite slot ' + t + ' and Continue?', 'スロット' + t + 'と「続きから」を上書きする？') : has ? tr('覆蓋第' + SLOT_NAMES[t] + '格？', 'Overwrite slot ' + t + '?', 'スロット' + t + 'を上書きする？') : tr('蓋掉繼續遊戲？', 'Replace Continue?', '「続きから」を上書きする？')); if (un) say(liveWarn('落筆開新島', 'beginning a new island', '新しい島を書きはじめる')); return; } disarm(); newGame(t); });   // v0.9.68：寫在 target()（沒在「存檔」裡點過格就是第一個空格）   // v0.9.41：「繼續遊戲」有沒存進格子的進度，也要按兩次
-    window.addEventListener('keydown', (ev) => { if (game || ev.code !== 'Enter' || Xfer.isOpen() || !$('achpanel').classList.contains('hidden') || !$('lhbpanel').classList.contains('hidden')) return; ev.preventDefault(); if (savesOpen()) { const go = document.querySelector('.save-card[data-slot="' + slot + '"] .save-go'); if (go && !go.disabled) go.click(); else pick(slot, true); return; }   /* v0.9.68：「存檔」開著時回車讀選著的那一格 */ if (refresh()) return; if (live && !liveLost()) start(live.seed, true, true); else if (saves[slot]) start(saves[slot].seed, true); else if (bads[slot]) pick(slot); else if (!live) $('btn-new').click(); });   // v0.9.62：「繼續遊戲」超出試玩或是測試的局時，回車改讀選著的那一格（原本什麼都不做）；選著的是空格就不動，免得一按就蓋掉它   // v0.9.41：回車先接著「繼續遊戲」；沒有才照舊（選著的格有存檔就讀，空的就落筆；讀不出來的格不動它）   // 回車：選著的格有存檔就繼續，空的就落筆；讀不出來的格不動它（v0.9.35，原本當空格直接落筆）
+    const begin = (t, b) => { if (game) return; if (refresh()) return; const has = !!(saves[t] || bads[t]), un = liveUnsaved(); if ((has || un) && !(armed && armed.el === b)) { arm(b, has && un ? tr('覆蓋第' + SLOT_NAMES[t] + '格與繼續遊戲？', 'Overwrite slot ' + t + ' and Continue?', 'スロット' + t + 'と「続きから」を上書きする？') : has ? tr('覆蓋第' + SLOT_NAMES[t] + '格？', 'Overwrite slot ' + t + '?', 'スロット' + t + 'を上書きする？') : tr('蓋掉繼續遊戲？', 'Replace Continue?', '「続きから」を上書きする？')); if (un) say(liveWarn('落筆開新島', 'beginning a new island', '新しい島を書きはじめる')); return; } disarm(); newGame(t); };   // v0.9.68：寫在 target()（沒在「存檔」裡點過格就是第一個空格）   // v0.9.41：「繼續遊戲」有沒存進格子的進度，也要按兩次   // v0.9.129（main 是 v0.10.1）：抽出來給「存檔」裡每一格的「在這格落筆」共用
+    $('btn-new').addEventListener('click', () => begin(target(), $('btn-new')));
+    window.addEventListener('keydown', (ev) => { if (ev.code === 'Enter' && ev.target && ev.target !== document.body && ev.target.closest && ev.target.closest('button, a[href], select, summary, input[type=checkbox], input[type=radio]')) return;   // v0.9.131 審查報告第 7 項：Tab 到「宗師」按 Enter，原本這裡先攔下來（preventDefault 連按鈕本身的點擊也擋掉）、照「人間」開局；焦點在按鈕上就讓按鈕自己處理
+      if (game || ev.code !== 'Enter' || Xfer.isOpen() || !$('achpanel').classList.contains('hidden') || !$('lhbpanel').classList.contains('hidden')) return; ev.preventDefault(); if (savesOpen()) { const go = document.querySelector('.save-card[data-slot="' + slot + '"] .save-go'); if (go && !go.disabled) go.click(); else pick(slot, true); return; }   /* v0.9.68：「存檔」開著時回車讀選著的那一格 */ if (refresh()) return; if (live && !liveLost()) start(live.seed, true, true); else if (saves[slot]) start(saves[slot].seed, true); else if (bads[slot]) pick(slot); else if (!live) $('btn-new').click(); });   // v0.9.62：「繼續遊戲」超出試玩或是測試的局時，回車改讀選著的那一格（原本什麼都不做）；選著的是空格就不動，免得一按就蓋掉它   // v0.9.41：回車先接著「繼續遊戲」；沒有才照舊（選著的格有存檔就讀，空的就落筆；讀不出來的格不動它）   // 回車：選著的格有存檔就繼續，空的就落筆；讀不出來的格不動它（v0.9.35，原本當空格直接落筆）
     // v0.9.68「存檔」：點開才看得到八格；Esc、點外面、「合上」收起來（匯出匯入的視窗開著時 Esc 先關它）
     const savesBox = $('savepanel'), savesOpen = () => !savesBox.classList.contains('hidden');
     const openSaves = () => { if (game) return; disarm(); refresh(); savesBox.classList.remove('hidden'); const t = target(); $('saves-hint').textContent = chosen || t === slot ? slotMsg(slot) : tr((saves[slot] ? '上回玩的是第' + SLOT_NAMES[slot] + '格。' : '') + '落筆寫在第' + SLOT_NAMES[t] + '格（第一個空格）；點一格就改寫在那一格。', (saves[slot] ? 'Last played: slot ' + slot + '. ' : '') + 'Begin writes to slot ' + t + ' (the first empty one); click a slot to write there instead.', (saves[slot] ? '前回遊んだのはスロット' + slot + '。' : '') + 'スロット' + t + '（最初の空き）に書きはじめる。スロットをクリックすればそこに書く。'); };   // 沒點過格：說清楚落筆寫哪一格（不一定是框起來的那格）
@@ -8287,7 +8453,13 @@
     } else if (rs >= 1 && rs <= SAVE_SLOTS && saves[rs]) {   // 遊戲裡換了難度：直接接著玩那一格（v0.8.2；比網址上的 autostart 優先，重新載入時網址還在）
       const from = saves[rs].diffFrom; pick(rs); start(saves[rs].seed, true);
       if (game && from && Object.prototype.hasOwnProperty.call(DIFF, from)) game.toast(tr('難度換成了' + game.diff.name, 'Difficulty is now ' + tn(game.diff.name), '難易度を' + tn(game.diff.name) + 'に変えた'), tr('從' + DIFF[from].name + '換過來：第幾日、幾時都照舊；一日 ' + game.diff.day + ' 息。', 'Changed from ' + tn(DIFF[from].name) + ': the day and the hour are as they were; a day is now ' + game.diff.day + ' seconds.', tn(DIFF[from].name) + 'から変えた：何日目か、何時かはそのまま。一日は ' + game.diff.day + ' 秒になった。'), 8000);
-    } else if (q.get('autostart')) { Game.clearSave(slot); saves[slot] = null; start(parseInt(q.get('seed') || '42', 10), false); }
+    } else if (AUTO) {
+      let t = 0; const qs = parseInt(q.get('slot'), 10);
+      if (AUTO_OVER) t = slot;
+      else for (const k of [qs >= 1 && qs <= SAVE_SLOTS ? qs : slot].concat(Array.from({ length: SAVE_SLOTS }, (_, i) => i + 1))) if (!saves[k] && !bads[k]) { t = k; break; }
+      if (t && (AUTO_OVER || (!live && !liveBad))) { if (AUTO_OVER) Game.clearSave(t); slot = t; saves[t] = null; bads[t] = null; start(parseInt(q.get('seed') || '42', 10), false); }
+      else say(tr('網址要自動開一局新島，可是' + (t ? '「繼續遊戲」裡有一局' : '八格都有存檔') + '——不蓋掉它，停在起始頁。要開新島，按「落筆」。', 'The link asks to start a new island automatically, but ' + (t ? 'there is a game in Continue' : 'all eight slots hold saves') + ', so nothing is overwritten and you stay on the start page. To begin a new island, press Begin.', 'リンクが新しい島を自動で始めようとしたが、' + (t ? '「続きから」に一局ある' : '八つのスロットがすべて埋まっている') + 'ので、何も上書きせずタイトルにとどまった。新しい島を始めるなら「書きはじめる」を押す。'));
+    }
   }
   // v0.9.46 起始頁一筆一筆寫出水：最後一步做完就收尾（.inked）：拿掉遮罩、帆不再掛著動畫，停下來的那一格跟原圖逐點相同
   // （套著遮罩、留著動畫時邊緣的反鋸齒會差一點）；減少動態效果時 style.css 直接不套。v0.9.46–v0.9.48 帆最後出來、看帆；

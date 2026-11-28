@@ -66,6 +66,7 @@
   const GALE_P = 0.06, GALE_MAX = 3, BREEZE_P = 0.18, GALE_RUIN_P = 0.0002, GALE_SCARE_P = 0.003, GALE_RUIN_R = 40, HOUSE_MAX = 38;
   const DIR8 = [[0, -1, '北'], [1, -1, '東北'], [1, 0, '東'], [1, 1, '東南'], [0, 1, '南'], [-1, 1, '西南'], [-1, 0, '西'], [-1, -1, '西北']];
   const DIR8_EN = ['north', 'northeast', 'east', 'southeast', 'south', 'southwest', 'west', 'northwest'];   // v0.9.82 英文   // 狂風把人往哪裡吹；風名照它從哪裡來（往南吹的是北風）
+  const SEEN_R = 11.7;   // v0.9.137 使用者定：走過的地方在地圖上畫出的寬度加三成（原本 9 格）
   const SEEN_STEP = 6;   // v0.9.6：走過的地圖每半息記一次、或離上回記的地方六格就記（船快 2.5 倍時半息能走九到十六格）
   // 一日多長（v0.6.10 看難度）：以日計的長度（霧障一日、雨四分之一到一日、雨停一到四日）跟著換
   const setDay = (sec) => { DAY = sec; FOG_LIFE = DAY; RAIN_MIN = DAY * 0.25; RAIN_MAX = DAY * 1.0; RAIN_GAP_MIN = DAY * 1.0; RAIN_GAP_MAX = DAY * 4.0; };
@@ -137,6 +138,7 @@
       this.shelves = new Map();  // "x,y" -> 灶、鼎（v0.8.15）的柴架：最多四格 [{ n, c }]，存著的燃料點一下就燒
       this.shelfSlots = SHELF_SLOTS; this.stoveCap = STOVE_CAP;
       this.bags = new Map();     // "x,y" -> 落在地上的囊（物品列表）
+      this.tossed = new Map();   // "x,y" -> 扔出來的小囊 { until: 幾時散, was: 底下原本的字 }（v0.9.141 使用者定：十九日沒人撿就散）
       this.purses = new Map();   // "x,y" -> 死後的荷包 { until: 幾時沒了, was: 底下原本的字 }（v0.8.27：重生後十八日內）
       this.weirs = new Map();    // "x,y" -> 魚梁下一次有魚的時間
       this.steps = new Map();    // "x,y" -> 走過的次數（走多了就成路）
@@ -470,8 +472,9 @@
       const i = (y - cy * CH) * CH + (x - cx * CH);
       return (b[i >> 3] & (1 << (i & 7))) !== 0;
     }
-    markSeen(px, py, r) {
-      for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+    markSeen(px, py, r) {   // v0.9.137：r 可以帶小數（走路的 SEEN_R），格子照整數走
+      const n = Math.floor(r);
+      for (let dy = -n; dy <= n; dy++) for (let dx = -n; dx <= n; dx++) {
         if (dx * dx + dy * dy > r * r) continue;
         const x = px + dx, y = py + dy, cx = Math.floor(x / CH), cy = Math.floor(y / CH);
         const i = (y - cy * CH) * CH + (x - cx * CH), b = this.seenBits(cx, cy);
@@ -571,7 +574,7 @@
     lightNear(x, y, r) {
       for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) {
         const d = this.info(x + i, y + j);
-        if ((d.light > 0 || this.isBurning(x + i, y + j) || this.stoveLit(x + i, y + j)) && this.clear(x + i, y + j, x, y)) return true;
+        if (((d.light > 0 && !d.faint) || this.isBurning(x + i, y + j) || this.stoveLit(x + i, y + j)) && this.clear(x + i, y + j, x, y)) return true;   // v0.9.142：燐那種淡光（faint）不算燈
       }
       return false;
     }
@@ -730,7 +733,7 @@
       let best = null;
       for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) {
         const d = this.info(x + i, y + j);
-        if (!(d.light > 0 || this.isBurning(x + i, y + j) || this.stoveLit(x + i, y + j))) continue;
+        if (!((d.light > 0 && !d.faint) || this.isBurning(x + i, y + j) || this.stoveLit(x + i, y + j))) continue;   // v0.9.142：淡光不算（霧不躲它）
         const dist = Math.hypot(i, j); if (!best || dist < best.d) best = { x: x + i, y: y + j, d: dist };
       }
       return best;
@@ -979,7 +982,7 @@
         for (const f of this.fogs.values()) { f.x += Math.cos(f.ang) * v * dt; f.y += Math.sin(f.ang) * v * dt; f.age += dt * k; }
       }
       this.acc += dt; this.seenAcc += dt;
-      if (this.seenAcc >= 0.5 || Math.max(Math.abs(px - this.seenX), Math.abs(py - this.seenY)) >= SEEN_STEP) { this.seenAcc = 0; this.seenX = px; this.seenY = py; this.markSeen(px, py, 9); }   // v0.9.6 船快了：半息走不到六格才照時間記，免得走過的地圖斷成一顆一顆
+      if (this.seenAcc >= 0.5 || Math.max(Math.abs(px - this.seenX), Math.abs(py - this.seenY)) >= SEEN_STEP) { this.seenAcc = 0; this.seenX = px; this.seenY = py; this.markSeen(px, py, SEEN_R); }   // v0.9.6 船快了：半息走不到六格才照時間記，免得走過的地圖斷成一顆一顆
       while (this.acc >= STEP) { this.acc -= STEP; this.step(px, py); }
     }
 
@@ -1113,7 +1116,7 @@
       const cats = [...this.cats.values()].map(c => [c.x, c.y, U.r4(c.t)]);
       const trays = {}; for (const [k, r] of this.trays) if (r.n || r.leaf || r.cocoon) trays[k] = [r.n || 0, r.leaf || 0, r.age || 0, r.cocoon || 0];   // v0.9.66
       const plk = {}, dNow = this.dayIdx(); for (const [k, d] of this.plucked) if (dNow - d < G.TEA_REST) plk[k] = d;
-      return { trays: Object.keys(trays).length ? trays : undefined, plk: Object.keys(plk).length ? plk : undefined, kilns, jars, eaves: [...this.eaves], plq: this.plaques.size ? [...this.plaques] : undefined, crops, fert, cats, locust: this.locust ? [this.locust.x, this.locust.y, U.r4(this.locust.at)].concat(this.locust.sp ? [this.locust.sp] : []) : undefined, sk: this.sparrowKills.length ? this.sparrowKills.map(k => k.slice()) : undefined, hail: this.hail ? U.r4(this.hail.until) : undefined, cropDay: this.cropDay, seed: this.seed, gen: G.GEN, wx: this.wx, gale: this.gale ? { until: U.r4(this.gale.until), dir: this.gale.dir, day: this.gale.day } : undefined, breezeDay: this.breezeDay, purses: Object.fromEntries(this.purses), dayLen: DAY, time: U.r4(this.time), wallHp, dz: pk.dz, tz: pk.tz, dp: Object.keys(pk.dp).length ? pk.dp : undefined, burn, stoves, shelves, bags, weirs, ex, seen, scarecrows, ores: Object.fromEntries([...this.ores].map(([k, v]) => [k, U.r4(v)])), chests, nets, rainUntil: U.r4(this.rainUntil), nextRainAt: U.r4(this.nextRainAt),
+      return { trays: Object.keys(trays).length ? trays : undefined, plk: Object.keys(plk).length ? plk : undefined, kilns, jars, eaves: [...this.eaves], plq: this.plaques.size ? [...this.plaques] : undefined, crops, fert, cats, locust: this.locust ? [this.locust.x, this.locust.y, U.r4(this.locust.at)].concat(this.locust.sp ? [this.locust.sp] : []) : undefined, sk: this.sparrowKills.length ? this.sparrowKills.map(k => k.slice()) : undefined, hail: this.hail ? U.r4(this.hail.until) : undefined, cropDay: this.cropDay, seed: this.seed, gen: G.GEN, wx: this.wx, gale: this.gale ? { until: U.r4(this.gale.until), dir: this.gale.dir, day: this.gale.day } : undefined, breezeDay: this.breezeDay, purses: Object.fromEntries(this.purses), tossed: this.tossed.size ? Object.fromEntries(this.tossed) : undefined, dayLen: DAY, time: U.r4(this.time), wallHp, dz: pk.dz, tz: pk.tz, dp: Object.keys(pk.dp).length ? pk.dp : undefined, burn, stoves, shelves, bags, weirs, ex, seen, scarecrows, ores: Object.fromEntries([...this.ores].map(([k, v]) => [k, U.r4(v)])), chests, nets, rainUntil: U.r4(this.rainUntil), nextRainAt: U.r4(this.nextRainAt),
         fogs: [...this.fogs.values()].map(f => [U.r4(f.until), [...f.cells].join(';'), f.sea ? 1 : 0, f.shape, [U.r4(f.x), U.r4(f.y), U.r4(f.age || 0), U.r4(f.ang || 0)]]), fogPlan: this.fogPlan.map(U.r4), fogDay: this.fogDay,
         ships: Object.fromEntries([...this.ships].map(([k, v]) => [k, { kind: v.kind, hp: U.r4(v.hp), skulls: (v.skulls || []).map(([n, e]) => [n, U.r4(e)]), repairs: v.repairs || 0, cells: v.cells, fid: v.fid, dir: v.dir, t: v.t, bed: v.bed }])) };   // t：下水的時刻（v0.8.21）   // fid：洞庭那一場用過這艘（v0.8.16）
     }
@@ -1200,6 +1203,7 @@
       this.stoves = new Map(Object.entries(s.stoves || {}));
       this.bags = new Map(Object.entries(s.bags || {}));
       const reDay = (v) => typeof v === 'number' && v > 0 && s.dayLen > 0 && s.dayLen !== DAY ? U.r4(Math.round(v / s.dayLen) * DAY) : v;   // 荷包的期限是「第幾日」：一日的長度換了（換難度、舊存檔），照日數換算，不照息數（v0.9.14 自查：原本沒換算，初履人間換來換去會早幾日或晚幾日沒了）
+      this.tossed = new Map(Object.entries(s.tossed || {}).filter(([k, r]) => r && typeof r.until === 'number').map(([k, r]) => [k, { until: reDay(r.until), was: typeof r.was === 'string' ? r.was : undefined }]));   // v0.9.141 扔出來的小囊
       this.purses = new Map(Object.entries(s.purses || {}).map(([k, r]) => [k, Object.assign({}, r, { until: reDay(r.until) }, r.deaths ? { deaths: r.deaths.map(d => Object.assign({}, d, { until: reDay(d.until), t: sh(d.t) })) } : {})]));   // v0.8.27 荷包的期限（舊存檔的荷包沒有期限）
       this.weirs = new Map(Object.entries(s.weirs || {}).map(([k, v]) => [k, sh(v)]));
       if (typeof s.ex === 'string') this.explored = this.unpackExplored(s.ex);   // v0.9.3 起的寫法

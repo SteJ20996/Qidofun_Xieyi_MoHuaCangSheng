@@ -26,7 +26,7 @@
     READ: ['晴耕雨読', '雨や雪の日、または冬の夜に、家の中の灯の下で書を読む。'],
     PILL: ['丹成', '鼎で丹を一粒錬り上げる。'],
     SHIP: ['刳木為舟', '船を一艘造り、水に下ろす。'],
-    ISLE: ['乗桴', '本島の外の、名のある陸塊（四百マス以上。地界の島や名もない孤島は数えない）に上陸する。「桴に乗りて海に浮かばん。」'],
+    ISLE: ['乗桴', '本島の外の、名のある陸塊（名があるのは大きな陸だけ。地界の島や名もない孤島は数えない）に上陸する。「桴に乗りて海に浮かばん。」'],
     TOTEM: ['山海衣', '山海衣をまとう：胆力十六段、五つの装備をそろえ、うち一つ以上がタングステン鋼。'],
     GOD: ['神兵', '神兵を一振り鋳る。'],
     GATES: ['通衢', '転送点を十か所灯す。'],
@@ -86,7 +86,7 @@
     { id: 'PILL', g: 'life', ch: '丹', name: '丹成', desc: '在鼎裡煉成一顆丹。', en: 'The Elixir', enDesc: 'Refine an elixir in the cauldron.' },
     // 渡海
     { id: 'SHIP', g: 'sea', ch: '舟', name: '刳木為舟', desc: '造一艘船，放下水。', en: 'Hollowing Wood for a Boat', enDesc: 'Build a boat and put it in the water.', demo: 1 },
-    { id: 'ISLE', g: 'sea', ch: '桴', name: '乘桴', desc: '登上本島以外、有名字的陸塊（四百格以上；地界的島、無名的孤嶼不算）。「乘桴浮于海。」', en: 'Afloat on a Raft', enDesc: 'Set foot on a named landmass beyond your home island (400 tiles or more; territory islands and nameless islets do not count).', demo: 1 },
+    { id: 'ISLE', g: 'sea', ch: '桴', name: '乘桴', desc: '登上本島以外、有名字的陸塊（夠大的陸地才有名字；地界的島、無名的孤嶼不算）。「乘桴浮于海。」', en: 'Afloat on a Raft', enDesc: 'Set foot on a named landmass beyond your home island (only large lands have names; territory islands and nameless islets do not count).', demo: 1 },
     { id: 'TOTEM', g: 'sea', ch: '衣', name: '山海衣', desc: '穿上山海衣：膽氣十六重、五件衣甲穿齊、至少一件鎢鋼。', en: 'Raiment of Mountains and Seas', enDesc: 'Wear the Raiment: courage tier 16, all five pieces worn, at least one of tungsten steel.' },
     { id: 'GOD', g: 'sea', ch: '兵', name: '神兵', desc: '鑄成一件神兵。', en: 'Divine Weapon', enDesc: 'Forge a divine weapon.' },
     { id: 'GATES', g: 'sea', ch: '津', name: '通衢', desc: '點亮十處傳送點。', en: 'Crossroads', enDesc: 'Light ten waypoints.' },
@@ -130,18 +130,38 @@
   const BY = {}; for (const a of LIST) BY[a.id] = a;
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   let mem = null;   // 讀進來的紀錄；localStorage 壞了或不給用時就只記在這裡
+  const KEEP = /^YD_[A-Z0-9_]+$/;   // v0.10.23 第二章（ch2/，DLC）的成就代號開頭 YD_：沒裝第二章時不認得，也照樣留著不丟
+  const keep = (k) => !!BY[k] || KEEP.test(k);
+  // v0.9.142 使用者定：成就這一份也加一道輕封。v0.9.143（整體糾察）改成一條一封：每一條自己帶封（k），對不上的只記那一條 edited（本機照留、不報 Steam）。
+  // 原本整份一道封：整包匯入、桌面版併雲端、舊版的分頁寫回，都會讓沒改過的條目跟著記成改過，那幾條從此報不上 Steam。
+  // 沒有封的：這一版以前拿到的照收（封上）；這一版以後拿到的卻沒有封＝封被拿掉了，記 edited。整份的封（v0.9.142）只在讀舊檔時看：對不上的那一份裡沒有自己封的條目記 edited
+  const SEAL_A = 'xieyi-ach-seal-1', canSeal = () => !!(window.U && U.seal);
+  const sealOf = (o) => { const c = Object.assign({}, o); delete c.seal; return canSeal() ? U.seal(SEAL_A + JSON.stringify(c)) : ''; };
+  const kOf = (id, r) => { const c = Object.assign({}, r); delete c.k; return canSeal() ? U.seal(SEAL_A + id + JSON.stringify(c)) : ''; };
+  const sealedEra = (v) => { const m = /^v?(\d+)\.(\d+)\.(\d+)/.exec(String(v || '')); if (!m) return false; const a = +m[1], b = +m[2], c = +m[3]; return a >= 1 || b > 10 || (b === 10 && c >= 28) || (b === 9 && c >= 143); };   // v0.9.143（main 是 v0.10.28）起拿到的一定帶封
+  const vet = (o) => {   // 驗一份（本機的、整包匯入的）：回驗過、封好的 got
+    const got = {}; if (!o || typeof o !== 'object' || !o.got || typeof o.got !== 'object') return got;
+    const fileBad = canSeal() && typeof o.seal === 'string' && o.seal !== sealOf(o);
+    for (const id of Object.keys(o.got)) {
+      const r = o.got[id]; if (!keep(id) || !r || typeof r !== 'object' || Array.isArray(r)) continue;   // 不認得的、壞掉的丟掉（第二章的 YD_ 留著）
+      const e = Object.assign({}, r); if (canSeal()) { const bad = typeof r.k === 'string' ? r.k !== kOf(id, r) : (fileBad || sealedEra(r.ver)); if (bad) e.edited = 1; e.k = kOf(id, e); }
+      got[id] = e;
+    }
+    return got;
+  };
   const read = () => {
     if (mem) return mem;
     let o = null; try { o = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { o = null; }
-    if (!o || typeof o !== 'object' || !o.got || typeof o.got !== 'object') o = { v: 1, got: {} };
-    for (const k of Object.keys(o.got)) if (!BY[k] || !o.got[k] || typeof o.got[k] !== 'object') delete o.got[k];   // 不認得的、壞掉的丟掉
-    return (mem = o);
+    const got = vet(o); mem = { v: 1, got };
+    if (o && typeof o === 'object' && (typeof o.seal === 'string' || JSON.stringify(got) !== JSON.stringify(o.got))) write();   // 記了 edited、補了封、拿掉整份的封：寫回
+    return mem;
   };
-  const write = () => {   // v0.9.62：寫之前把 localStorage 裡現有的併進來（別的分頁拿到的不被這裡整份蓋掉）
+  const write = () => {   // v0.9.62：寫之前把 localStorage 裡現有的併進來（別的分頁拿到的不被這裡整份蓋掉）；併進來的也照驗
     try {
       let o = null; try { o = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { o = null; }
-      if (o && o.got && typeof o.got === 'object') for (const k of Object.keys(o.got)) if (BY[k] && o.got[k] && typeof o.got[k] === 'object' && !mem.got[k]) mem.got[k] = o.got[k];
-      localStorage.setItem(KEY, JSON.stringify(mem)); return true;
+      const there = vet(o); for (const id of Object.keys(there)) if (!mem.got[id]) mem.got[id] = there[id];
+      if (canSeal()) for (const id of Object.keys(mem.got)) mem.got[id].k = kOf(id, mem.got[id]);   // 一條一封
+      localStorage.setItem(KEY, JSON.stringify({ v: 1, got: mem.got })); return true;
     } catch (e) { return false; }
   };
   try { window.addEventListener('storage', (e) => { if (e.key === KEY || e.key === null) mem = null; }); } catch (e) { /* ignore */ }   // 別的分頁寫了：下次重讀
@@ -160,19 +180,26 @@
     has(id) { return !!read().got[id]; },
     nameOf(a) { const L = window.EN; return L && L.ja && a.ja ? a.ja : L && L.on ? a.en || a.name : a.name; },   // v0.9.93：照介面語言
     descOf(a) { const L = window.EN; return L && L.ja && a.jaDesc ? a.jaDesc : L && L.on ? a.enDesc || a.desc : a.desc; },
-    count() { return Object.keys(read().got).length; },
+    count() { return Object.keys(read().got).filter(k => BY[k]).length; },   // v0.10.23：沒裝第二章時，留著的 YD_ 不算
+    add(list, group) {   // v0.10.23 第二章（ch2/，DLC）另加一組：加進清單與分組（放在「隱藏」前面）；之前讀進來的重讀
+      if (group && !GROUPS.some(x => x[0] === group[0])) { const i = GROUPS.findIndex(x => x[0] === 'hidden'); GROUPS.splice(i < 0 ? GROUPS.length : i, 0, group); }
+      for (const a of list || []) if (a && a.id && !BY[a.id]) { LIST.push(a); BY[a.id] = a; }
+      mem = null; return LIST.length;
+    },
     got(id) { return read().got[id] || null; },
     // 解鎖：新拿到的回 true（叫的人去跳通知）；info 記第幾日、難度、版號
     unlock(id, info) {
       if (!BY[id]) return false;
       const o = read(); if (o.got[id]) return false;
       o.got[id] = Object.assign({ t: Date.now() }, info || {}); write();
-      const s = steam(); if (s) try { s.unlock(id); } catch (e) { /* Steam 沒開也不礙事 */ }
+      const s = steam(); if (s && !(info && info.edited)) try { s.unlock(id); } catch (e) { /* Steam 沒開也不礙事 */ }   // v0.9.141：手改過的存檔裡拿到的不報
       return true;
     },
     // 開遊戲時把本機記著的都報一次給 Steam（離線、網頁版、試玩裡拿到的，在完整版補上）
-    sync() { const s = steam(); if (!s) return 0; const ids = Object.keys(read().got); try { if (typeof s.sync === 'function') s.sync(ids); else ids.forEach(id => s.unlock(id)); } catch (e) { return 0; } return ids.length; },
+    sync() { const s = steam(); if (!s) return 0; const got = read().got, ids = Object.keys(got).filter(id => !(got[id] && got[id].edited));   // v0.9.141：手改過的存檔裡拿到的不補報
+      try { if (typeof s.sync === 'function') s.sync(ids); else ids.forEach(id => s.unlock(id)); } catch (e) { return 0; } return ids.length; },
     reload() { mem = null; return read(); },
+    mergeIn(y) { if (!y || typeof y !== 'object' || !y.got || typeof y.got !== 'object') return false; const o = read(), g = vet(y); for (const id of Object.keys(g)) if (!o.got[id]) o.got[id] = g[id]; return write(); },   // v0.9.143 整包匯入：來的那一份照它自己的封驗，兩邊拿到的都算（同一條取這裡記的那一筆）
     // v0.9.76 使用者定：連上 Steam 時遊戲裡不另跳成就通知（Steam 的覆蓋層自己會跳，兩個疊著重複）；見聞錄照記。試玩、網頁版、Steam 沒開照舊跳
     steamOn() { const s = steam(); if (!s || typeof s.state !== 'function') return false; try { return s.state() === 'on'; } catch (e) { return false; } },
     // 小印（v0.9.59 使用者定：遊戲裡的小印換成「字有其性」的圖，src/ach-art.js 照 Steam 那一套畫）：先寫一張空畫布，A.paint(root) 再一張一張畫上去；
@@ -199,10 +226,13 @@
     html() {
       const isDemo = demo(), SHOW = isDemo ? LIST.filter(a => a.demo) : LIST, o = read(), n = SHOW.filter(a => o.got[a.id]).length, E = !!(window.EN && window.EN.on), J = !!(window.EN && window.EN.ja), T = (zh, en, ja) => (J && ja !== undefined ? ja : E ? en : zh);   // v0.9.81：英文時寫 en／enDesc（Steamworks 的英文欄）；v0.9.93 日文寫 ja／jaDesc
       let h = '<p class="ach-sum">' + T('已得 <b>' + n + '</b>／' + SHOW.length, '<b>' + n + '</b> / ' + SHOW.length + ' earned', '<b>' + n + '</b>／' + SHOW.length + ' 獲得') + '<span class="dim small">' + T('　成就跟著人走：哪一格、哪一局拿到的都算；測試格拿不到。' + (isDemo ? '試玩裡拿到的記在這台機器上，完整版開起來一併補上。' : ''), ' — achievements belong to you, not to a save: whichever slot or game you earn them in, they count; the test slot earns none.' + (isDemo ? ' What you earn in the demo is kept on this machine and added when you open the full game.' : ''), '　実績はあなたについてくる：どのスロット、どの一局で取っても数える。テストスロットでは取れない。' + (isDemo ? '体験版で取ったものはこのパソコンに記録され、製品版を開いたときに加わる。' : '')) + '</span></p>';
-      for (const [g, label, labelEn, labelJa] of GROUPS) {
+      for (const [g, label, labelEn, labelJa, open] of GROUPS) {
         const rows = SHOW.filter(a => a.g === g); if (!rows.length) continue;
         const k = rows.filter(a => o.got[a.id]).length;
-        h += '<h3 class="ach-h">' + T(label, labelEn, labelJa) + T('　', ' ', '　') + '<span class="dim small">' + k + T('／', ' / ', '／') + rows.length + '</span></h3><ul class="ach-list">';
+        h += '<h3 class="ach-h">' + T(label, labelEn, labelJa) + T('　', ' ', '　') + '<span class="dim small">' + k + T('／', ' / ', '／') + rows.length + '</span></h3>';
+        // v0.10.23：一組可以帶第五欄「開了沒」（第二章「幽都」：下到紙背以前整組蓋著，免得名字與說明先把結局講了）
+        if (typeof open === 'function' && !k && !open(o)) { h += '<p class="dim small ach-shut">' + T('下到紙背以後才看得見。', 'Seen only once you have been below the paper.', '紙の裏へ下りてから見えるようになる。') + '</p>'; continue; }
+        h += '<ul class="ach-list">';
         for (const a of rows) {
           const r = o.got[a.id], veil = a.hidden && !r, dn = r && r.diffName ? (E && window.tn ? window.tn(r.diffName) : r.diffName) : '';
           const when = r ? (r.day ? T('第 ' + r.day + ' 日', 'day ' + r.day, r.day + '日目') : '') + (r.diff ? T('　', ' · ', '　') + esc(dn) : '') : (isDemo && !a.demo ? T('完整版', 'full game', '製品版') : '');

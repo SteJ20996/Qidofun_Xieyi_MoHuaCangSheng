@@ -59,6 +59,11 @@
   const WALL_TINT = { peak: 0.7, width: 0.16, k: [0.45, 0.2, 0.05] };   // 半路的餘燼色（v0.9.56）：墨字變光字的半路，字的亮度會跟夜裡的底一樣（深字變淺字一定會經過這一點，wallCross() 照當下的夜色算是 L 幾成），那一段字帶一點燈色的暗紅（燈色 × k），靠顏色跟偏藍的底分開；亮度照樣只往一個方向走，不閃
   const WALL_COVER = 0.01, WALL_EASE = 0.6;   // v0.9.56 使用者定：字塊至少百分之一落在燈的半徑裡（而且燈照得到它那一面）才換成發光字；燈點上、熄了、人帶著光走近走遠，那幾塊照 0.6 息慢慢亮、慢慢暗
   const BLOCK_FILL = { '磚': ['#dcc2a2', 'rgba(110,66,44,0.30)'], '甓': ['#c8cfd4', 'rgba(60,72,82,0.30)'], '墟': ['#d2cfc9', 'rgba(90,86,82,0.26)'] };
+  const GONG_GLOW = { land: ['255,92,48', '#ff9466'], sea: ['40,200,175', '#a8f3e6', '#1f9e8c', '#c23b22'], sky: ['205,220,255', '#f6f8ff', '#4a63a8', '#c23b22'], pulse: 2.4 };   // v0.9.137 共工的字發光：[光的顏色, 提亮的筆畫色]
+  // v0.9.140 使用者：「海共工的顏色太淡了」——白天把近白的薄荷色疊在朱紅的「共」上，越疊越白。海相改成：「共」本身是深青（GONG_SEA_INK），
+  //   提亮的筆畫色白天是飽和的青（第三欄）、入夜漸漸變成淺青（第二欄，照 this.dark 混）；朱髮「彡」白天照舊朱紅（第四欄），只外面一圈青光。命剩三成起照舊黑紫
+  const GONG_SEA_INK = '#14625b', GONG_SKY_INK = '#2a3760';   // v0.9.140 使用者又說「空共工顏色也比較淡」：空相照海相的做法，倒懸的「天」深靛，白天發光是飽和的藍、入夜照舊冷白
+  const hexMix = (a, b, k) => { const p = (h) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), x = p(a), y = p(b); return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * Math.max(0, Math.min(1, k))).toString(16).padStart(2, '0')).join(''); };   // 兩個 #rrggbb 照 k 混
   const LM_PX = 10, LAMP = [255, 192, 96], BEACON = [255, 214, 130], FIRE = [255, 138, 58], STOVE = [255, 158, 70], TORCH = [255, 172, 82], DRAGON = [236, 214, 160], AZURE = [150, 230, 205];
   const smooth = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
 
@@ -92,6 +97,7 @@
       // v0.9.132 使用者：「手機版視角稍微抬高」「再高一些，大概縱方向能看到18個字」——矮的畫面（手機橫拿或轉成橫向，高 500 以下）格子照畫面高度算，縱向至少看到 18 格（390 點高一格 21 點）；
       // 人往上挪畫面高的 8%（LIFT_K），落在底下囊格以上那塊空地的中間。畫面中心一律照 cy0()（點擊換算、第二章過場也用它）
       const t0 = this.tile, short = this.h <= COMPACT_H; this.tile = short ? Math.max(TILE_MIN, Math.floor(this.h / COMPACT_ROWS)) : TILE; this.lift = short ? Math.round(this.h * LIFT_K) : 0;
+      const vk = window.XIEYI_LAYOUT ? window.XIEYI_LAYOUT.viewK() : 1; if (vk !== 1) this.tile = Math.max(12, Math.round(this.tile * vk));   // v0.9.158 玩家設的視角高低（src/layout.js）：高看得遠、字小
       if (t0 && t0 !== this.tile) { if (this.shapeCache) this.shapeCache.clear(); if (this.sightCache) this.sightCache.clear(); }
       this.cv.width = Math.floor(this.w * this.dpr); this.cv.height = Math.floor(this.h * this.dpr);
       this.cv.style.width = this.w + 'px'; this.cv.style.height = this.h + 'px';
@@ -235,7 +241,7 @@
       };
       const inView = (cx, cy, r) => cx + r >= x0 && cx - r <= x1 + 1 && cy + r >= y0 && cy - r <= y1 + 1;
       if (dark > 0.02) {
-        dc.globalCompositeOperation = 'source-over'; dc.clearRect(0, 0, cols, rows); dc.fillStyle = this.back ? 'rgba(5,5,7,0.975)' : 'rgba(12,16,36,' + (0.8 * dark) + ')'; dc.fillRect(0, 0, cols, rows);   // 紙背（v0.10.0）：極夜，光照不到的地方全黑
+        dc.globalCompositeOperation = 'source-over'; dc.clearRect(0, 0, cols, rows); dc.fillStyle = this.back ? 'rgba(5,5,7,' + (g.ch2 && g.ch2.backDark ? g.ch2.backDark() : 0.975) + ')' : 'rgba(12,16,36,' + (0.8 * dark) + ')'; dc.fillRect(0, 0, cols, rows);   // 紙背（v0.10.0）：極夜，光照不到的地方全黑（v0.10.16 結局「透」之後，地上白天時淡一些：ch2 的 backDark()）
         dc.globalCompositeOperation = 'destination-out';
         const hat2 = !!(g.hat2 && g.hat2() && g.hatLight() > 0);
         const prof = (stops, t) => { let a = 0; for (let i = 1; i < stops.length; i++) if (t <= stops[i][0]) { const [t0, c0] = stops[i - 1], [t1, c1] = stops[i], v0 = parseFloat(c0.split(',')[3]), v1 = parseFloat(c1.split(',')[3]); a = v0 + (v1 - v0) * (t - t0) / ((t1 - t0) || 1); break; } return a; };
@@ -429,7 +435,7 @@
       const ctx = this.ctx, T = this.tile, p = g.player, F = g.front; if (!F) return;
       for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
         const d = Math.hypot(x - p.x, y - p.y); if (d > 10.4) continue;
-        const ch = F.get(x, y), st = STAIN[ch]; if (!st) continue;
+        const ch = F.get(-x, y), st = STAIN[ch]; if (!st) continue;   // v0.10.39 紙背左右對調：頭頂上那一格是地上的 −x
         const see = d <= 6 ? 1 : d <= 10 ? 1 - 0.64 * (d - 6) / 4 : 0.36 * (10.4 - d) / 0.4, r = U.hash2(x, y, 77), rot = ((r & 255) / 255 - 0.5) * 0.16, sc = 0.84 + ((r >>> 8) & 255) / 255 * 0.16, dx = ((r >>> 16) & 255) / 255 * 6 - 3, dy = ((r >>> 24) & 255) / 255 * 6 - 3;
         ctx.save(); ctx.translate(ox + x * T + T / 2 + dx, oy + y * T + T / 2 + dy); ctx.rotate(-rot); ctx.globalAlpha = st[1] * see * k; const kk = T * st[0] * sc * 1.3 * 160 / 128; ctx.drawImage(this.stainImg(ch), -kk / 2, -kk / 2, kk, kk); ctx.restore();
       }
@@ -440,6 +446,19 @@
       if (STAIN_BLOCK.indexOf(ch) >= 0) { x.filter = 'blur(22px)'; x.globalAlpha = 0.55; x.fillRect(26, 26, 108, 108); x.filter = 'blur(12px)'; x.globalAlpha = 0.85; x.fillRect(36, 36, 88, 88); }
       else { x.font = Math.round(128 * 0.72) + 'px ' + FONT; x.textAlign = 'center'; x.textBaseline = 'middle'; x.filter = 'blur(26px)'; x.globalAlpha = 0.7; x.fillText(L(ch), S / 2, S / 2 + 4); x.filter = 'blur(13px)'; x.globalAlpha = 0.9; x.fillText(L(ch), S / 2 + 3, S / 2 + 6); }
       m.set(ch, c); return c;
+    }
+    // v0.9.137 使用者定（看過示意第二版，「我指的只是共工三種狀態下的字發光」）：只讓字發光——同一個字在夜色上再畫一次，筆畫提亮、外面一圈同色的光（canvas 的 shadowBlur），
+    //   不照四周、沒有光暈。陸「工」朱紅、海「共」青綠（潛在地裡時只有劃過的朱髮「彡」）、空倒懸的「天」冷白，朱髮跟著同色、淡一些；現本相時「共」照下一個模式的顏色。
+    //   夜裡亮、白天淡（照 this.dark），隨呼吸一明一暗（GONG_GLOW.pulse 弧度每息）。共工影不發光
+    gongGlow(e, px, py, now) {
+      const ctx = this.ctx, T = this.tile, m = e.shiftT > 0 ? (e.next || e.mode) : e.mode, dk = this.dark || 0;
+      const C = GONG_GLOW[m] || GONG_GLOW.land, pulse = 0.78 + 0.22 * Math.sin(now * GONG_GLOW.pulse), a = (0.5 + 0.5 * dk) * pulse;
+      const colOf = (ch) => !C[2] ? C[1] : hexMix(ch === '彡' ? C[3] : C[2], C[1], dk);   // v0.9.140 海相：白天的色（「共」飽和的青、朱髮朱紅）入夜混成淺青
+      const glow = (ch, x, y, size, rot, kx, ky, k) => { const col = colOf(ch); ctx.save(); ctx.shadowColor = 'rgba(' + C[0] + ',1)'; for (const [b, aa] of [[1.0, 0.75], [0.4, 0.9]]) { ctx.shadowBlur = size * b * this.dpr * 0.5; this.drawGlyph(ch, col, x, y, size, rot, a * aa * (k || 1), kx, ky); } ctx.restore(); };
+      if (e.shiftT > 0) { glow('共', px, py + T * 0.1, T * 1.9, 0); glow('彡', px, py - T * 1.05, T * 1.0, 0, 1, 1, 0.7); return; }
+      if (m === 'sea') { if (e.under) { for (let i = 0; i < 3; i++) glow('彡', px + (i - 1) * T * 0.22, py - T * 0.1 + Math.sin(now * 6 + i) * 2, T * 0.75, (i - 1) * 0.25, 1, 1, 0.8); } else { glow('共', px, py, T * 1.5, Math.sin(now * 2) * 0.05); glow('彡', px, py - T * 0.85, T * 0.8, 0, 1, 1, 0.6); } return; }
+      if (m === 'land') { glow('工', px, py, T * 1.25, 0, 1.1, 2.3); glow('彡', px, py - T * 1.75, T * 0.8, 0, 1, 1, 0.6); return; }
+      const lift = T * 1.0 + Math.sin(now * 1.2 + (e.bob || 0)) * 3; glow('天', px, py - lift, T * 1.9, Math.PI); glow('彡', px, py - lift + T * 0.95, T * 0.8, Math.PI, 1, 1, 0.6);
     }
     drawGlyph(ch, color, px, py, size, rot, alpha, kx, ky) {   // kx、ky：橫、縱拉長幾倍（野牛的身子，v0.7.2）
       if (this.back) color = this.backInk(ch, color);   // 紙背（v0.10.0）
@@ -666,7 +685,8 @@
 
     draw(g, dt, now) {
       const ctx = this.ctx, T = this.tile, w = this.w, h = this.h, world = g.world, p = g.player;
-      const back = this.back = !!(g.under && g.under()), ch2 = g.ch2 || null, lookK = back && ch2 ? ch2.lookK() : 0, crackAt = ch2 && ch2.crack ? ch2.crack() : null;   // v0.10.0 紙背：黑紙白字（drawGlyph 換色）、低頭看紙的墨痕、地縫
+      const back = this.back = !!(g.under && g.under()), ch2 = g.ch2 || null, lookK = back && ch2 ? ch2.lookK() : 0, crackAt = ch2 && ch2.crack ? ch2.crack() : null;
+      const jig = back && ch2 && ch2.jig ? ch2.jig() : null;   // v0.10.31 紙背：挨了一下的石壁，壁字一震（ch2/back.js 的 jig()；平常是 null）   // v0.10.0 紙背：黑紙白字（drawGlyph 換色）、低頭看紙的墨痕、地縫
       ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
       // —— 相機：跟著玩家，略帶遲滯
       const cx = p.rx + 0.5, cy = p.ry + 0.5;
@@ -675,6 +695,7 @@
       this.camX += (cx - this.camX) * k; this.camY += (cy - this.camY) * k;
       let ox = w / 2 - this.camX * T, oy = this.cy0() - this.camY * T;   // v0.9.132 手機矮畫面：中心往上挪 lift
       if (this.shake > 0 && dt > 0) { this.shake -= dt; ox += (Math.random() - 0.5) * 10 * this.shake; oy += (Math.random() - 0.5) * 10 * this.shake; }
+      this.view = { ox, oy, T };   // v0.9.141 字塊介紹：一格在畫布上的位置
 
       // —— 宣紙隨世界滾動
       if (!this.pattern) this.pattern = ctx.createPattern(this.paper, 'repeat');
@@ -704,7 +725,7 @@
         const lr = ch === '燈' && world.isBig(x, y) ? 10 : d.light;   // 島外那盞燈塔照得最遠（v0.6.10 起燈都多照一格：燈 6、燈塔 10）
         let lavaSkip = false;   // 熔岩連成一片：每二乘二只點一盞（那一塊裡第一格熔岩，半徑 4），光差不多、算得少到四分之一；落單的熔岩照樣亮（v0.7）
         if (d.lava) { const bx = x & ~1, by = y & ~1; for (const [cx, cy] of [[bx, by], [bx + 1, by], [bx, by + 1], [bx + 1, by + 1]]) if (DB[world.get(cx, cy)].lava) { lavaSkip = cx !== x || cy !== y; break; } }
-        if (!lavaSkip && (lr > 0 || burning || lit)) lights.push({ x, y, r: Math.max(d.lava ? 4 : lr, burning ? 2.5 : 0, lit ? 3 : 0), c: d.lightCol && !burning ? d.lightCol : burning || d.kind === 'fire' || d.lava ? FIRE : lit ? STOVE : lr >= 9 ? BEACON : LAMP });
+        if (!lavaSkip && (lr > 0 || burning || lit)) lights.push({ x, y, r: Math.max(d.lava ? 4 : lr, burning ? 2.5 : 0, lit ? 3 : 0), c: (d.lightCol || d.lightC) && !burning ? (d.lightCol || d.lightC) : burning || d.kind === 'fire' || d.lava ? FIRE : lit ? STOVE : lr >= 9 ? BEACON : LAMP });   // v0.9.142 燐：淡金（lightC，跟第二章的 lightCol 一樣）
         const gs = sub && sub.get(U.key(x, y));
         if (gs) {   // 淖：褐、微微晃；泥：淡褐；焦：焦黑帶一點火光
           if (gs === '湧' || gs === '濤' || gs === '濤身') {   // v0.9.91 浪：湧是一排淺淺的浪花；濤是兩排厚、深藍的一道水牆，浪頭一排白沫（字等地上畫完再寫）
@@ -729,6 +750,8 @@
           let bx = 0, by = 0, bd = 99; for (const [cx2, cy2] of lean) { const dd = Math.max(Math.abs(cx2 - x), Math.abs(cy2 - y)); if (dd < bd) { bd = dd; bx = cx2 - x; by = cy2 - y; } }
           if (bd > 0 && bd <= 9) { const k = 1 - (bd - 1) / 9, n = Math.hypot(bx, by); rot += 0.34 * k * bx / n; dx += T * 0.1 * k * bx / n; dy += T * 0.1 * k * by / n; }
         }
+        if (d.tilt) rot += d.tilt;   // v0.10.32 斜躺著畫的字（紙背的柱：天柱斷下來的碎塊）
+        if (jig) { const j = jig.get(U.key(x, y)); if (j) { dx += j[0] * T; dy += j[1] * T; rot += j[2]; } }
         if (d.kind === 'water') dy += Math.sin(now * 1.6 + x * 0.9 + y * 1.3) * 1.8;
         if (d.kind === 'fire' || burning) { scale *= 1 + 0.1 * Math.sin(now * 15 + r); rot += Math.sin(now * 9 + (r & 31)) * 0.06; }
         if (ch === '明' || ch === '日') scale *= 1 + 0.04 * Math.sin(now * 3 + r);
@@ -767,6 +790,7 @@
         this.drawGlyph('罅', G.INK.black, ox + (crackAt[0] + 3.05) * T, oy + (crackAt[1] + 1.55) * T, T * 0.7, 0.05, 0.9);
         if (back) lights.push({ x: crackAt[0] + 1, y: crackAt[1], cx: crackAt[0] + 1.5, cy: crackAt[1] + 0.9, r: 2.8, c: [239, 229, 207] });
       }
+      for (const e of g.ents.list) if (e.glow) lights.push({ x: e.x, y: e.y, cx: e.rx + 0.5, cy: e.ry + 0.5, r: e.glow.r, c: e.glow.c });   // v0.10.33 生靈身上帶的光（第二章帶路的黃獸、后土：e.glow）
       if (lookK > 0.01) this.drawStains(g, ox, oy, x0, x1, y0, y1, lookK);
       for (const [wv, cells] of waveGl) {   // v0.9.91 浪的字：湧一格一個小字、淡、輕輕起伏；濤兩格一個大字（約湧的兩倍半）、深藍、跨著浪頭與浪身兩排，浪頭前緣捲一道白沫；兩端收細
         const big = wv.kind === '濤', len = Math.hypot(wv.dx, wv.dy) || 1, ux = wv.dx / len, uy = wv.dy / len;
@@ -815,7 +839,7 @@
         this.drawShip(ox + c.x * T, oy + c.y * T, rec, now, g.shipSkulls(rec).length > 0);
       }
       // —— 海上的傳送點（v0.8.27 第三版）：水面上一個「津」，點亮的墨色、沒點亮的淡
-      if (G.GEN >= 3) for (const gt of G.gateNet(world.seed).list) {
+      if (G.GEN >= 3 && !back) for (const gt of G.gateNet(world.seed).list) {   // v0.10.39 紙背不畫地上海面的津
         if (gt.type !== 'sea' || gt.x < x0 || gt.x > x1 || gt.y < y0 || gt.y > y1) continue;
         const lit = !!(g.player.gates || {})['n:' + gt.id], gx = ox + gt.x * T + T / 2, gy = oy + gt.y * T + T / 2;
         ctx.save(); ctx.strokeStyle = lit ? 'rgba(30,70,110,0.7)' : 'rgba(30,70,110,0.3)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(gx, gy, T * (0.55 + 0.05 * Math.sin(now * 2)), 0, 7); ctx.stroke(); ctx.restore();
@@ -838,7 +862,7 @@
         if (e.x < x0 || e.x > x1 || e.y < y0 || e.y > y1) continue;
         const px = ox + e.rx * T + T / 2, py = oy + e.ry * T + T / 2, d = DB[e.type];
         if (back) {   // v0.10.0 紙背：生靈八格內在燈帽的光裡才看得清，在別的光（若華、燈、地縫）裡多遠都看得見
-          if (Math.hypot(e.x - p.x, e.y - p.y) > 8 && !lights.some(l => Math.hypot(e.x + 0.5 - (l.cx === undefined ? l.x + 0.5 : l.cx), e.y + 0.5 - (l.cy === undefined ? l.y + 0.5 : l.cy)) <= l.r)) continue;
+          if (Math.hypot(e.x - p.x, e.y - p.y) > 8 && !e.boss2 && !lights.some(l => Math.hypot(e.x + 0.5 - (l.cx === undefined ? l.x + 0.5 : l.cx), e.y + 0.5 - (l.cy === undefined ? l.y + 0.5 : l.cy)) <= l.r)) continue;
           if (ch2 && ch2.drawEnt(this, e, px, py, T, now)) continue;
         }
         if (e.type === '魄') {
@@ -885,6 +909,11 @@
           const shade = !!e.shade, ink = shade ? '#2b2a30' : d.ink, tailInk = shade ? '#55535c' : '#3a4a36', SN = g.ents.constructor.SNAKE;
           if (shade) { ctx.save(); ctx.globalAlpha = 0.72; }
           if (e.state === 'gape') { ctx.save(); ctx.fillStyle = 'rgba(180,57,42,' + (0.14 + 0.08 * Math.sin(now * 12)) + ')'; for (const [cx2, cy2] of g.ents.gapeCells(e)) ctx.fillRect(ox + cx2 * T, oy + cy2 * T, T, T); ctx.restore(); }
+          if (e.state === 'coilWind' && p.sailing) {   // v0.9.136 纏舟的預警：船四周浮出一圈蛇身的影子，越收越緊
+            const box = g.shipBox(), k = 1 - Math.max(0, e.windLeft || 0) / (e.windT || SN.coilWarn), cx = box ? box.x : p.rx + 0.5, cy = box ? box.y : p.ry + 0.5, rx = (box ? box.W / 2 + 0.9 : 1.4) + (1 - k) * 0.9, ry = (box ? box.H / 2 + 0.7 : 1.2) + (1 - k) * 0.9;
+            ctx.save(); ctx.strokeStyle = 'rgba(180,57,42,' + (0.4 + 0.25 * Math.sin(now * 18)) + ')'; ctx.lineWidth = T * 0.18; ctx.setLineDash([T * 0.55, T * 0.3]); ctx.lineDashOffset = -now * T * 2.5;
+            ctx.beginPath(); ctx.ellipse(ox + cx * T, oy + cy * T, rx * T, ry * T, 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+          }
           if (e.spit) { ctx.save(); ctx.fillStyle = 'rgba(77,110,58,0.2)'; ctx.fillRect(ox + (e.spit.x - 1) * T, oy + (e.spit.y - 1) * T, T * 3, T * 3); ctx.restore(); this.drawGlyph('涎', G.INK.plant, ox + e.spit.x * T + T / 2, oy + e.spit.y * T + T / 2, T * 0.7, 0, 0.85); }
           if (e.under) {
             ctx.save(); ctx.strokeStyle = 'rgba(47,88,120,0.35)'; ctx.lineWidth = 1.5;
@@ -932,7 +961,7 @@
             if (e.under) {
               ctx.save(); ctx.strokeStyle = 'rgba(110,84,52,0.45)'; ctx.lineWidth = 1.5; for (let i = 0; i < 2; i++) { const k = (now * 0.8 + i * 0.5) % 1; ctx.globalAlpha = 1 - k; ctx.beginPath(); ctx.ellipse(px, py, T * (0.4 + k * 0.8), T * (0.16 + k * 0.32), 0, 0, 7); ctx.stroke(); } ctx.restore();
               for (let i = 0; i < 3; i++) this.drawGlyph('彡', hair, px + (i - 1) * T * 0.22, py - T * 0.1 + Math.sin(now * 6 + i) * 2, T * 0.75, (i - 1) * 0.25, 0.9);
-            } else { this.drawGlyph('彡', hair, px, py - T * 0.85, T * 0.8, 0, 0.95); this.drawGlyph('共', ink, px, py, T * 1.5, Math.sin(now * 2) * 0.05, 1); }
+            } else { this.drawGlyph('彡', hair, px, py - T * 0.85, T * 0.8, 0, 0.95); this.drawGlyph('共', shade || ink === GONG_LOW ? ink : GONG_SEA_INK, px, py, T * 1.5, Math.sin(now * 2) * 0.05, 1); }   // v0.9.140 海相的「共」深青（命剩三成起、共工影照舊）
           } else if (e.mode === 'land') {   // 三格高的「工」：他扛著的斷天柱
             this.drawGlyph('彡', hair, px, py - T * 1.75, T * 0.8, 0, 0.95);
             this.drawGlyph('工', ink, px, py, T * 1.25, 0, 1, 1.1, 2.3);
@@ -941,7 +970,7 @@
             ctx.save(); ctx.fillStyle = 'rgba(28,26,23,0.16)'; ctx.beginPath(); ctx.ellipse(px, py + T * 0.3, T * 0.9, T * 0.26, 0, 0, 7); ctx.fill(); ctx.restore();
             const lift = T * 1.0 + Math.sin(now * 1.2 + e.bob) * 3;
             this.drawGlyph('彡', hair, px, py - lift + T * 0.95, T * 0.8, Math.PI, 0.9);
-            this.drawGlyph('天', ink, px, py - lift, T * 1.9, Math.PI, 0.85);
+            this.drawGlyph('天', shade || ink === GONG_LOW ? ink : GONG_SKY_INK, px, py - lift, T * 1.9, Math.PI, shade ? 0.85 : 1);   // v0.9.140 空相的「天」深靛、不透明（命剩三成起、共工影照舊）
           }
           if (shade) { this.drawGlyph('影', '#55535c', px + T * 0.95, py + T * 0.75, T * 0.5, 0, 0.9); ctx.restore(); }
           continue;
@@ -1217,6 +1246,7 @@
       }
       if (this.wallAny) this.drawWallGlow(g);   // v0.9.55：被燈照著的擋光字換成發光字，畫在夜色之上；v0.9.56 照晨昏同時慢慢亮、慢慢暗
       if (back && ch2 && ch2.drawLit) ch2.drawLit(this, ox, oy, x0, x1, y0, y1, now);   // v0.10.4 紙背畫在夜色上面的：若華旁的螢、土伯衝撞的預告、身上的血手印（ch2/）
+      for (const e of g.ents.list) if (e.type === '共工' && !e.shade && e.x >= x0 && e.x <= x1 && e.y >= y0 && e.y <= y1) this.gongGlow(e, ox + e.rx * T + T / 2, oy + e.ry * T + T / 2, now);   // v0.9.137 使用者定：共工三副樣子的字發光（畫在夜色上面，夜裡亮、白天淡）
       // —— 神兵的招牌特效（v0.8.31 使用者要的）：畫在夜色上面，晚上也亮
       for (const f of g.fx) {
         if (!AFTER_NIGHT.has(f.type) || f.t < 0) continue;   // v0.9.70：原本這一行漏了鯤、鵬（v0.9.21 起畫不出來），改成一張表
@@ -1395,12 +1425,21 @@
         else if (e.type === '豹' || e.type === '狼' || e.type === '蛇') { m.fillStyle = '#8a2a1a'; m.fillRect(i * px, j * px, px + 1, px + 1); }
       }
       m.fillStyle = '#1c1a17'; m.beginPath(); m.arc(half * px + px / 2, half * px + px / 2, 3, 0, 7); m.fill();
-      if (g.player.home) {
+      if (g.player.home && !back) {   // v0.10.39 紙背的小地圖不畫地上的家
         const i = g.player.home.x - p.x + half, j = g.player.home.y - p.y + half;
         if (i >= 0 && j >= 0 && i < N && j < N) { m.fillStyle = '#9a6b45'; m.beginPath(); m.arc(i * px + px / 2, j * px + px / 2, 2.5, 0, 7); m.fill(); }
       }
       // 淡淡的夜色
       const dk = g.darkness(); if (dk > 0.02) { m.fillStyle = 'rgba(12,16,36,' + (0.35 * dk) + ')'; m.fillRect(0, 0, S, S); }
+      const lead = back && g.ch2 && g.ch2.leadMark ? g.ch2.leadMark() : null;   // v0.10.38（畫在夜色之後，紙背終日黑，不蓋暗） 領頭的黃獸（還沒到第一條若木的根以前）：圈邊一個金黃三角指著牠的方位，在圈裡另有金黃發光點
+      if (lead) {
+        const c0 = half * px + px / 2, i = lead.x - p.x + half, j = lead.y - p.y + half, dd = Math.hypot(lead.x - p.x, lead.y - p.y), pulse = 0.75 + 0.25 * Math.sin((g.world.time || 0) * 4);
+        const hu = lead.who === '后土', glow = hu ? '226,196,150' : '255,214,110';   // v0.10.41 后土帶路：土黃（黃獸是金黃）
+        m.save(); m.shadowColor = 'rgba(' + glow + ',0.95)'; m.shadowBlur = 8;
+        if (dd < half - 1.5) { m.fillStyle = 'rgba(' + glow + ',' + (0.45 * pulse) + ')'; m.beginPath(); m.arc(i * px + px / 2, j * px + px / 2, 6, 0, 7); m.fill(); m.fillStyle = hu ? '#e2c496' : '#ffd66e'; m.beginPath(); m.arc(i * px + px / 2, j * px + px / 2, 3, 0, 7); m.fill(); }
+        if (dd >= 1) { const a = Math.atan2(lead.y - p.y, lead.x - p.x), R = S / 2 - 9; m.translate(c0 + Math.cos(a) * R, c0 + Math.sin(a) * R); m.rotate(a); m.fillStyle = hu ? '#d9c08a' : '#f2c14e'; m.strokeStyle = '#3a2a08'; m.lineWidth = 1; m.beginPath(); m.moveTo(8, 0); m.lineTo(-5, -6.5); m.lineTo(-5, 6.5); m.closePath(); m.fill(); m.stroke(); }
+        m.restore();
+      }
     }
 
     // 全圖：走過的地方才有墨，地標蓋朱印（v0.7：紙大到 2500×2500，地圖照走過的範圍縮放——只在本島時跟以前一樣大，出了海就拉遠）
@@ -1409,10 +1448,11 @@
       let x0 = -G.HOME_R, y0 = -G.HOME_R, x1 = G.HOME_R, y1 = G.HOME_R;
       for (const k of w.explored.keys()) { const [cx, cy] = U.unkey(k); x0 = Math.min(x0, cx * CHK); y0 = Math.min(y0, cy * CHK); x1 = Math.max(x1, cx * CHK + CHK - 1); y1 = Math.max(y1, cy * CHK + CHK - 1); }
       x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); x1 = Math.max(x1, p.x); y1 = Math.max(y1, p.y);
-      const az = (p.scaleTaken || p.azure) && g.azure;   // 拿到青鱗以後，東海青龍的所在也畫進來（v0.8）
+      const ub = !!(g.under && g.under());   // v0.10.39 紙背的大地圖：紙背自己的座標（左右對調），地上的島名、地界、傳送點、家、青龍都不畫
+      const az = !ub && (p.scaleTaken || p.azure) && g.azure;   // 拿到青鱗以後，東海青龍的所在也畫進來（v0.8）
       if (az) { x0 = Math.min(x0, az.x - 12); y0 = Math.min(y0, az.y - 12); x1 = Math.max(x1, az.x + 12); y1 = Math.max(y1, az.y + 12); }
       const heard = G.zones(w.seed).filter(z => (p.nestHints || {})[z.id] && !(p.zones || {})[z.id]);   // v0.8.19 聽說了、還沒到過的巢穴：畫一圈，圖也拉大到看得見
-      const foc = g.mapFocus ? G.zones(w.seed).find(z => z.id === g.mapFocus) : null;   // v0.9.8 主動指路：點了的那一處也拉進圖裡
+      const foc = g.mapFocus ? (g.under && g.under() && g.nestKnown ? g.nestKnown() : G.zones(w.seed)).find(z => z.id === g.mapFocus) : null;   // v0.9.8 主動指路：點了的那一處也拉進圖裡（v0.10.27 紙背列紙背的地方）
       for (const z of foc ? heard.concat([foc]) : heard) { const r = (z.ext || z.r) + 10; x0 = Math.min(x0, z.x - r); y0 = Math.min(y0, z.y - r); x1 = Math.max(x1, z.x + r); y1 = Math.max(y1, z.y + r); }
       let N = Math.min(2 * G.WORLD_R, Math.ceil(Math.max(x1 - x0, y1 - y0) * 1.06) + 8), ox = Math.round((x0 + x1) / 2 - N / 2), oy = Math.round((y0 + y1) / 2 - N / 2);
       const zm = Math.pow(2, g.mapZoom || 0), fitN = N;   // v0.8.24 使用者要的放大縮小：第 0 檔看得到走過的全部，每放大一檔範圍減半；放大時以你為中心（拖曳、方向鍵挪 g.mapPan）
@@ -1447,20 +1487,20 @@
       for (const f of w.fogs.values()) for (const k of f.cells) { const [x, y] = U.unkey(k); if (w.isSeen(x, y)) m.fillRect(X(x), Y(y), px + 0.4, px + 0.4); }
       m.textAlign = 'center'; m.textBaseline = 'middle';
       // 外島：登上過的寫島名（v0.7）
-      for (const id in (p.isles || {})) { const [ci, cj] = U.unkey(id), isl = G.isleAt(ci, cj, w.seed); if (!isl) continue; m.font = F(5, 12); m.fillStyle = 'rgba(28,26,23,0.8)'; m.fillText(LN(isl.name), X(isl.cx), Y(isl.cy - isl.R * 0.85)); }
+      if (!ub) for (const id in (p.isles || {})) { const [ci, cj] = U.unkey(id), isl = G.isleAt(ci, cj, w.seed); if (!isl) continue; m.font = F(5, 12); m.fillStyle = 'rgba(28,26,23,0.8)'; m.fillText(LN(isl.name), X(isl.cx), Y(isl.cy - isl.R * 0.85)); }
       // v0.8.27 第三版：登上過的陸塊寫玩家取的名字；點亮的傳送點畫一個小圈
-      if (G.GEN >= 3) {
+      if (G.GEN >= 3 && !ub) {
         const ms = G.masses(w.seed).list; m.font = F(7, 14); m.fillStyle = 'rgba(28,26,23,0.82)';
         for (const id in (p.masses || {})) { const mm = ms[id]; if (mm) m.fillText(LN(g.massName(+id)), X(mm.cx), Y(mm.cy)); }
         for (const k in (p.gates || {})) { const t = p.gates[k]; m.save(); m.fillStyle = t.water ? 'rgba(30,70,110,0.85)' : 'rgba(46,110,58,0.9)'; m.beginPath(); m.arc(X(t.x + 0.5), Y(t.y + 0.5), Math.max(2.5, px * 1.5), 0, 7); m.fill(); m.restore(); }
       }
       // 四方地界：到過的寫名字，水的藍字、陸的赭字（v0.8.4）
-      for (const z of G.zones(w.seed)) {
+      for (const z of ub ? [] : G.zones(w.seed)) {
         if (!(p.zones || {})[z.id]) continue;
         const wet = z.type === 'deep' || z.type === 'lake', dy = z.type === 'lake' ? 0 : z.type === 'deep' ? -18 : z.type === 'peak' ? -z.r * 0.8 : -(z.r + 16);
         m.font = F(z.type === 'peak' ? 9 : 6, 13); m.fillStyle = wet ? 'rgba(30,70,110,0.85)' : 'rgba(122,52,34,0.85)'; m.fillText(LN(z.name), X(z.x + 0.5), Y(z.y + dy));
       }
-      for (const z of heard) {   // 聽說了的巢穴：虛線圈＋名字打問號
+      for (const z of ub ? [] : heard) {   // 聽說了的巢穴：虛線圈＋名字打問號
         m.save(); m.setLineDash([6, 6]); m.strokeStyle = 'rgba(122,52,34,0.6)'; m.lineWidth = 1.5; m.beginPath(); m.arc(X(z.x + 0.5), Y(z.y + 0.5), Math.max(6, (z.ext || z.r) * px), 0, 7); m.stroke(); m.restore();
         m.font = F(6, 12); m.fillStyle = 'rgba(122,52,34,0.75)'; m.fillText(window.EN && EN.ja ? LN(z.name) + '？' : window.EN && EN.on ? LN(z.name) + '?' : L(z.name + '？'), X(z.x + 0.5), Y(z.y + 0.5));
       }
@@ -1472,6 +1512,14 @@
       // 碑
       m.font = F(2.6, 9); m.fillStyle = '#1c1a17';
       for (const s of w.steles.values()) if (w.isSeen(s.x, s.y)) m.fillText('碑', X(s.x + 0.5), Y(s.y + 0.5));
+      if (w.bags && w.bags.size) {   // v0.10.54 地上的小囊（囊滿擱下的、扔的）：看過的地方寫一個「囊」，扔的那種淡一點（十九日會散）；荷包不標
+        const rb = Math.min(11, Math.max(8, px * 1.1)); m.font = 'bold ' + Math.round(rb * 1.3) + 'px ' + FONT; m.textAlign = 'center'; m.textBaseline = 'middle';   // 小小一枚褐底印，地圖拉遠也看得見
+        for (const k of w.bags.keys()) { const [x, y] = U.unkey(k); if (w.get(x, y) !== '囊' || !w.isSeen(x, y)) continue;
+          const bx = X(x + 0.5), by = Y(y + 0.5); m.globalAlpha = w.tossed && w.tossed.has(k) ? 0.55 : 1;
+          m.fillStyle = '#7a4a26'; m.beginPath(); m.arc(bx, by, rb, 0, 7); m.fill(); m.strokeStyle = '#f7efe0'; m.lineWidth = 1.2; m.stroke();
+          m.fillStyle = '#f7efe0'; m.fillText(L('囊'), bx, by + 0.5); }
+        m.globalAlpha = 1;
+      }
       if (w.plaques && w.plaques.size) { m.font = F(2.6, 9); m.fillStyle = '#9b3a2a'; for (const [k, nm] of w.plaques) { const [x, y] = U.unkey(k); if (w.isSeen(x, y)) m.fillText(L(nm), X(x + 0.5), Y(y - 0.8)); } }   // 掛了匾的屋子寫屋名（v0.9.26）
       // 地標：大字 + 朱印名
       const k2 = Math.max(1, 3 / Math.max(px, 0.01));   // 拉遠時地標別縮到看不見
@@ -1487,14 +1535,19 @@
       }
       if (az) { m.font = F(6, 16); m.fillStyle = '#24766b'; m.fillText(L('龍'), X(az.x + 0.5), Y(az.y + 0.5)); m.font = F(3, 11); m.fillText(window.EN && EN.ja ? (p.azure ? '青龍' : '青龍（蜃珠を持ってこい）') : window.EN && EN.on ? (p.azure ? 'Azure Dragon' : 'Azure Dragon (bring a mirage pearl)') : L(p.azure ? '青龍' : '青龍（帶蜃珠來）'), X(az.x + 0.5), Y(az.y + 0.5) + Math.max(14, px * 5)); }
       // 家、人
-      if (p.home) { m.fillStyle = '#9a6b45'; m.beginPath(); m.arc(X(p.home.x + 0.5), Y(p.home.y + 0.5), Math.min(8, Math.max(2.5, px * 1.2)), 0, 7); m.fill(); }
+      { const lead = g.under && g.under() && g.ch2 && g.ch2.leadMark ? g.ch2.leadMark() : null;   // v0.10.38 領頭的黃獸：金黃發光點
+        if (lead) { const hu = lead.who === '后土', lx = X(lead.x + 0.5), ly = Y(lead.y + 0.5), r = Math.min(9, Math.max(4, px * 1.2)), gr = m.createRadialGradient(lx, ly, 0, lx, ly, r * 3.2);   // v0.10.41 后土帶路時標后土（土黃）
+          gr.addColorStop(0, hu ? 'rgba(232,206,160,0.95)' : 'rgba(255,220,120,0.95)'); gr.addColorStop(0.35, hu ? 'rgba(217,192,138,0.55)' : 'rgba(242,193,78,0.55)'); gr.addColorStop(1, hu ? 'rgba(217,192,138,0)' : 'rgba(242,193,78,0)');
+          m.save(); m.fillStyle = gr; m.beginPath(); m.arc(lx, ly, r * 3.2, 0, 7); m.fill(); m.shadowColor = hu ? 'rgba(226,196,150,1)' : 'rgba(255,214,110,1)'; m.shadowBlur = 10; m.fillStyle = hu ? '#e2c496' : '#ffd66e'; m.beginPath(); m.arc(lx, ly, r, 0, 7); m.fill(); m.restore();
+          m.font = F(3, 11); m.fillStyle = hu ? '#a88a52' : '#c9a227'; m.fillText((lead.label || LN(lead.who || '黃獸')), lx, ly - r * 2.6); } }
+      if (p.home && !ub) { m.fillStyle = '#9a6b45'; m.beginPath(); m.arc(X(p.home.x + 0.5), Y(p.home.y + 0.5), Math.min(8, Math.max(2.5, px * 1.2)), 0, 7); m.fill(); }
       m.font = F(4, 13); m.fillStyle = '#1c1a17'; m.fillText('人', X(p.x + 0.5), Y(p.y + 0.5));
       m.fillStyle = '#b4392a'; m.beginPath(); m.arc(X(p.x + 0.5) + Math.min(9, Math.max(4, px * 0.8)), Y(p.y + 0.5) + Math.min(9, Math.max(4, px * 0.8)), Math.min(5, Math.max(2, px * 0.6)), 0, 7); m.fill();
       if (zm > 1 && N <= MAP_MIN_N) {   // 放到最大：圓外蓋一層紙，只看得見方圓三十格（v0.8.25 使用者定）
         const r = MAP_VIEW_R * px; this.mapView.circle = MAP_VIEW_R; m.save(); m.beginPath(); m.rect(0, 0, S, S); m.arc(S / 2, S / 2, r, 0, Math.PI * 2, true); m.fillStyle = 'rgba(239,229,207,0.94)'; m.fill('evenodd');
         m.strokeStyle = 'rgba(74,66,56,0.55)'; m.lineWidth = 1.5; m.beginPath(); m.arc(S / 2, S / 2, r, 0, Math.PI * 2); m.stroke(); m.restore();
       }
-      if (p.redeemed) {   // 還願以後（v0.9.10）：紙平了，四角有四象壓著——大地圖四邊各壓一塊鎮紙（北龜、東龍、南雀、西虎）
+      if (p.redeemed && !ub) {   // 還願以後（v0.9.10）：紙平了，四角有四象壓著——大地圖四邊各壓一塊鎮紙（北龜、東龍、南雀、西虎）
         const B = Math.round(Math.max(22, Math.min(34, S * 0.06))), e = B * 0.62;
         for (const [ch, fill, ink, x, y] of [['龜', '#1c1a17', '#efe5cf', S / 2, e], ['龍', '#24766b', '#efe5cf', S - e, S / 2], ['雀', '#c23b22', '#efe5cf', S / 2, S - e], ['虎', '#f6f1e4', '#2f2a24', e, S / 2]]) {
           m.save(); m.globalAlpha = 0.92; m.fillStyle = fill; m.strokeStyle = '#2f2a24'; m.lineWidth = 1.5; m.beginPath();
@@ -1502,13 +1555,24 @@
           m.globalAlpha = 1; m.fillStyle = ink; m.font = 'bold ' + Math.round(B * 0.7) + 'px ' + FONT; m.textAlign = 'center'; m.textBaseline = 'middle'; m.fillText(L(ch), x, y + 1); m.restore();
         }
       }
-      // 北、比例
-      m.font = F(3.5, 14); m.fillStyle = '#4a4238'; m.fillText(window.EN && EN.ja ? '北' : window.EN && EN.on ? 'N' : L('北'), S - 22, 20);
-      m.strokeStyle = '#4a4238'; m.lineWidth = 1.5; m.beginPath(); m.moveTo(S - 22, 32); m.lineTo(S - 22, 52); m.stroke();
+      // 東南西北（v0.9.150 使用者定；原本只寫一個北）、比例
+      this.compass(m, S - 40, 40, !!(g.under && g.under()));   // v0.10.39 紙背從背面看：左東右西
+      m.strokeStyle = '#4a4238'; m.lineWidth = 1.5;
       const bar = [10, 25, 50, 100, 250, 500].find(v => v * px >= 50) || 500;
       m.beginPath(); m.moveTo(14, S - 16); m.lineTo(14 + bar * px, S - 16); m.stroke(); m.font = '12px ' + FONT; m.textAlign = 'left'; m.fillText(window.EN && EN.ja ? bar + ' マス' : window.EN && EN.on ? bar + ' tiles' : bar + ' ' + L('格'), 14, S - 28);
     }
   }
+
+  Renderer.prototype.compass = function (m, cx, cy, flip) {   // v0.9.150 使用者定：大地圖右上角標東南西北（北朱、其餘墨；flip 是左右對調，給從背面看的紙用）
+    const ja = window.EN && EN.ja, en = window.EN && EN.on && !ja, N = en ? ['N', 'E', 'S', 'W'] : ['北', '東', '南', '西'].map(c => ja ? c : L(c));
+    const r = 22, a = 10, E = flip ? N[3] : N[1], W = flip ? N[1] : N[3];
+    m.save(); m.fillStyle = 'rgba(239,229,207,0.85)'; m.strokeStyle = 'rgba(74,66,56,0.45)'; m.lineWidth = 1; m.beginPath(); m.arc(cx, cy, r + 10, 0, Math.PI * 2); m.fill(); m.stroke();
+    m.strokeStyle = '#4a4238'; m.lineWidth = 1.2; m.beginPath(); m.moveTo(cx, cy + a); m.lineTo(cx, cy - a + 2); m.moveTo(cx - a, cy); m.lineTo(cx + a, cy); m.stroke();
+    m.fillStyle = '#b4392a'; m.beginPath(); m.moveTo(cx, cy - a - 3); m.lineTo(cx - 3.5, cy - a + 4); m.lineTo(cx + 3.5, cy - a + 4); m.closePath(); m.fill();
+    m.font = 'bold 13px ' + FONT; m.textAlign = 'center'; m.textBaseline = 'middle';
+    m.fillStyle = '#b4392a'; m.fillText(N[0], cx, cy - r + 1); m.fillStyle = '#4a4238'; m.fillText(N[2], cx, cy + r); m.fillText(E, cx + r, cy); m.fillText(W, cx - r, cy);
+    m.restore(); return { N: N[0], E, S: N[2], W };
+  };
 
   window.Renderer = Renderer;
 })();

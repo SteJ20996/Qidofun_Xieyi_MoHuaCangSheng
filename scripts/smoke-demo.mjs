@@ -45,9 +45,11 @@ const errs = []; const watch = (page) => { page.on('pageerror', e => errs.push(e
       look('start');
       const ach = document.getElementById('btn-ach'); if (ach) { ach.click(); look('achievements'); }
       const n = document.querySelectorAll('#achpanel li.ach').length;
-      const note = document.getElementById('demo-note'); return { out, n, note: note && !note.classList.contains('hidden') ? note.textContent : '' };
+      const note = document.getElementById('demo-note'), descs = {}; for (const b of document.querySelectorAll('.diffrow button')) { b.click(); const d = document.getElementById('diff-desc'), nm = d.querySelector('.dname'); descs[b.dataset.diff] = d.textContent.length - (nm ? nm.textContent.length : 0); }   // v0.9.136 每個難度都有說明（逍遙原本只剩名字）
+      return { out, n, note: note && !note.classList.contains('hidden') ? note.textContent : '', descs };
     }, [STRICT_SRC, SOFT_SRC]);
     ok('start page (' + (lang || 'zh') + '): nothing from later content or outside the demo shows; the achievements list only the demo’s 12; the note says the home island and one nearby isle', !r.out.length && r.n === 12 && /近島|nearby isle|近くの島/.test(r.note), r);
+    ok('v0.9.136: start page (' + (lang || 'zh') + '): every difficulty, 逍遙 included, has a description sentence, not just its name', Object.keys(r.descs).length === 4 && Object.values(r.descs).every(n => n > 12), r.descs);
     await page.close();
   }
 }
@@ -79,6 +81,8 @@ const res = await page.evaluate(async ([S, F, RAW]) => {
   const setLang = (k) => { if (k === 'hant') { EN.set(''); I18N.set('hant'); } else EN.set(k); };
 
   ok('the demo runs on the demo paper (600×600, sixth generation) with one nearby isle', G.GEN === G.GEN_DEMO && G.WORLD_R === 300 && !!g.demo() && !!G.demoIsle(g.seed), { gen: G.GEN, R: G.WORLD_R });
+  { const mm = document.getElementById('minimap'), ring = document.getElementById('soulring'), r = mm && mm.getBoundingClientRect();   // v0.9.136 使用者回報右上角的地圖不見了
+    ok('v0.9.136: the minimap shows in the top right; only the soul ring around it is put away', !!r && r.width > 40 && r.height > 40 && getComputedStyle(ring, '::before').display === 'none' && getComputedStyle(ring, '::after').display === 'none', r && { w: r.width, h: r.height }); }
   look('first frame');
 
   // 各面板，中英日
@@ -226,7 +230,7 @@ if (!RAW || true) {
   await full.goto(base + 'index.html?slot=1&over=0', { waitUntil: 'load' }); await full.waitForTimeout(400);
   const cont = await full.evaluate(() => { const b = document.getElementById('btn-saves'); const txt = document.getElementById('saves') ? document.getElementById('saves').textContent : ''; return { txt: txt.slice(0, 300) }; });
   const r2 = await full.evaluate(() => new Promise((res) => { const card = [...document.querySelectorAll('.save-card')][0]; const load = card && [...card.querySelectorAll('button')].find(b => /讀這格|接著|Load|ロード/.test(b.textContent)); if (load) { load.click(); load.click(); } setTimeout(() => { const g = window.XIEYI && XIEYI.game; res(g ? { gen: G.GEN, demo: !!g.demo(), toasts: [...document.querySelectorAll('.toast')].map(t => t.textContent.slice(0, 80)) } : { nogame: true, card: card && card.textContent.slice(0, 120) }); }, 2500); }));
-  ok('the full game loads the demo save and moves it onto the full paper (gen 5), saying the paper unfolds', r2.gen === 5 && r2.demo === false && (r2.toasts || []).some(t => /紙展開了/.test(t)), { r, r2, cont });
+  ok('the full game loads the demo save and moves it onto the full paper (gen 7 since v0.9.137; gen 5 before), saying the paper unfolds', r2.gen === 7 && r2.demo === false && (r2.toasts || []).some(t => /紙展開了/.test(t)), { r, r2, cont });
   await full.close();
 }
 ok('no page errors and no console errors anywhere', !errs.length, errs.slice(0, 8));

@@ -12,12 +12,36 @@ const electronPath = require('electron');
 const userData = fs.mkdtempSync(path.join(os.tmpdir(), 'xieyi-desktop-'));
 const checks = [], errors = [];
 const ok = (name, cond, info) => checks.push((cond ? 'PASS ' : 'FAIL ') + name + (info !== undefined && !cond ? ' ' + JSON.stringify(info) : ''));
-const launch = async () => {
+const launch = async (steamId) => {   // v0.9.146：steamId 給了就假裝這個 Steam 帳號登入（XIEYI_TEST_STEAMID，只在 Steam 沒開時算數）
   const exe = process.env.XIEYI_EXE;   // 給了打包好的執行檔就測它，沒給就用 node_modules 裡的 electron 開這個資料夾
-  const app = await pw._electron.launch({ executablePath: exe || electronPath, args: exe ? ['--no-sandbox'] : [here, '--no-sandbox'], env: Object.assign({}, process.env, { XIEYI_USERDATA: userData }) });
+  const env = Object.assign({}, process.env, { XIEYI_USERDATA: userData }); delete env.XIEYI_TEST_STEAMID; if (steamId) env.XIEYI_TEST_STEAMID = steamId;
+  const app = await pw._electron.launch({ executablePath: exe || electronPath, args: exe ? ['--no-sandbox'] : [here, '--no-sandbox'], env });
   const page = await app.firstWindow(); page.on('pageerror', (e) => errors.push(e.message));
   await page.waitForLoadState('load'); await page.waitForTimeout(600); return { app, page };
 };
+// v0.9.146 存檔照 Steam 帳號分（acct.js，只用 fs）：先不開 Electron 直接試它
+{
+  const ACCT = require('./acct.js'), tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'xieyi-acct-')), A = '76561198000000001', B = '76561198000000002';
+  const w = (p, t) => { fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, t, 'utf8'); };
+  try {
+    const leg = ACCT.pick(tmp, '');
+    ok('saves by Steam account: with nobody ever signed in and Steam off, saves stay in saves/ itself and the default localStorage (v0.9.146)', leg.mode === 'legacy' && leg.dir === path.join(tmp, 'saves') && !leg.partition && !fs.existsSync(path.join(tmp, ACCT.FIRST)), leg);
+    w(path.join(tmp, 'saves', 'xieyi.save.v5.sav'), 'old'); w(path.join(tmp, 'saves', 'xieyi.ach.sav'), 'mine');
+    w(path.join(tmp, 'saves', A, 'xieyi.ach.sav'), 'cloud'); w(path.join(tmp, 'saves', 'notes.txt'), 'x');   // A 的雲端已經帶來一份成就；不是存檔的檔不動
+    const f = ACCT.pick(tmp, A), bak = path.join(tmp, 'saves-backup', A);
+    ok('the first account to sign in takes the old saves: moved into saves/<id>/, a clashing cloud file is kept and ours goes to saves-backup/<id>/, other files untouched (v0.9.146)',
+      f.mode === 'first' && f.dir === path.join(tmp, 'saves', A) && !f.partition && ACCT.readFirst(tmp) === A && fs.readFileSync(path.join(f.dir, 'xieyi.save.v5.sav'), 'utf8') === 'old' && fs.readFileSync(path.join(f.dir, 'xieyi.ach.sav'), 'utf8') === 'cloud'
+      && !fs.existsSync(path.join(tmp, 'saves', 'xieyi.save.v5.sav')) && !fs.existsSync(path.join(tmp, 'saves', 'xieyi.ach.sav')) && fs.existsSync(path.join(tmp, 'saves', 'notes.txt'))
+      && fs.existsSync(bak) && fs.readdirSync(bak).some(n => /^xieyi\.ach\..*\.sav$/.test(n) && fs.readFileSync(path.join(bak, n), 'utf8') === 'mine') && f.sweep.moved === 1 && f.sweep.kept === 1, f);
+    const o = ACCT.pick(tmp, B);
+    ok('another Steam account gets its own folder and its own localStorage partition, and the first account stays the first (v0.9.146)', o.mode === 'other' && o.dir === path.join(tmp, 'saves', B) && o.partition === 'persist:steam-' + B && ACCT.readFirst(tmp) === A, o);
+    w(path.join(tmp, 'saves', 'xieyi.slot.sav'), '3');   // 像是舊版的試玩在 Steam 沒開時寫在 saves/ 本身的
+    const off = ACCT.pick(tmp, ''), again = ACCT.pick(tmp, A);
+    ok('with Steam off the game uses the first slot, the first account\'s folder, and gathers stray files left in saves/ (v0.9.146)', off.mode === 'offline' && off.dir === path.join(tmp, 'saves', A) && !off.partition && fs.existsSync(path.join(tmp, 'saves', A, 'xieyi.slot.sav')) && again.mode === 'first-again' && again.dir === off.dir, { off, again });
+    ok('a bad Steam ID is treated as Steam off (v0.9.146)', ACCT.pick(tmp, '../evil').mode === 'offline' && ACCT.pick(tmp, '0').mode === 'offline' && !ACCT.idOk('7656119800000000x'), null);
+  } catch (e) { ok('saves by Steam account (acct.js) runs without throwing (v0.9.146)', false, e.message); }
+  try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (e) { /* ignore */ }
+}
 // v0.9.42：打包好的 Windows 執行檔要帶著標誌 E 的圖示（scripts/make-icons.mjs 產的 icon.ico，七個尺寸），不是 Electron 的預設圖示
 if (process.env.XIEYI_EXE && /\.exe$/i.test(process.env.XIEYI_EXE)) {
   try {
@@ -33,10 +57,33 @@ if (process.env.XIEYI_EXE && /\.exe$/i.test(process.env.XIEYI_EXE)) {
     ok('the exe is InkWild.exe and its version is the game\'s GAME_VER (v0.9.43)', /InkWild\.exe$/i.test(process.env.XIEYI_EXE) && str.OriginalFilename === 'InkWild.exe' && fv === gv && str.FileVersion === gv && str.ProductVersion === gv, { gv, fv, str });
   } catch (e) { ok('the exe carries the InkWild icon in seven sizes, 16 to 256 (v0.9.42)', false, e.message); }
 }
+// v0.9.155 點「落筆」到遊戲就緒。落筆在點的那一下同步生成整座島，Playwright 的 click 要等頁面回應這一下；
+// GitHub 的 Windows 測試機偶爾很慢（2026-11-27 ch1 那一回，打包好的 exe 點了三十秒沒回、同一份開發版與 Linux 都過，重跑也過）。
+// 點與等都放寬到四十五秒；逾時就再試一次，再逾時才算失敗。再試之前先看第一下是不是其實已經生效（遊戲已經在、或起始頁已經收起來），
+// 是的話只再等、不再點——起始頁收起來以後再點「落筆」只會又一次逾時。
+const START_T = 45000;
+const startNew = async (page, label) => {
+  const within = (p, ms) => Promise.race([p.catch(() => null), new Promise(r => setTimeout(() => r(null), ms))]);   // 頁面卡住時 evaluate 不會自己逾時
+  const state = () => within(page.evaluate(() => window.XIEYI && window.XIEYI.game ? 'game'
+    : (document.getElementById('start') && !document.getElementById('start').classList.contains('hidden') ? 'start' : 'busy')), START_T);
+  for (let i = 0; i < 2; i++) {
+    try {
+      const st = await state();
+      if (st === 'start') await page.click('#btn-new', { timeout: START_T });
+      await page.waitForFunction(() => window.XIEYI && window.XIEYI.game, null, { timeout: START_T });
+      if (i) console.log('NOTE 落筆 (' + label + ') was ready on the second try');
+      return;
+    } catch (e) {
+      const msg = String(e && e.message || e);
+      if (i || !/timeout/i.test(msg)) throw e;
+      console.log('NOTE 落筆 (' + label + ') timed out after ' + START_T / 1000 + 's, trying once more: ' + msg.split('\n')[0]);
+    }
+  }
+};
 try {
   let { app, page } = await launch();
   const info = await page.evaluate(() => ({ title: document.title, start: !document.getElementById('start').classList.contains('hidden'), help: !!document.getElementById('btn-help'), pad: !!document.getElementById('btn-pad') && typeof window.PAD === 'object', file: location.protocol, cs: document.characterSet }));
-  ok('the shell opens the game from a local file with the start page showing', info.file === 'file:' && /墨畫蒼生|InkWild/.test(info.title) && info.start, info);   // v0.9.86：非中文系統預設英文，CI 的 Windows 是英文系統
+  ok('the shell opens the game from a local file with the start page showing', info.file === 'file:' && /墨畫蒼生|InkWild/.test(info.title) && info.start, info);   // v0.9.156 起所有版本剛進遊戲一律繁體（之前 v0.9.86：非中文系統預設英文，CI 的 Windows 是英文系統）
   ok('the page is read as UTF-8 (the single file has no charset of its own; copy-game wraps it, v0.8.5)', info.cs === 'UTF-8', info.cs);
   ok('the start page has 生存之道 and the 手柄 button (v0.9.74 gamepad trial; the v0.15–v0.26 code stays archived)', info.help && info.pad, info);
   const want = process.env.XIEYI_EXPECT;   // v0.9.41：Steam 的兩份（full 正式版、demo 試玩版）要查包進去的是哪一份、沒有測試格
@@ -54,7 +101,7 @@ try {
     return r;
   });
   ok('the fonts come with the app: 霞鶩文楷 and 思源宋體 load from app/fonts, nothing from Google Fonts (v0.9.43)', fonts.local && fonts.a > 0 && fonts.b > 0 && fonts.okA && fonts.okB && !fonts.links && !fonts.net.length, fonts);
-  await page.click('#btn-new'); await page.waitForFunction(() => window.XIEYI && window.XIEYI.game, null, { timeout: 15000 });
+  await startNew(page, 'first island');
   const seed = await page.evaluate(() => { const g = window.XIEYI.game; g.save(); return g.world.seed; });
   ok('落筆 starts a new island and it can be saved', seed !== undefined, seed);
   { // v0.10.8 第二章另放：正式版（與開發版）的第二章是另一個檔（resources/ch2，Steam 上是 DLC 的 depot），殼給得出才載；試玩版沒有第二章
@@ -99,6 +146,30 @@ try {
   const imp = await page.evaluate(() => ({ btn: document.getElementById('btn-import').classList.contains('hidden'), hint: document.getElementById('inbox-hint').textContent, one: localStorage.getItem('xieyi.save.v5'), note: document.getElementById('backup-note').textContent, open: typeof window.XIEYI_DISK.inboxOpen === 'function' && !document.getElementById('inbox-open').classList.contains('hidden') }));
   ok('the 存檔 panel has an 打開 import 資料夾 button wired to the shell (not clicked here, so no file manager pops up in CI) (v0.9.78)', imp.open, { open: imp.open });
   ok('the Steam build has no 匯入存檔 button; an exported save dropped in userData/import is read into the first empty slot on start, written as its .sav, and the file renamed .done (v0.9.77)', imp.btn && imp.hint.includes(inbox) && !!imp.one && read('xieyi.save.v5') === imp.one && fs.existsSync(path.join(inbox, '墨畫蒼生-第一格.json.done')) && /讀進了1份存檔|Read 1 save/.test(imp.note), { btn: imp.btn, hint: imp.hint, one: !!imp.one, note: imp.note });
+  await app.close();
+  // v0.9.146 存檔照 Steam 帳號分（使用者定：Steam 沒開放第一格；舊存檔交給第一個登入的帳號）。XIEYI_TEST_STEAMID 假裝登入
+  const A = '76561198000000001', B = '76561198000000002', dirA = path.join(saveDir, A), dirB = path.join(saveDir, B);
+  const look = () => page.evaluate(() => ({ dir: window.XIEYI_DISK.dir(), acct: window.XIEYI_DISK.acct(), one: localStorage.getItem('xieyi.save.v5'), ach: !!window.ACH && window.ACH.has('CRAFT'), hint: document.getElementById('inbox-text').textContent }));
+  ({ app, page } = await launch(A));
+  const a1 = await look();
+  ok('the first Steam account to sign in takes the old saves: the .sav files move into saves/<SteamID>/ and the game sees the same saves and achievements (v0.9.146)', a1.acct && a1.acct.mode === 'first' && a1.dir === dirA && a1.one === imp.one && a1.ach && fs.existsSync(path.join(dirA, 'xieyi.save.v5.sav')) && !fs.readdirSync(saveDir).some(n => n.endsWith('.sav')) && JSON.parse(fs.readFileSync(path.join(userData, 'steam-first.json'), 'utf8')).id === A, { acct: a1.acct, dir: a1.dir, one: !!a1.one, ach: a1.ach, root: fs.readdirSync(saveDir) });
+  ok('the 存檔 panel says each Steam account has its own saves (v0.9.146)', /各自一份|its own saves|別々/.test(a1.hint), a1.hint);
+  await app.close();
+  const listA = fs.readdirSync(dirA).sort().join(',');
+  ({ app, page } = await launch(B));
+  const b1 = await look();
+  ok('a second Steam account on the same computer starts clean: no saves and none of the first account\'s achievements (v0.9.146)', b1.acct && b1.acct.mode === 'other' && b1.dir === dirB && b1.one === null && !b1.ach, { acct: b1.acct, dir: b1.dir, one: !!b1.one, ach: b1.ach });
+  await startNew(page, 'second Steam account');
+  await page.evaluate(() => { const g = window.XIEYI.game; g.save(); g.ach('CRAFT'); });
+  ok('the second account\'s saves go to its own folder and leave the first account\'s files alone (v0.9.146)', fs.existsSync(path.join(dirB, 'xieyi.live.sav')) && fs.existsSync(path.join(dirB, 'xieyi.ach.sav')) && fs.readdirSync(dirA).sort().join(',') === listA, { b: fs.readdirSync(dirB), a: fs.readdirSync(dirA) });
+  await app.close();
+  ({ app, page } = await launch());
+  const off = await look();
+  ok('with Steam off the game opens the first slot: the first account\'s saves, and the 存檔 panel says so (v0.9.146)', off.acct && off.acct.mode === 'offline' && off.dir === dirA && off.one === imp.one && off.ach && /沒開著|isn’t running|起動していない/.test(off.hint), { acct: off.acct, dir: off.dir, one: !!off.one, hint: off.hint });
+  await app.close();
+  ({ app, page } = await launch(A));
+  const a2 = await look();
+  ok('the first account signs in again and finds the same saves (v0.9.146)', a2.acct && a2.acct.mode === 'first-again' && a2.dir === dirA && a2.one === imp.one && a2.ach, { acct: a2.acct, dir: a2.dir });
   await app.close();
 } catch (e) { checks.push('CRASH ' + e.message); }
 // v0.9.124：Windows 上 Electron 關了以後，暫存資料夾裡的檔（declarative_performance_observer.db）會再被鎖一下，

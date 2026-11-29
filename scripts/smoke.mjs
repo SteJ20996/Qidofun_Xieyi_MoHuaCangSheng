@@ -6995,6 +6995,7 @@ const result = await page.evaluate(async () => {
         const notYet = !/拉總繩/.test(two) && !/繫在縫邊/.test(two);
         // 三角都繫上了：v0.10.45 起地縫不再問「讓后土拉總繩」，只說立冬那天他拉；倒數三天，到了立冬紙自己開始翻，后土、噎鳴走到地縫下
         st.knots = { NE: 1, SW: 1, SE: 1 }; st.slack = { SE: 1 }; for (const K of B.knots) B.set(K.x, K.y, '結'); C.applyKnots(); const hua0 = G.DB['華'].light;
+        const xi14 = st.xiong; delete st.winter; st.xiong = Object.assign({}, st.xiong, { tt: (st.xiong && st.xiong.tt) || g.day() });   // v0.10.74 饕餮斃了才起倒數（這一段末了還原）
         delete st.winter; C.askCrack(); const three = btns(), firstAsk = txt(); g.talkPick('last'); g.talking = null;
         C.noWinter = false; C.winterT = 0; C.winterTick(0.01); const armed = !st.flip && C.winterLeft() === 3; st.winter.from = g.day() - 3; C.winterT = 0; C.winterTick(0.01); C.noWinter = true; const warn = '';
         const H = g.ents.list.find(e => e.type === '后土'), Y = g.ents.list.find(e => e.type === '噎鳴');
@@ -7071,6 +7072,7 @@ const result = await page.evaluate(async () => {
         ok('v0.10.16: each ending first plays its scene over the paused game (captions through tr()); the state only changes at the cut — a full turn goes back to before Houtu pulled, Severed climbs out on the surface, Through stays below; Esc skips; afterwards the game carries on', on && still && skipped && scene.every(x => /true\/true/.test(x)), { on, still, skipped, scene });
         g.renderer.draw(g, 0.016, 1);
         p.tools = tools0; p.tool = tool0; delete st.end; delete st.flip; delete st.winter; delete st.named; delete st.namedDay; delete st.kinTold; delete st.nw; delete st.knots; delete st.slack; delete st.trees; delete st.houtu; for (const K of B.knots) B.set(K.x, K.y, '維'); C.applyKnots(); g.tiltDeg = 0; document.getElementById('world').style.transform = '';
+        if (xi14 === undefined) delete st.xiong; else st.xiong = xi14;   // v0.10.74
         g.ents.list = g.ents.list.filter(e => e.type !== '后土' && e.type !== '噎鳴' && e.type !== '土伯');
         { // v0.10.28（整體糾察，第二章審查報告）讀檔後紙背不下雨；翻紙中后土、噎鳴回到地縫下；死在紙背翻紙條收起；黃獸不攔爬地縫；「翻」站回地縫旁；翻紙中、斷以後不能再繫；舊存檔補「斃了土伯」
           const keep28 = { x: p.x, y: p.y, fx: p.fx, fy: p.fy, bag: p.bag, sta: p.sta, list: g.ents.list.slice() }, o28 = C.riftO(), msg28 = () => g.msgText || '';
@@ -7223,8 +7225,8 @@ const result = await page.evaluate(async () => {
         ok('v0.10.22: the southeast knot’s flooded cave follows the tide above — at low tide it drains to mud and the flotsam shows (a jiaoren pearl and six hemp, +1 trust, once); black snakes reach one tile and coil half as long at low tide; high tide floods it back', high && low && !!sl && sl.reach === 1 && coilT === 1.25 && took && back && once, { n: cs.length, high, low, sl, coilT, took, back, once });
         // 丙：斗柄指維——立春指東北、立夏指東南……那十五日噎鳴引〈天文訓〉說斗柄指哪一條；別的節氣不說
         const T0 = g.world.time, at = (k) => { g.world.time = CAL.START_DAY[k] * D + D * 0.3; B.time = g.world.time; return K.douNow(g); };
-        const nw0 = st.nw, kn0 = st.knots, ym0 = st.yeming, wi0 = st.winter; delete st.winter; st.nw = st.nw || 1; st.knots = Object.assign({}, kn0, { NE: 1, SE: 1, SW: 1 }); st.yeming = Object.assign({}, ym0 || {}, { yd: 4 });   // v0.10.42 斗柄照幽都的年：四條都繫上才跟地上的節氣走；v0.10.48 前面的測試留下的立冬倒數會讓噎鳴先說「立冬到了」，先清掉
-        const douSE = at(6), lines = K.yemingLines(C, g), douNE = at(0), douSW = at(12), douNW = at(18), none = at(7), noLine = !K.yemingLines(C, g).some(l => /這幾天指著/.test(l)); g.world.time = T0; B.time = T0; st.nw = nw0; st.knots = kn0; st.yeming = ym0; if (wi0) st.winter = wi0;
+        const nw0 = st.nw, kn0 = st.knots, ym0 = st.yeming, wi0 = st.winter; delete st.winter; st.nw = st.nw || 1; st.knots = Object.assign({}, kn0, { NE: 1, SE: 1, SW: 1 }); st.yeming = Object.assign({}, ym0 || {}, { yd: 4 }); const xi0 = st.xiong; st.xiong = Object.assign({}, xi0, { tt: (xi0 && xi0.tt) || 1 });   // v0.10.74 饕餮還在時斗柄卡著   // v0.10.42 斗柄照幽都的年：四條都繫上才跟地上的節氣走；v0.10.48 前面的測試留下的立冬倒數會讓噎鳴先說「立冬到了」，先清掉
+        const douSE = at(6), lines = K.yemingLines(C, g), douNE = at(0), douSW = at(12), douNW = at(18), none = at(7), noLine = !K.yemingLines(C, g).some(l => /這幾天指著/.test(l)); g.world.time = T0; B.time = T0; st.nw = nw0; st.knots = kn0; st.yeming = ym0; if (wi0) st.winter = wi0; st.xiong = xi0;
         ok('v0.10.22 (v0.10.42 once all four cords are tied): in the fifteen days the Dipper’s handle points at a cord (立春 northeast, 立夏 southeast, 立秋 southwest, 立冬 northwest) Yeming says so, quoting the Tianwen in 『』; other terms he says nothing of it', douSE === 'SE' && douNE === 'NE' && douSW === 'SW' && douNW === 'NW' && none === null && lines.some(l => /『指常羊之維……立夏，大風濟。』/.test(l)) && noLine, { douSE, douNE, douSW, douNW, none, lines });
         // 后土照做的先後各說一回；見聞錄記下做過的；網頁版只到第一段，這些都不出來
         const hl = [K.houtuLines(C, g), K.houtuLines(C, g), K.houtuLines(C, g)], jn = K.journal(C, g);
@@ -7277,13 +7279,13 @@ const result = await page.evaluate(async () => {
         ok('v0.10.23: an unknown YD_ record (an achievement of a chapter not installed) is kept when the list is saved, while other unknown ids are still dropped; the earned count skips it', !!kept.YD_ZZZ && !kept.BOGUS1 && A.count() === 1, Object.keys(kept));
         if (keepAch === null) localStorage.removeItem(A.KEY); else localStorage.setItem(A.KEY, keepAch); A.reload();
         Object.assign(st, JSON.parse(keepState)); for (const k of ['tuboN', 'rootN', 'fanN', 'yanN', 'end', 'ev', 'trees', 'knots', 'yeming']) if (JSON.parse(keepState)[k] === undefined) delete st[k];   /* v0.10.31：trees、knots、yeming 原本沒有的也刪掉（留下沒座標的株，後面畫紙背時會出錯） */
-        // 魔物誌：幽都八張，遇過（初見）才翻開；第一章「博物」照舊只算十二張
-        const cr0 = p.creatures.slice(); p.codex = p.codex || {}; p.creatures = p.creatures.filter(t => ['土伯', '玄狐', '玄豹', '玄蛇', '拓', '蠹', '玄虎', '燕', '窮奇', '檮杌', '饕餮'].indexOf(t) < 0);
+        // 魔物誌：幽都十二張（v0.10.73 起連渾敦），遇過（初見）才翻開；第一章「博物」照舊只算十二張
+        const cr0 = p.creatures.slice(); p.codex = p.codex || {}; p.creatures = p.creatures.filter(t => ['土伯', '玄狐', '玄豹', '玄蛇', '拓', '蠹', '玄虎', '燕', '窮奇', '檮杌', '饕餮', '渾敦'].indexOf(t) < 0); const hd73 = st.hundun; delete st.hundun;
         const been1 = st.been; st.been = 0; const hShut = g.codexHtml(), nShut = g.codexList().length; st.been = 1;
-        const h0 = g.codexHtml(); p.creatures.push('土伯', '燕'); const h1 = g.codexHtml(); p.creatures = cr0; p.codex = keepCodex; const nOpen = g.codexList().length; st.been = been1;
-        ok('v0.10.23: a game that has not been below lists only the twelve chapter-one cards (the tab counts n／12); one that has, twenty-three (v0.10.40: Qiongqi; v0.10.47: Taowu; v0.10.51: Taotie)', !/<h3>幽都<\/h3>/.test(hShut) && nShut === 12 && nOpen === 23, { nShut, nOpen });
+        const h0 = g.codexHtml(); p.creatures.push('土伯', '燕'); const h1 = g.codexHtml(); p.creatures = cr0; p.codex = keepCodex; const nOpen = g.codexList().length; st.been = been1; if (hd73 !== undefined) st.hundun = hd73;
+        ok('v0.10.23: a game that has not been below lists only the twelve chapter-one cards (the tab counts n／12); one that has, twenty-four (v0.10.40: Qiongqi; v0.10.47: Taowu; v0.10.51: Taotie; v0.10.73: Hundun)', !/<h3>幽都<\/h3>/.test(hShut) && nShut === 12 && nOpen === 24, { nShut, nOpen });
         const cards = (h) => (h.split('<h3>幽都</h3>')[1] || '').split('<h3>')[0];
-        ok('v0.10.23: the bestiary gains a Youdu group of eleven (Tubo, black fox, leopard, snake, rubbing, bookworm, black tiger, swallow; v0.10.40 Qiongqi; v0.10.47 Taowu; v0.10.51 Taotie), each turning over the first time you meet it', /<h3>幽都<\/h3>/.test(h0) && (cards(h0).match(/codex-card locked/g) || []).length === 11 && (cards(h1).match(/codex-card locked/g) || []).length === 9 && /后土的侯伯/.test(cards(h1)) && /玄鳥/.test(cards(h1)), { locked0: (cards(h0).match(/codex-card locked/g) || []).length, locked1: (cards(h1).match(/codex-card locked/g) || []).length });
+        ok('v0.10.23: the bestiary gains a Youdu group of twelve (Tubo, black fox, leopard, snake, rubbing, bookworm, black tiger, swallow; v0.10.40 Qiongqi; v0.10.47 Taowu; v0.10.51 Taotie; v0.10.73 Hundun), each turning over the first time you meet it', /<h3>幽都<\/h3>/.test(h0) && (cards(h0).match(/codex-card locked/g) || []).length === 12 && (cards(h1).match(/codex-card locked/g) || []).length === 10 && /后土的侯伯/.test(cards(h1)) && /玄鳥/.test(cards(h1)), { locked0: (cards(h0).match(/codex-card locked/g) || []).length, locked1: (cards(h1).match(/codex-card locked/g) || []).length });
       }
       // 存讀：存檔的 world 一律是地上，紙背另存在 back；讀回來還在紙背
       p.x = p.rx = cB[0] + 1; p.y = p.ry = cB[1] + 2; g.save(); const sv = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot)));
@@ -7679,6 +7681,16 @@ const result = await page.evaluate(async () => {
           E.list = E.list.filter(e => e.type !== '后土' && e.type !== '噎鳴' && e.gate !== 'flip');
           // 四條繫齊：倒數三天（后土、噎鳴、地縫、建議下一步、見聞錄都說還有幾天）
           st.houtu = { gate: B.gates[0].id, met: 1, told: 1, heard: { NE: 1, SW: 1, SE: 1 }, trees: 0 }; st.knotTip = 1; st.roots = Object.assign({}, st.roots, { [B.gates[0].id]: 1 }); st.root1 = st.root1 || g.day(); st.nw = g.day(); st.knots = { NE: 1, SW: 1, SE: 1 }; for (const K of B.knots) B.set(K.x, K.y, '結'); C.applyKnots();   // 四條繫齊的人一定到過根下
+          // v0.10.74（使用者選甲，DAILY〈二百二十八〉）饕餮還在：斗柄卡著不起倒數（提示只跳一次）；后土、地縫、噎鳴、見聞錄、下一步都說；斃了牠才起
+          st.xiong = { qq: g.day(), tw: g.day() }; Object.assign(st.houtu, { qqTold: 1, twTold: 1, ttTold: 1 }); delete st.ttHeld; delete st.yeming; clr();
+          C.noWinter = false; C.winterT = 0; C.winterTick(0.01); const heldT = toasts(); C.winterT = 0; C.winterTick(0.01); const heldN = (toasts().match(/斗柄卻卡著/g) || []).length;
+          C.talkHoutu(false); const hh = txt(); close(); C.askCrack(); const ha = txt(); close();
+          const hy = CH2_CORNERS.yemingLines(C, g, true).join(''), hyr = CH2_CORNERS.yearText(C, g), hns = g.nextSteps(), htt = hns.find(q => q.id === 'ch2-tt');
+          r.hold = { none: !st.winter && C.winterLeft() === null && C.ttHold(), toast: /斗柄卻卡著/.test(heldT) && /饕餮/.test(heldT), once: heldN === 1, houtu: /大幽那頭/.test(hh), crack: /饕餮還在/.test(ha), yem: /斗柄卡住了/.test(hy), year: /饕餮還咬著/.test(hyr),
+            next: !hns.some(q => q.id === 'ch2-join') && !!htt && /斗柄卡住/.test(htt.t) && htt.w === 84 };
+          clr(); CH2_XIONG.kill(C, g, { type: '饕餮', x: o.x, y: o.y }); const kt = toasts(); clr();
+          r.hold.kill = /斗柄跟著鬆了/.test(kt) && /三天後立冬/.test(kt) && !C.ttHold(); delete st.yeming;
+          if (!Object.values(r.hold).every(Boolean)) r.holdInfo = { heldT: heldT.slice(0, 80), hh: hh.slice(0, 80), ha: ha.slice(0, 80), hy: hy.slice(0, 80), hyr, ns: hns.map(q => q.id + ':' + q.w).join(','), kt: kt.slice(0, 120) };
           C.noWinter = false; C.winterT = 0; C.winterTick(0.01); const w3 = C.winterLeft(), quiet = !/斗柄/.test(toasts());
           C.talkHoutu(false); const hl = txt(); close();
           C.askCrack(); const ac = txt(), acB = btns(); close();
@@ -7726,6 +7738,7 @@ const result = await page.evaluate(async () => {
           p.ch2 = JSON.parse(keep45); const h45 = JSON.parse(hat45); if (h45) p.worn['帽'] = h45; else delete p.worn['帽'];
           p.tools = tools45; p.tool = tool45; p.hp = hp45; p.sta = sta45; p.x = p.rx = px45; p.y = p.ry = py45; C.noCut = false; g.barSig = ''; g.bossSig = ''; C.tick(0.016);
         }
+        ok('v0.10.74 (user chose 甲): with all four cords tied but the taotie alive, the Dipper is stuck — no countdown; one toast; Houtu, the rift, Yeming, the year line and the suggestion (the taotie card first, no “wait for winter”) all say so; slaying it starts the three days', !r.err && r.hold && Object.values(r.hold).every(Boolean), { hold: r.hold, info: r.holdInfo, err: r.err });
         ok('v0.10.45 (user: the last fight starts by force, three days’ countdown): once all four cords are tied the countdown starts — Houtu, Yeming, the rift, the next-step panel and the journal all say how many days to the Beginning of Winter, and the rift no longer offers to let him pull', !r.err && r.count && Object.values(r.count).every(Boolean), { count: r.count, ns: r.nsIds, err: r.err });
         ok('v0.10.45: each day the Dipper’s handle turns a notch northwest (a toast); the day before, “tomorrow is the Beginning of Winter, the day the Pillar broke”', !r.err && r.turn && Object.values(r.turn).every(Boolean), r.turn || r);
         ok('v0.10.45: on the Beginning of Winter you are dragged down from the surface and the paper starts turning by itself, Houtu at the rift; his grip shows on the boss bar', !r.err && r.pull && Object.values(r.pull).every(Boolean) && r.bar, { pull: r.pull, bar: r.bar, err: r.err });
@@ -8087,6 +8100,24 @@ const result = await page.evaluate(async () => {
             tiles: B.get(0, 0) === '渾' && B.get(3, 0) === '白' && B.get(0, HU.H.R + 2) === '囟' && D8lit() === '竅', houtu: C.backEnts.list.some(e => e.type === '后土' && Math.hypot(e.x, e.y) <= HU.H.R),
             bar: (() => { const bb = C.bossBar(); return !!bb && /渾敦/.test(bb.name) && bb.hp === 0 && bb.max === 7; })(), music: g.fightKind() === 'gong' };
           function D8lit() { const h = HU.state(C), d = HU.D8[h.lit]; return d ? B.get(d[0], d[1]) : ''; }
+          { // v0.10.73（第二章盤點）渾敦那一段：「下一步」是鑿七竅、不是守紙；魔物誌翻開渾敦；命條擺到渾敦身上時讓開；紙背 T 被打斷說的是低頭看紙；若華照幾格跟著繫了幾條
+            const ids = g.nextSteps().map(q => q.id), hc = (g.nextSteps().find(q => q.id === 'ch2-hundun') || {}).d || '', card = CH2_CODEX.list.find(c => c.id === '渾敦');
+            const Rr = g.renderer, bb = document.getElementById('bossbar'), keepRy = p.ry, cvb = document.getElementById('world').getBoundingClientRect();
+            g.bossBar(); Rr.camX = p.rx + 0.5; Rr.camY = p.ry + 0.5; Rr.draw(g, 0, performance.now() / 1000);
+            const kk = cvb.width / Rr.w, Tp = Rr.view.T * kk, msgT = document.getElementById('msg').getBoundingClientRect().top, by = cvb.top + (Rr.view.oy + 0.5 * Rr.view.T) * kk;
+            p.ry += (by - (msgT - 30)) / Tp; Rr.camY = p.ry + 0.5; Rr.draw(g, 0, performance.now() / 1000);   // 把渾敦的身子挪到提示那一行上面、命條原本的位置
+            const X = (x) => cvb.left + (Rr.view.ox + x * Rr.view.T) * kk, Y = (y) => cvb.top + (Rr.view.oy + y * Rr.view.T) * kk, body = { l: X(-1), r: X(2), t: Y(-1), b: Y(2) };
+            g.placeBars(true); const bR = bb.getBoundingClientRect(), shown = !bb.classList.contains('hidden') && bR.width > 1;
+            const covers = Math.min(bR.right, body.r) - Math.max(bR.left, body.l) > 1 && Math.min(bR.bottom, body.b) - Math.max(bR.top, body.t) > 1;
+            p.ry = keepRy; Rr.camY = p.ry + 0.5; Rr.draw(g, 0, performance.now() / 1000); g.placeBars(true);
+            const bolts = g.bolts; g.bolts = [{ x: p.x, y: p.y }]; C.look = null; g.message('-'); C.lookDown(); const tMsg = g.msgText || ''; g.bolts = bolts; C.look = null;
+            const kn = st.knots; st.knots = {}; C.applyKnots(); const h0 = C.huaReach(); st.knots = { NE: 1, SW: 1, SE: 1, NW: 1 }; C.applyKnots(); const h4 = C.huaReach(); st.knots = kn; C.applyKnots();
+            r.v73 = { next: ids.includes('ch2-hundun') && !ids.includes('ch2-flip') && /七竅/.test(hc), codex: p.creatures.indexOf('渾敦') >= 0 && !!card && card.seen(p) && !!card.jaNote && !!card.enNote,
+              bar: shown && !covers, look: /低頭看紙/.test(tMsg) && !/看天/.test(tMsg) && !C.look, hua: h0 === '兩格半' && h4 === '四格半' };
+            if (!r.v73.bar) r.v73bar = { shown, covers, bR: [bR.left, bR.top, bR.right, bR.bottom].map(Math.round), body: Object.values(body).map(Math.round), msgT };
+            if (!r.v73.look) r.v73look = tMsg;
+            if (!r.v73.next) r.v73next = { ids, hc: hc.slice(0, 40), root1: !!st.root1, met: !!(st.houtu && st.houtu.met), act: HU.active(C), flip: C.flipping() };
+          }
           // 刀劍打在身上「沒有要害」；沒拿鎬鑿不了；拿鎬面向亮著的竅一下一下鑿，照難度幾下開一竅
           const h = HU.state(C), need = HU.H.need[g.diff.key];
           const stand = (i) => { const d = HU.D8[i]; p.x = p.rx = d[0] * 2; p.y = p.ry = d[1] * 2; p.fx = -Math.sign(d[0] * 2 - d[0]) || 0; p.fy = -Math.sign(d[1] * 2 - d[1]) || 0; return { x: d[0], y: d[1] }; };
@@ -8146,6 +8177,7 @@ const result = await page.evaluate(async () => {
         ok('v0.10.60 (user: “照建議”): once Houtu is talked round, “let the light through” no longer ends it — the net has closed, Hundun is in the fontanel; follow the headrope there (the paper pushed back to half, Houtu at the edge, a 7-opening bar, the Gonggong music)', !r.err && r.begin && Object.values(r.begin).every(Boolean), { begin: r.begin, err: r.err });
         ok('v0.10.60: Hundun has no face — blades find “nothing to strike”; without a pick nothing happens; with a pick, facing the glowing opening, a few blows (by difficulty) open it and another glows; a blow on the beat where the warning lay interrupts and the opening starts over; song and dance alternate', !r.err && r.chisel && Object.values(r.chisel).every(Boolean), { chisel: r.chisel, err: r.err });
         ok('v0.10.60: the paper turns at half speed; from the rift (or Houtu) you can follow the rope back, openings kept; inside, Houtu (not a target now) takes you back to the rift; the strands cannot be cut now (v0.10.61); seven open and Hundun comes apart into light, Houtu says only “I did not lie to you.”, then Through; a full turn first is Turned over, the fontanel sealed again; the help entry says so', !r.err && r.flow && Object.values(r.flow).every(Boolean) && r.exit && Object.values(r.exit).every(Boolean) && r.end && r.end.done && r.end.tou && r.fan && r.help, { flow: r.flow, exit: r.exit, ckInfo: r.ckInfo, end: r.end, fan: r.fan, help: r.help, err: r.err });
+        ok('v0.10.73 (chapter-two audit): while Hundun is in the fontanel the suggestion is to open the seven openings (not to guard the paper); its bestiary card turns over; a boss bar that would sit on its body moves off it; an interrupted T below says “no time to study the page”, not the sky; the Ruo flower’s reach is told by the cords tied (two and a half to four and a half)', !r.err && r.v73 && Object.values(r.v73).every(Boolean), { v73: r.v73, next: r.v73next, bar: r.v73bar, look: r.v73look, err: r.err });
       }
       { // v0.10.63（合第一章 v0.9.158）觸控的「天」在紙背是 T 低頭看紙：寫成「紙」，看紙時寫「抬頭」
         const r = {}, was63 = g.under(), px63 = p.x, py63 = p.y, keep63 = JSON.stringify(p.ch2), hat63 = JSON.stringify(p.worn['帽'] || null);
@@ -8261,6 +8293,21 @@ const result = await page.evaluate(async () => {
           // 噎鳴：透之後說北辰不在正中；斷之後說斗柄往西北偏
           const ys = (kind) => { st.end = { kind, day: g.day() }; st.endTalk = {}; const out = []; for (let i = 0; i < 6; i++) { C.endTalk('y'); out.push(txt()); close(); } return out.join('｜'); };
           r.yeming = { tou: /北辰……不在正中/.test(ys('tou')), duan: /往西北偏/.test(ys('duan')) };
+          // v0.10.74（使用者選乙）噎鳴說完斗柄、北辰那一句以後，提一次「外面現在是誰在擋」（〈左傳〉「投諸四裔，以禦螭魅」）；只一次
+          { const yT = ys('tou'), yD = ys('duan'), n = (t) => (t.match(/以禦螭魅/g) || []).length, after = (t, k) => t.indexOf(k) >= 0 && t.indexOf('以禦螭魅') > t.indexOf(k);
+            r.chi = { tou: n(yT) === 1 && after(yT, '北辰'), duan: n(yD) === 1 && after(yD, '往西北偏'), who: /現在是誰在擋/.test(yT) }; }
+          // v0.10.74（使用者選甲）透的結局畫面第一句：光從囟裡往上穿（不再說后土這時才鬆手）
+          { const c0 = (window.CH2_END && CH2_END.caps('tou')[0]) || ''; r.cap = /囟/.test(c0) && !/鬆開了總繩/.test(c0); }
+          // v0.10.74（使用者選甲）地上的天窗：透以後地縫上方七個孔（照鑿開的竅、左右對調）；斷、還沒結局都沒有；頭一回走近說一聲；畫得出來
+          { const HU = window.CH2_HUNDUN, cF = C.crack('front'), u0 = g.under, x0 = p.x, y0 = p.y;
+            st.end = { kind: 'duan', day: g.day() }; delete st.skyAt; const none = !C.skylights();
+            st.end = { kind: 'tou', day: g.day() }; st.hundun = { at: g.day(), open: [0, 1, 2, 3, 5, 6, 7], lit: -1, hits: 0, done: g.day() }; delete st.skyAt; delete st.skyTip;
+            const L = C.skylights() || [], at = st.skyAt || [0, 0], mir = L.every(o => o.x === at[0] - HU.D8[o.i][0] && o.y === at[1] + HU.D8[o.i][1]), north = !!cF && at[1] <= cF[1] - 3 && at[1] >= cF[1] - 11 && Math.abs(at[0] - cF[0] - 1) <= 5, bare = L.every(o => G.DB[g.front.get(o.x, o.y)].kind === 'ground');
+            g.under = () => false; document.querySelectorAll('.toast').forEach(t => t.remove()); p.x = p.rx = at[0] + 20; p.y = p.ry = at[1]; C.skyTick(); const far = !st.skyTip;
+            p.x = p.rx = at[0]; p.y = p.ry = at[1] + 3; C.skyTick(); const tip = !!st.skyTip && [...document.querySelectorAll('.toast')].some(t => /七個小孔/.test(t.textContent));
+            g.under = u0; let drew = 0; if (!g.under()) { const R = g.renderer, dk = R.drawSkylight; R.drawSkylight = function () { drew++; return dk.apply(this, arguments); }; R.camX = p.rx + 0.5; R.camY = p.ry + 0.5; R.draw(g, 0, performance.now() / 1000); R.drawSkylight = dk; } else drew = -1;
+            p.x = p.rx = x0; p.y = p.ry = y0; document.querySelectorAll('.toast').forEach(t => t.remove());
+            r.sky74 = { none, seven: L.length === 7 && !L.some(o => o.i === 4), mir, north, bare, far, tip, drew: drew === -1 || drew === 7 }; if (!Object.values(r.sky74).every(Boolean)) r.sky74info = { n: L.length, at, cF, drew }; }
           // 玄武：頭一回說北邊的天斜了，第二回照常
           st.end = { kind: 'tou', day: g.day() }; delete st.xuanTilt; p.xuan = p.xuan || { day: 1 };
           g.askTortoise(); const x1 = txt(); close(); g.askTortoise(); const x2 = txt(); close();
@@ -8268,6 +8315,7 @@ const result = await page.evaluate(async () => {
         } catch (err) { r.err = String(err && err.stack || err).slice(0, 300); }
         finally { close(); p.ch2 = JSON.parse(keep50); p.xuan = xuan50; }
         ok('v0.10.50 (user: a hint toward a third chapter): once chapter two has an ending, the sky tilts northwest — the celestial pole sits 9° west of north, at the same height (〈天文訓〉「天傾西北，故日月星辰移焉」); before an ending it does not', !r.err && r.sky && Object.values(r.sky).every(Boolean), r);
+        ok('v0.10.74 (user chose 乙, 甲, 甲): after either ending, once Yeming has said his northwest line he asks once who holds the outside now (Zuozhuan “以禦螭魅”); Through’s first caption has the light rising through the fontanel; after Through seven skylights open above the rift (the chiselled openings, mirrored), none after Severed, a one-time note when you first come near, and they are drawn', !r.err && !!r.chi && Object.values(r.chi).every(Boolean) && r.cap === true && !!r.sky74 && Object.values(r.sky74).every(Boolean), { chi: r.chi, cap: r.cap, sky: r.sky74, info: r.sky74info, err: r.err });
         ok('v0.10.50: after Through, Yeming says the Pole Star is not in the middle; after Severed, that the handle is off toward the northwest; the first time you see the Black Tortoise after an ending, it says the northern sky is tilting (only once)', !r.err && r.yeming && Object.values(r.yeming).every(Boolean) && r.xuan && Object.values(r.xuan).every(Boolean), r);
       }
       { // v0.10.33（使用者選「甲」，docs/DAILY.md〈一百八十四〉）帶路：頭一回下來黃獸沿著地道帶到最近的若木根門前；后土說完四維，借根路帶到離最近一角最近的根下、走到結前教繫、繫上就放手；隨時可以不跟

@@ -18,7 +18,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.10.74';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.10.80';   // 版號（吐槽時附上；每次改版號跟著改）
   const CH2_GEN = 2;   // v0.10.32 第二章紀錄的版次：比這個舊的（沒有 gen）讀檔時清掉重來（Game.ch2ResetRaw）；v0.10.39 紙背拆三塊（〈一百九十〉），二：回到用地維之前
   const CH2_ONLY = ['螢囊', '華', '菌', '苔', '蕓', '烤菌', '土伯角', '玄皮', '玄裘', '角燈', '拓片', '柱石', '蕓囊'];   // v0.10.39 只在紙背才有的東西：回到用地維之前，這些收掉（使用者：「舊存檔第二章進度回撤到地維之前一刻」）
   const CH2_HEMP = { NE: 6, SW: 6, SE: 9 };   // v0.10.39 繫一角的維用掉幾束麻（ch2/back.js 的 KNOT_HEMP、東南 hemp）：回撤時還回來
@@ -831,7 +831,8 @@
       this.toast(tr('回到天柱下', 'Back beneath the Pillar of Heaven', '天柱の下に戻った'), tr('這一局停在紙背，可是這一份沒有第二章，只能先回到地上。紙背的東西照原樣留在存檔裡。', 'This game was saved on the back of the paper, but this copy doesn’t have Chapter Two, so you are back above ground. Everything on the back is kept in the save as it was.', 'この局は紙の裏で保存されているが、この版には第二章がないので、ひとまず表に戻った。紙の裏のものはセーブにそのまま残っている。'), 9000);
     }
     under() { return !!this.front && this.world !== this.front; }   // v0.10.0：人在紙背（幽都）；紙背是極夜，同一個鐘
-    isNight() { if (this.under()) return true; const t = this.dayT(), s = this.sunDay(); return t >= s.dusk || t < s.dawn; }   // 凌晨與晚上：與 daylight() 過半的界線一致
+    isNight() { if (this.under()) return true; return this.clockNight(); }
+    clockNight() { const t = this.dayT(), s = this.sunDay(); return t >= s.dusk || t < s.dawn; }   // v0.10.80（檢查報告②）照共用的鐘：地上這會兒是不是夜（紙背終日黑，可是睡覺看這個）   // 凌晨與晚上：與 daylight() 過半的界線一致
     wallGlow() {   // 被燈照著的磚甓墟換成發光字換到幾成（0 墨字、1 發光字；v0.9.56）：傍晚以昏（日落後二刻半）、清早以晨（日出前二刻半）為中點，前後各 GLOW_FADE，全畫面同時
       const s = this.sunDay(), t = this.dayT();
       return t >= 0.5 ? U.smoothstep(s.dusk + GLOW_KE - GLOW_FADE, s.dusk + GLOW_KE + GLOW_FADE, t) : 1 - U.smoothstep(s.dawn - GLOW_KE - GLOW_FADE, s.dawn - GLOW_KE + GLOW_FADE, t);
@@ -4477,6 +4478,7 @@
       if (!e) { this.message(tr('面前沒有能捉的。面向水裡的魚按 = 捉。', 'Nothing in front of you to catch. Face a fish in the water and press = to catch it.', '正面に捕まえられるものがない。水の中の魚に向いて = で捕まえる。')); return; }
       if (e.type === '魚') { this.catchFish(e); return; }
       if (e.type === '字') { this.message(tr('他是字民，不是獵物。面向他按 E 說話。', 'He is one of the Zi folk, not prey. Face him and press E to talk.', '彼は字民で、獲物ではない。向いて E で話そう。')); return; }   // v0.9.69
+      if (this.ch2 && (e.type === '噎鳴' || e.type === '黃獸' || (e.type === '后土' && !(this.ch2.flipping && this.ch2.flipping())))) { const nm = this.beastName(e), it = e.type === '黃獸'; this.message(tr('「' + nm + '」不是獵物。面向' + (it ? '牠' : '他') + '按 E 說話。', EN.cap(tn(nm)) + ' is not prey. Face ' + (it ? 'it' : 'him') + ' and press E to talk.', '「' + tn(nm) + '」は獲物ではない。向いて E で話そう。')); return; }   // v0.10.79（總檢查）紙背說得上話的三個：原本說「要打按 E」，可 E 是跟他們說話（翻紙中的后土照舊：E 是打）
       this.message(tr('「' + this.beastName(e) + '」捉不住。' + (e.type === '魄' ? '魄無形，用光。' : '要打按 E。'), EN.cap(tn(this.beastName(e))) + ' can’t be caught. ' + (e.type === '魄' ? 'Wraiths are formless; use light.' : 'Press E to attack.'), '「' + tn(this.beastName(e)) + '」は捕まえられない。' + (e.type === '魄' ? '魄は形がない。光を使おう。' : '戦うなら E。')));
     }
     pressFeed() {    // Q 餵（v0.6.7 使用者定）：面前的鷹，囊裡有魚就餵一條（野的投魚馴，馴了的回力）
@@ -6267,13 +6269,14 @@
       if (deck && this.seaNear(SHEN_NEAR)) { this.message(tr('海上浮著一頭蜃，睡不安穩。先打退牠，或開遠一點。', 'A Shen is afloat nearby; you can’t sleep easy. Drive it off first, or sail farther away.', '海に蜃が浮かんでいて、落ち着いて眠れない。まず追い払うか、もっと離れよう。')); SFX.fail(); return; }
       if ((p.fight && !p.fight.away) || p.trial) { this.message(tr(p.fight ? '兵戈未息，不得安眠。' : '試煉還沒完，睡不著。', p.fight ? 'The fighting isn’t over; no rest yet.' : 'The trial isn’t over; you can’t sleep.', p.fight ? '戦はまだやんでいない。安らかには眠れない。' : '試練がまだ終わっておらず、眠れない。')); SFX.fail(); return; }
       if (p.chokeT > 0) { this.message(tr('喘不上氣（窒），睡不著。', 'You can’t catch your breath (choke); you can’t sleep.', '息ができず（窒）、眠れない。')); SFX.fail(); return; }   // v0.8.25   // v0.8.8；v0.8.10 戰事掛著、人在地界外睡得著（睡過去的時辰照樣算在外）
-      if (!this.isNight()) { const t0 = this.dayT(); this.message(tr(t0 < this.dawnT() + 0.08 ? '天色已明，睡意全無。' : '白日不眠。', t0 < this.dawnT() + 0.08 ? 'Day has broken; you’re wide awake.' : 'No sleeping in broad daylight.', t0 < this.dawnT() + 0.08 ? 'もう空が明るく、眠気がまったくない。' : '昼は眠れない。')); return; }
+      if (!this.clockNight()) { const t0 = this.dayT(); if (this.under()) { this.message(tr('紙背終日黑，可地上這會兒是白天，身子還醒著，睡不著。', 'It is always dark on the back of the paper, but it is daytime up above and your body is wide awake.', '紙の裏はいつも暗いが、表はいま昼で、体は目覚めている。眠れない。')); return; } this.message(tr(t0 < this.dawnT() + 0.08 ? '天色已明，睡意全無。' : '白日不眠。', t0 < this.dawnT() + 0.08 ? 'Day has broken; you’re wide awake.' : 'No sleeping in broad daylight.', t0 < this.dawnT() + 0.08 ? 'もう空が明るく、眠気がまったくない。' : '昼は眠れない。')); return; }   // v0.10.80（檢查報告②）照共用的鐘：紙背的 isNight() 一律是夜，白天在紙背也睡得下去，睡多久卻照地上算成負的，鐘往回撥
       if (this.ents.ghostNear(p.x, p.y, 8) && !this.world.lightNear(p.x, p.y, 3) && !(deck && this.pearlShip())) { this.message(tr(deck ? '魄在近旁，難以成眠。船上帶著鮫珠，魄就近不了身；不然靠岸，床邊點一盞燈。' : '魄在近旁，難以成眠。床邊三格內點一盞燈，魄就近不了身。', deck ? 'A wraith is close by; you can’t sleep. With a jiaoren pearl on board, wraiths can’t come near; otherwise go ashore and light a lamp by your bed.' : 'A wraith is close by; you can’t sleep. Light a lamp within 3 tiles of your bed and wraiths can’t come near.', deck ? '魄がそばにいて、寝つけない。船に鮫人の珠を積んでいれば魄は近づけない。でなければ岸に着けて、寝床のそばに灯をともそう。' : '魄がそばにいて、寝つけない。寝床から三マス以内に灯を一つともせば、魄は近づけない。')); SFX.fail(); return; }
       const w = this.world, t = this.dayT();
       if (!deck) p.bed = this.bedAt();   // 最近睡過的床（v0.8：囊滿時的要緊東西擱在它旁邊）；方舟上的床會漂走，不算（死了照舊回岸上那張床，v0.9.59）
       const d0 = Math.floor(w.time / DAY), late = t >= this.duskT(), slept = ((late ? 1 - t : 0) + CAL.dawn(late ? d0 + 1 : d0) - (late ? 0 : t) + 0.01) * DAY;   // 睡到那天的日出（照節氣，v0.9.17）
       const chuxiSleep = this.chuxiNight();   // 除夕夜（v0.9.73：要在睡過去之前看，睡醒已是元日）
       const mingSleep = this.mingOn(), winter = this.season() === '冬';   // 寒（v0.9.122）：照睡下去的那一夜算季節   // 明：月照進窗的屋裡睡，窗的好處加倍（v0.9.69；趁還沒睡過去看）
+      if (!(slept > 0)) { this.message(tr('天快亮了，睡不著。', 'It is nearly dawn; you can’t sleep.', 'もうすぐ夜明けで、眠れない。')); return; }   // v0.10.80 保險：鐘只往前走
       w.time += slept;   // 晚上睡到次日清晨，凌晨睡到當日清晨
       if (p.azure) this.mendShips(slept);   // 睡過的這段，船也照樣回命
       for (let i = 0; i < 80; i++) w.step(p.x, p.y);
@@ -7709,12 +7712,13 @@
       const want = this.ambScene();
       if (want !== this.ambCand) { this.ambCand = want; this.ambSince = 0; } else this.ambSince = (this.ambSince || 0) + AMB_EVERY;
       if (want !== AMB.current() && (this.ambSince >= AMB_HOLD || !AMB.current())) AMB.want(want);
-      const wx = this.wxHere(), inside = want === 'hearth' || want === 'rainroom' || want === 'cave';
-      AMB.dim(!inside && (wx === 'rain' || wx === 'thunder') ? AMB_RAIN_DIM : 1);
+      const wx = this.wxHere(), inside = want === 'hearth' || want === 'rainroom' || want === 'cave' || want.indexOf('yd-') === 0;   // 紙背（yd-）也不跟著地上的雨壓低
+      const EM = window.END_MUSIC, duck = EM && EM.inCoda && EM.inCoda() ? EM.DUCK : 1;   // v0.10.78 結局音樂的尾聲裡背景聲讓一讓
+      AMB.dim((!inside && (wx === 'rain' || wx === 'thunder') ? AMB_RAIN_DIM : 1) * duck);
     }
     ambScene() {   // 這一刻該放哪一處（'' 是不放）
       if (this.fightKind()) return '';   // v0.10.58 打大魔王時戰鬥音樂蓋過背景聲
-      if (this.under()) return 'cave';   // v0.10.0 紙背：先借洞窟的聲音
+      if (this.under()) return this.ch2 && this.ch2.ambScene ? this.ch2.ambScene() : 'cave';   // v0.10.0 紙背先借洞窟的聲音；v0.10.76 起紙背有自己的五處（ch2/amb.js，back.js 的 ambScene() 挑）
       const p = this.player, w = this.world, here = w.get(p.x, p.y), hd = DB[here] || {};
       if (hd.cave || (p.caveK || 0) > 0.5) return 'cave';
       const wx = this.wxHere();
@@ -7820,6 +7824,12 @@
     }
     musicTick(dt, halt) {   // 每半息問一次放哪一種；暫停、開著介面照背景聲壓到三成；靜音不放；斃了魔王收在「贏」的那一聲
       const kind = this.fightKind(), M = window.FIGHT_MUSIC, now = performance.now();
+      { const EM = window.END_MUSIC;   // v0.10.78 結局音樂（ch2/endmusic.js）：尾聲裡打起來就讓位、靜音就收；大小跟戰鬥音樂同一條（演畫面時不跟著暫停壓低）
+        if (EM && EM.busy && EM.busy()) {
+          if (kind || (window.SFX && SFX.muted)) EM.stopAll(kind ? 1.5 : 0.2);
+          else if (window.AMB && AMB.state) { const st = AMB.state(), on = window.CH2_END && CH2_END.on, want = U.r4(on && st.base != null ? st.base : st.level / Math.max(0.05, st.dim || 1)); if (Math.abs(want - (this.endGain || 0)) > 0.002) { this.endGain = want; EM.setGain(want, 0.3); } }
+        } else this.endGain = 0;
+      }
       const clk = this.fightClock || (this.fightClock = { kind: '', src: '', bpm: 0, beat: 0 });   // 拍子：有音樂照音樂（聽到的就是算的），沒有就照遊戲的時間數（暫停不走）
       const bpmOf = (k) => (M && M.FLAV && M.FLAV[k] ? M.FLAV[k].bpm : FIGHT_BPM[k] || 144);
       let G = null;
@@ -7867,6 +7877,7 @@
     }
     changeDiff(k) {
       if (!DIFF[k] || k === this.diff.key) return;
+      { const f2 = this.ch2 && this.ch2.fightNow && this.ch2.fightNow(); if (f2) { this.message(f2 === 'flip' ? tr('紙正在翻，換不了難度。', 'The paper is turning; the difficulty can’t change now.', '紙が翻りかけていて、難易度は変えられない。') : tr('正跟四凶打著，換不了難度；走遠一點再換。', 'You are fighting one of the Four Fiends, so the difficulty can’t change; get clear of it first.', '四凶と戦っている最中なので、難易度は変えられない。離れてから変えよう。')); SFX.fail(); return; } }   // v0.10.80（檢查報告③）第二章的戰不走 p.fight：守紙、渾敦、四凶醒著（命條亮著）時也不能換
       if (this.inBossFight()) { this.message(tr('正在跟魔王打，換不了難度；要換先認輸。', 'You are in a boss fight, so the difficulty can’t change; yield first.', '魔王と戦っている最中なので、難易度は変えられない。変えるならまず降参を。')); SFX.fail(); return; }
       if (!this.test && (this.pursuit() || this.ents.list.some(e => e && e.type === '蜃'))) { this.message(tr('有東西追著你（或海上浮著蜃），換不了難度——換難度要重新讀檔，' + (this.diff.calm ? '等於甩掉追兵' : '讀檔甩掉追兵要減膽氣五重') + '。先脫身。', 'Something is chasing you (or a Shen is afloat nearby), so the difficulty can’t change: changing it reloads the save, ' + (this.diff.calm ? 'which would shake off your pursuers' : 'and shaking off pursuers by reloading costs five tiers of courage') + '. Get clear first.', '何かに追われている（あるいは海に蜃が浮かんでいる）ので、難易度は変えられない。難易度を変えるとセーブを読み込み直すため、' + (this.diff.calm ? '追っ手を振り切ることになる' : '読み込み直して追っ手を振り切ると胆力が五段減る') + '。まず逃れよう。')); SFX.fail(); return; }   // v0.9.63
       if (this.demo()) { const n2 = DIFF[k].ghost; if (this.nightNo() > n2 || (this.day() > n2 && !this.isNight())) { this.message(tr('試玩到「' + DIFF[k].name + '」第' + CAL.cn(n2) + '夜過完；這一局已經過了，換不成。', 'On ' + tn(DIFF[k].name) + ', the demo ends after night ' + n2 + '; this game is already past that, so it can’t change.', tn(DIFF[k].name) + 'の体験版は' + n2 + '夜目が明けるまで。この一局はもう過ぎているので、変えられない。')); SFX.fail(); return; } }   // v0.9.73：試玩照難度長短

@@ -2490,3 +2490,57 @@ v0.9.152 加的「造神兵」原本一律排在共工那一條底下（84 對 8
 **v0.10.73–v0.10.74 上線正式服**（2026-11-29 使用者說「上線」）：測試庫 `main` 的 v0.10.73（第二章盤點第一組）與 v0.10.74（照〈二百二十七〉選的四件：饕餮不斃不起倒數、噎鳴提「外面誰在擋」、透的第一句字幕、地上的天窗）搬到正式庫的 `main`（`src/server.js` 不搬；`CLAUDE.md` 同步第二章那條規矩——繫維順序、透的條件、倒數要斃饕餮——與 `docs/DAILY.md` 的範圍〈二百二十八〉；CHANGELOG 加上 v0.10.73、v0.10.74 兩節與這一節）。上一次上線是 v0.10.72／v0.9.167（同一天稍早）；這一次第一章 `ch1` 沒有改動，不動，SteJoy 的網頁版試玩也不動。
 - **第二章這條線 `main`**（v0.10.74）：冒煙測試 2194 項全過、零報錯（測試庫那一份 2199 項，多的是測試格那幾項）；沒有第二章的那一半 10 項、試玩 35 項、`--raw` 30 項全過；桌面冒煙 28 項全過。
 - 正式服網頁版（`38pjiTLSUdvu2Dnp1w6dgR`）照舊發不帶第二章的 `dist/xieyi-base.html`（這一版的第二章內容都不在網頁版裡）。
+
+## v0.10.75 第三組的小事：見聞錄記四凶、英日檢查也掃第二章、魔王設計稿補第二章（使用者：「dlc app id 還沒弄到手 請繼續做」；`docs/DAILY.md`〈二百二十九〉）
+- **見聞錄「四凶」**：`ch2/back.js` 的 `journalHtml()` 多一段：見過（`p.creatures`）或斃了才列，斃了寫第幾日（`s.xiong`），饕餮還在、四條都繫上時註明斗柄卡著等牠倒；渾敦寫鑿開幾竅、散成光那天（`s.hundun`）。沒見過的不列，免得劇透（中英日）。
+- **`scripts/en-check.mjs`、`scripts/ja-check.mjs` 也掃 `ch2/*.js`**（寫成 `ch2/檔名`），第二章的 `T_()` 當 `tr()` 算；en-check 另認 `{ zh, en, ja }` 這種成對的欄，帶假名的字串（日文那一份）不算沒翻。結果：第二章日文 100%；英文剩下的都是字形表、生存之道的檢索鍵、英文句子裡引的地上的字這類，沒有漏翻的句子。
+- **`docs/BOSSES.md` 第十一節**：第二章的四凶（窮奇、檮杌、饕餮、渾敦，命寫基數並註人間）、立冬之戰的后土、紙背的小生靈，各自只牠有的招式；跟第一章對照，給「招式不重複」那條規矩用。
+- **紙背聲景試聽稿**（不進遊戲）：`scripts/ambience-ch2/`（`scenes.js` 五種候選掛在 `AMB.SCENES` 上、`page.tpl.html`、`build.py`、`render.mjs`），試聽頁 https://claude.ai/artifact/9McpQ4Gdg8HnSGji5xiMVa （五種都調到跟洞窟一樣 −28 LUFS），使用者挑了再搬進 `ch2/`。
+- 冒煙測試 v0.10.75：見聞錄「四凶」沒見過不列、斃了寫日子、渾敦寫竅數、沒見過的那隻不出現。`GAME_VER` v0.10.75。
+
+## v0.10.76 紙背的背景聲五處、四凶的成就三個、「透」「斷」隱藏（使用者：「跟著你的建議走」，`docs/DAILY.md`〈二百三十〉）
+- **紙背的背景聲進遊戲**：試聽稿 `scripts/ambience-ch2/scenes.js` 搬成 `ch2/amb.js`（跟著第二章的 depot 走；`index.html` 在 `ch2/back.js` 後載），五處帶 `ch2: true` 掛上 `AMB.SCENES`，響度照試聽頁量好的（−28 LUFS，`trim`）。`scripts/ambience-ch2/` 的 `build.py`、`render.mjs` 改讀 `ch2/amb.js`，試聽頁照舊產得出。
+- **哪一處**由 `ch2/back.js` 的 `ambScene()` 挑，`src/game.js` 的 `ambScene()` 在紙背時問它（沒載到這五處就照舊借洞窟 `cave`）。先後：在囟裡（`CH2_HUNDUN.inArena()`）或離塊尖大廳的中心 `AMB_HALL`=22 格內是 `yd-hall`；離根門 `AMB_ROOT`=5 格內是 `yd-roots`；方圓 `AMB_BLACK`=4 格內有三格以上黑水是 `yd-black`（淖是地道的底，不算）；結局「透」以後、地上白天（`sun()`＞0.5）是 `yd-lit`；其餘 `yd-tunnel`。換處照地上那套（`AMB_HOLD` 等一下才換）；`ambTick()` 的 `inside` 也算 `yd-` 開頭的，紙背不跟著地上的雨壓低。
+- **四凶的成就三個**（照提案甲；渾敦不另給，「透」就是）：`YD_QIONGQI` 從首始（斃窮奇，〈海內北經〉「窮奇狀如虎，有翼，食人從首始」）、`YD_TAOWU` 頑嚚（斃檮杌，《左傳·文公十八年》「告之則頑，舍之則嚚」）、`YD_TAOTIE` 害及其身（斃饕餮，《呂氏春秋·先識》「食人未咽，害及其身」）；條件看 `s.xiong` 的 `qq`／`tw`／`tt`，舊存檔斃過的讀進來就補。印上的字是首、頑、害（霞鶩文楷 TC 沒有「嚚」，印改刻「頑」）。「幽都」一組十八個，全部成就七十條。
+- **「透」「斷」改隱藏**：`hidden`＋提示（透「紙薄的地方，光過得去。」、斷「繩是能剪的。」，中英日）＋`steamHidden: 1`，跟第一章的飛蝗、雷擊不死一樣在 Steam 上勾 Hidden。
+- `scripts/ach-art/make-glyphs.cjs` 重產 `ch2/ach-glyphs.js`；`scripts/make-ach-icons.mjs` 重產 `assets/achievements/`（新的三條各兩張；透、斷的 `_locked` 換成「？」）與 `docs/ACHIEVEMENTS.md`（第 64–66 條是新的；透、斷的「隱藏」欄是「是」）。
+- **結局音樂試聽稿**（不進遊戲，`docs/DAILY.md`〈二百三十一〉）：`scripts/end-music/`（`scores.js` 的 `END_MUSIC`：三段各兩份、照 `ch2/ending.js` 的時間寫死、樂器借 `FIGHT_MUSIC.bank()`；`capture.cjs` 從遊戲錄結局畫面、`render.mjs` 離線量響度、`build.py` 寫成 `dist/end-music.html`），試聽頁 https://claude.ai/artifact/UTNVkLWPMgAoQEGJ4JreEq （六份都 −27 LUFS）。使用者要拉長（〈二百三十二〉）：每段畫面演完再接一段尾聲（`CODA`，透悠然約四十二息、斷平和約二十八息、翻平和但懸著約十八息；`SCENES.*.total`；尾聲的大小 `CODA_K`：透 −30、斷 −31、翻 −31.5 LUFS），試聽頁的時間軸照全長、畫面演完停在最後一格。斷繩聲改成粗麻繩（〈二百三十三〉：`ropeArr()`／`rope()`／`cuesFor()`，算成一段聲音：繃緊的嘎吱、纖維劈啪、乾而悶的爆裂、回彈、輕拍；走提示聲那條路，音樂不再敲箏與小鈸；試聽頁可以跟原本的來回比）。
+- 冒煙測試 v0.10.76：紙背五處各在該在的地方（兩格黑水不算、根門六格外不算、大廳二十四格外不算、透以後夜裡與「斷」以後白天都是地道、地上不是紙背的）、五處都播得起來、沒載到就借洞窟；成就「幽都」十八個、四個隱藏、Steam 上勾的是透與斷、四凶一凶一個照 `s.xiong` 給。`GAME_VER` v0.10.76。
+
+## v0.10.77 粗麻繩斷繩聲進遊戲；結局的提示聲真的響了（使用者：「用粗麻繩，剪繩那下也換成同一聲」，`docs/DAILY.md`〈二百三十四〉）
+- **`ch2/rope.js`**（`CH2_ROPE`）：試聽稿的粗麻繩斷繩聲搬進第二章（`index.html` 在 `ch2/murmur.js` 後載）。`arr(sr, seed, strain)` 算一段聲音（繃緊的嘎吱、纖維劈啪越來越密、乾而悶的爆裂、鬆開的悶響、回彈、輕拍），`buffer(ctx, i)` 每個 AudioContext、每股一份；`play(ctx, dest, when, i, o)`、遊戲裡用 `snap(i, o)`（接 `SFX.out`，沒有聲音或靜音時回 `null`）。常數：`STRAIN`（每股繃多久：0.6／0.45／0.45／0.45 息）、`PAN`（照畫面左上、左下、右下、右上）、`VOL`=0.62、`CUT_PRE`=0.06。
+- **斷的結局**（`ch2/ending.js` 的 `sounds()`）：四股斷原本是四聲 `SFX.ram`（野牛撞磚那一聲），改成 `CH2_ROPE.snap(i)`，在斷前 `STRAIN[i]` 息起繃，斷那一下對著畫面的 1.8／2.4／3.0／3.6 息；紙落那一下照舊 `SFX.ram`。
+- **立冬之戰剪繩**（`ch2/back.js` 的 `doCut()`）：撞牆那一聲換成 `CH2_ROPE.snap(k, { cut: true })`：刀下去就斷，從斷前 `CUT_PRE` 息起放（不等繃緊）、在正中；沒載到 `ch2/rope.js` 才照舊。
+- **自查修的**：`ending.js` 的 `cue()` 原本用 `fn()` 叫 `SFX.ram`／`learn`／`fuse`，函式裡的 `this` 是 `undefined`（`sfx.js` 是嚴格模式），丟錯被吞掉——v0.10.16 起三種結局的提示聲其實都沒響。改成 `fn.call(SFX)`。
+- 試聽稿 `scripts/end-music/` 改用 `ch2/rope.js`（`build.py`、`render.mjs` 都載它）。
+- 試聽頁的畫面重錄（〈二百三十五〉，使用者：「畫面不穩定有嚴重抖動」）：`scripts/end-music/capture.cjs` 改用假的鐘（頁面上的 `performance.now()`、`requestAnimationFrame` 由錄影程式推，每格整整三十分之一息、畫完才截），原本照真的時間截、每格時刻忽前忽後所以抖；每秒 25 格改 30 格。遊戲本身不受影響。
+- 冒煙測試 v0.10.77：聲音每次算出來一樣、斷那一下比繃緊響得多、靜音不出聲；剪繩是粗麻繩那一聲（帶 cut）、不是撞牆；斷的結局四股照順序一股一股斷、紙落那一聲真的響（`this` 綁好）。`GAME_VER` v0.10.77。
+
+## v0.10.78 結局音樂進遊戲（使用者「照建議」：透甲、斷乙、翻甲，提示聲留著，尾聲照試聽稿；`docs/DAILY.md`〈二百三十六〉）
+- **`ch2/endmusic.js`**（`END_MUSIC`）：試聽稿 `scripts/end-music/scores.js` 搬進第二章（`index.html` 在 `ch2/rope.js` 後載；要 `FIGHT_MUSIC` 的樂器與 `CH2_ROPE`），試聽頁改載這一份。遊戲裡用的：`CHOICE`（fan 甲、duan 乙、tou 甲）、`CODA_AT`（尾聲從第幾息起：13.0／15.6／16.8）、`DUCK`=0.4（尾聲裡背景聲壓到幾成）、`game(kind, offset)`、`toCoda()`、`busy()`、`inCoda()`（結局的畫面演完、玩家拿回操作以後）、`stopAll(fade)`、`setGain()`、`pos()`；`play()` 多一層 `lvl`（`opts.gain`、`setGain()`）、回傳 `T0`。
+- **接法**：`ch2/ending.js` 開演時 `END_MUSIC.game(kind)`（`g.musicOn` 關著時不放）；按 Esc 等跳過畫面時 `toCoda()`，音樂直接接到尾聲。`src/game.js` 的 `musicTick()`：結局音樂在放時，打起來（`fightKind()` 不是空的）淡出讓位、靜音就收，大小跟戰鬥音樂同一條（演畫面時用 `AMB.state().base`，不跟著暫停壓到三成；尾聲裡照戰鬥音樂）；`ambTick()`：尾聲裡背景聲乘 `DUCK`。`src/amb.js` 的 `AMB.state()` 多報 `base`（背景聲那一條的大小，不含暫停與雨）。
+- **修**：`ch2/back.js` 的 `fightKind()` 在演結局時（`this.ending`）回空的——原本翻紙的狀態要到換場才收，演結局時一直算在跟后土打，戰鬥音樂墊在結局底下。結局音樂開演時也把還在放的戰鬥音樂收掉（0.8 息）。
+- 冒煙測試 v0.10.78：三種各用哪一份、演結局時不算在打、開演就放且大小照 `base`、跳過接到尾聲、尾聲裡背景聲壓到四成、打起來讓位、靜音收、沒開音樂不放。`GAME_VER` v0.10.78。
+
+## v0.10.79 第二章總檢查的修正（使用者「跟著你的建議走」，`docs/DAILY.md`〈二百三十八〉〈二百三十九〉）
+- **長明株趕立冬**（`ch2/back.js`）：長成三日（`TREE.grow`）、倒數三天（`WINTER.days`），只有倒數頭一天種的趕得上。新的 `treeLate()`（倒數中四角有幾角趕不上：沒種、或 `t.day + TREE.grow > winter.from + WINTER.days`）、`treePlanted()`。`winterTick()` 起倒數時長明株不齊就跳一則提示；「下一步」的 `ch2-tree` 頭一天權重 78、說「今天種下，立冬那天剛好長成」，過了頭一天說趕不上這一回，四角都種下了改「等長明株長成」（20），饕餮還卡著時提醒先種；倒數卡片 `ch2-join` 的那一句照 `treeLate()` 換。
+- **網目落腳**（`ch2/way.js`）：`standNear()` 八個方向都站不住時，從那一格順著走得過的格往外走到 `STAND_FAR`=6 步（不隔著壁跳到別的洞），先找最近的乾地，沒有就站最近的黑水（東南的結漲潮時四面都是黑水，原本「那一目旁邊站不住人」）。
+- **噎鳴**（`ch2/corners.js` 的 `yemingLines()`）：斃了檮杌的「現在是真的立春」只在 `ym.twTold`（說過斗柄在抖）而且年還停在東北（`youdu().n === 2`）時說；斃了饕餮的「牠是噎死的？」只在 `ym.ttTold` 以後問；不說也記 `twDone`／`ttDone`。
+- **按鍵寫法**：`ch2/back.js`、`guide.js`、`help.js`、`hundun.js` 裡「（M）」「（E）」「（G）」「（T）」「O to switch」改成「按 X／press X／X で」，改鍵與手柄換得到。
+- **血手印**（`ch2/back.js`）：`ch2-blood` 指最近的黑水（`nearBlack()`，`BLOOD_R`=60 格內，兩息內沒走遠就用上一回的），附近沒有、離地縫那一窪超過 `BLOOD_FAR`=200 格時權重 86 降到 50。
+- **捉**（`src/game.js` 的 `pressCatch()`）：紙背的噎鳴、黃獸、后土（立冬之戰以外）說「不是獵物，面向他按 E 說話」，不再說「要打按 E」。
+- 冒煙測試 v0.10.79：噎鳴三種情況、東南四面黑水時的落腳（乾地優先、再站黑水）、倒數頭一天／晚了／四角都種下、血手印指附近的黑水、= 對噎鳴。`GAME_VER` v0.10.79。
+
+## v0.10.80 只讀檢查報告的四項（使用者貼來的報告，`docs/DAILY.md`〈二百四十〉）
+- **① 鑿完第七竅、還沒按就存檔**（`ch2/hundun.js`）：新的 `pending()`（七竅鑿完、紙還在翻、還沒有結局）；`finish()` 拆出 `finishTalk()`（后土那段話，按了才 `flipOver('tou')`）；`tick()` 看到 `pending()` 又沒有說話框、沒在演就再端出來，`talk()` 也是；`flipTick()` 在 `pending()` 時回真（紙停著不翻、不拉）。`ch2/back.js` 的 `startFlip()` 開新的一回翻紙時，清掉上一回鑿完的渾敦紀錄（沒有結局才清），免得被當成還沒結。
+- **② 紙背白天睡覺**（`src/game.js`）：新的 `clockNight()`（照共用的鐘，地上是不是夜），`isNight()` 地上那一半改叫它；`sleep()` 改看 `clockNight()`，紙背白天說「紙背終日黑，可地上這會兒是白天……睡不著」；睡的時間不是正的就不睡（保險）。
+- **③ 第二章的戰換不了難度**（`src/game.js` 的 `changeDiff()`、`ch2/back.js` 的 `fightNow()`）：紙在翻回 `'flip'`（守紙、渾敦、鑿完還沒結），四凶醒著命條亮著回 `'fiend'`；`inBossFight()` 不改（翻紙中面向地縫的「頂」要經過它）。
+- **④ 天窗只開七竅**（`ch2/hundun.js`）：新的 `opened()`（`hundun.open`，沒有紀錄的舊存檔照北起七竅），`build()`、`drawLit()` 都照它；沒開的那一竅與正中是空地，散成光改成正中一圈淡光（只畫）。
+- 冒煙測試：v0.10.60 那一項加查九格只有七格是天窗、說話框丟了紙停住、話端回來、按了是透；新的 v0.10.80 一項查紙背白天睡不下、夜裡照舊、天亮再睡不下、紙在翻時換不了難度。`GAME_VER` v0.10.80。
+
+## v0.10.75–v0.10.80 上線正式服
+
+**v0.10.75–v0.10.80 上線正式服**（2026-11-30 使用者說「都選甲，上線」）：測試庫 `main` 的 v0.10.75（見聞錄記四凶、en/ja-check 掃 ch2、BOSSES.md 補第二章）、v0.10.76（紙背背景聲五處、四凶成就三個、透斷 Steam 隱藏）、v0.10.77（粗麻繩斷繩聲）、v0.10.78（結局音樂）、v0.10.79（第二章總檢查的修正）、v0.10.80（只讀檢查報告四項）搬到正式庫的 `main`（`src/server.js` 不搬；`CLAUDE.md` 同步閒遊那條規矩與 `docs/DAILY.md` 的範圍〈二百四十一〉；CHANGELOG 加上 v0.10.75–v0.10.80 六節與這一節）。上一次上線是 v0.10.73–v0.10.74。
+- **第二章這條線 `main`**（v0.10.80）：冒煙測試 2200 項全過、零報錯（測試庫那一份 2205 項，多的是測試格那幾項）；沒有第二章的那一半 10 項、試玩 35 項、`--raw` 30 項全過；桌面冒煙 28 項全過。
+- 正式服網頁版（`38pjiTLSUdvu2Dnp1w6dgR`）照舊發不帶第二章的 `dist/xieyi-base.html`（這幾版的第二章內容都不在網頁版裡）。
+- 1.0 以前 Steamworks 那頭要做的：新建成就 `YD_QIONGQI`、`YD_TAOWU`、`YD_TAOTIE`（圖在 `assets/achievements/`），`YD_TOU`、`YD_DUAN` 勾 Hidden（`docs/ACHIEVEMENTS.md`）。

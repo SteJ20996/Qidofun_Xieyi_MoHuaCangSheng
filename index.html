@@ -40,6 +40,7 @@
   <div id="totemswitch" title="山海衣開關：開是山海衣，關是普通服。要五件穿齊、其中至少一件鎢鋼、膽氣十六重才點得亮。" data-en-title="Raiment switch: on, you wear the Raiment of Mountains and Seas; off, ordinary clothes. It lights up only when all five pieces are worn, at least one of them tungsten steel, and you have reached courage tier 16." data-ja-title="山海衣スイッチ：オンで山海衣、オフで普段着。五つの装備をそろえ、うち一つ以上がタングステン鋼、胆力十六段で点灯する。"><span class="lbl" data-en="Raiment" data-ja="山海衣">山海衣</span><span class="track"><span class="knob"></span></span><span class="state">關</span></div>
   <button id="btn-next" class="nextbtn" title="下一步：照你現在的進度建議幾個方向（I）。這是開放世界，只是建議" data-en-title="Next step: a few directions suggested from where you are now (I). It’s an open world; these are only suggestions" data-ja-title="次の一歩：いまの進み具合からいくつかの方向をすすめる（I）。オープンワールドなので、すすめにすぎない"><span data-en="Next step" data-ja="次の一歩">下一步</span><kbd>I</kbd></button>   <!-- v0.9.147 -->
   <div id="toasts"></div>
+  <svg id="marks-svg" aria-hidden="true"></svg><div id="marks" aria-live="polite"></div>   <!-- v0.9.173 提示長在畫面裡：小紙籤、名籤、題字（game.js 的 markPut()）；線與圈畫在 svg -->
   <div id="achpops" aria-live="polite"></div>
   <div id="debuffs" class="hidden"></div>
   <div id="hold" class="hidden" title="船艙：帶著的船（最多三艘）。點一下選中、B 換一艘，面向開闊的水按 F 放下水" data-en-title="Hold: the boats you carry (up to three). Click to select, B to switch; face open water and press F to launch" data-ja-title="船倉：持っている船（三艘まで）。クリックで選び、B で切り替え、開けた水に向いて F で水に下ろす"></div>
@@ -58,6 +59,7 @@
 <div id="layedit" class="hidden"><div id="lay-frames"></div><div id="lay-bar"><div class="lay-row"><span id="lay-kind" class="dim"></span><div class="seg" id="lay-sets"></div><button id="lay-rename" type="button" class="ghost" data-en="Rename" data-ja="名前を変える">改名</button><span id="lay-namebox" class="namebox hidden"><input id="lay-setname" type="text" maxlength="12" autocomplete="off" spellcheck="false" data-noconv><button id="lay-name-ok" type="button" data-en="OK" data-ja="決定">好</button><button id="lay-name-no" type="button" class="ghost" data-en="Cancel" data-ja="やめる">不改</button></span></div><div class="lay-row"><b id="lay-name"></b><button id="lay-minus" type="button" class="ghost">−</button><span id="lay-size"></span><button id="lay-plus" type="button" class="ghost">＋</button><button id="lay-hide" type="button" class="ghost" data-en="Hide" data-ja="隠す">藏</button><button id="lay-reset1" type="button" class="ghost" data-en="Reset this" data-ja="これを戻す">還原這一顆</button></div><div class="lay-row"><button id="lay-traybtn" type="button" class="ghost"></button><button id="lay-reset" type="button" class="ghost" data-en="Reset this set" data-ja="このセットを戻す">全部還原</button><span class="lay-vl dim" data-en="View" data-ja="視点">視角</span><div class="seg" id="lay-view"></div></div><div id="lay-tray" class="hidden"></div><div class="lay-row"><button id="lay-move" type="button" class="ghost" data-en="Move this bar" data-ja="このバーを動かす">挪開這一條</button><button id="lay-done" type="button" data-en="Done" data-ja="完了">完成</button></div></div></div>
 <div id="touchpad" class="hidden"><div id="tp-stick"><div id="tp-knob"></div></div><div id="tp-btns"></div><div id="tp-more"></div></div>
 <div id="tut" class="hidden" aria-live="polite"><div id="tut-head"></div><div id="tut-body"></div><div id="tut-bar" class="hidden"><i></i></div><div class="row tutbtns"><button id="tut-skip" class="ghost" data-en="Skip this step" data-ja="この手順を飛ばす">跳過這一步</button><button id="tut-end" class="ghost" data-en="End tutorial" data-ja="手引きをやめる">結束引路</button><button id="tut-next" class="hidden">知道了</button></div></div>
+<svg id="tut-marks" aria-hidden="true"></svg>   <!-- v0.9.172 庚2：引路的框連到這一步教的介面 -->
 
 <div id="keyset" class="overlay hidden">   <!-- v0.9.161 改鍵：開著遊戲停著（PANELS）；keys.js -->
   <div class="panel keypanel">
@@ -564,6 +566,7 @@
 </div>
 
 <div id="read" class="overlay hidden">
+  <svg class="ask-marks" aria-hidden="true"></svg>   <!-- v0.9.172 戊1：直排框貼著那一格 -->
   <div class="panel readpanel">
     <div class="vtext"><h3 id="read-title"></h3><p id="read-text"></p></div>
     <p class="dim small" data-en="E / Esc close" data-ja="E / Esc 閉じる">E / Esc 合上</p>
@@ -641,6 +644,7 @@
 </div>
 
 <div id="warn" class="overlay hidden">
+  <svg class="ask-marks" aria-hidden="true"></svg>   <!-- v0.9.172 丁1：指著見底的那一條 -->
   <div class="panel fogpanel">
     <h2 id="warn-title"></h2>
     <p id="warn-text"></p>
@@ -654,6 +658,7 @@
 </div>
 
 <div id="seaask" class="overlay hidden">
+  <svg class="ask-marks" aria-hidden="true"></svg>
   <div class="panel fogpanel">
     <h2 data-en="Put to sea? To the fearless!" data-ja="海へ出るか？ 恐れを知らぬ者に敬意を！">出海？敬勇者之無畏！</h2>
     <p id="seaask-text"></p>
@@ -673,12 +678,14 @@
   </div>
 </div>
 <div id="talk" class="overlay hidden">
-  <svg id="talk-marks" aria-hidden="true"></svg>
+  <svg id="talk-marks" aria-hidden="true"></svg>   <!-- v0.9.171 說話框貼著說話的生靈、問答的小籤貼著那一格（尾巴、墨線、虛線圈畫在這裡） -->
   <div class="panel fogpanel">
     <h2 id="talk-title">玄武</h2>
     <div id="talk-text"></div>
     <div id="talk-row" class="row"></div>
-    <p class="dim small" data-en="number keys choose · <kbd>Enter</kbd>/<kbd>E</kbd> the first · <kbd>Esc</kbd> the last" data-ja="数字キーで選ぶ · <kbd>Enter</kbd>/<kbd>E</kbd> 最初の名 · <kbd>Esc</kbd> 最後の名">數字鍵選 · <kbd>Enter</kbd>／<kbd>E</kbd> 第一個 · <kbd>Esc</kbd> 最後一個</p>
+    <div id="talk-pager" class="row hidden"><span id="talk-page" class="dim"></span><button id="talk-next" data-padfirst data-en="Next ▸" data-ja="次へ ▸">下一段 ▸</button></div>
+    <p id="talk-hint" class="dim small" data-en="number keys choose · <kbd>Enter</kbd>/<kbd>E</kbd> the first · <kbd>Esc</kbd> the last" data-ja="数字キーで選ぶ · <kbd>Enter</kbd>/<kbd>E</kbd> 最初の選択肢 · <kbd>Esc</kbd> 最後の選択肢">數字鍵選 · <kbd>Enter</kbd>／<kbd>E</kbd> 第一個 · <kbd>Esc</kbd> 最後一個</p>
+    <p id="talk-hint-page" class="dim small hidden" data-en="<kbd>Enter</kbd>/<kbd>E</kbd> next · <kbd>Esc</kbd> skip to the choices" data-ja="<kbd>Enter</kbd>/<kbd>E</kbd> 次へ · <kbd>Esc</kbd> 選択肢へ飛ばす"><kbd>Enter</kbd>／<kbd>E</kbd> 下一段 · <kbd>Esc</kbd> 跳到選項</p>
   </div>
 </div>
 <div id="namebox" class="overlay hidden">
@@ -705,6 +712,7 @@
 </div>
 
 <div id="takeask" class="overlay hidden">
+  <svg class="ask-marks" aria-hidden="true"></svg>
   <div class="panel fogpanel">
     <h2 data-en="Take it down?" data-ja="取り外す？">拆下？</h2>
     <p id="takeask-text"></p>
@@ -726,6 +734,7 @@
 </div>
 
 <div id="fogask" class="overlay hidden">
+  <svg class="ask-marks" aria-hidden="true"></svg>
   <div class="panel fogpanel">
     <h2 data-en="Fog bank" data-ja="霧の壁">霧障</h2>
     <p id="fogask-text"></p>
@@ -936,6 +945,7 @@
 <script src="src/amb.js"></script>
 <script src="src/fightmusic.js"></script>
 <script src="src/render.js"></script>
+<script src="src/wei.js"></script>   <!-- v0.9.168 地維出現的動畫 -->
 <script src="src/server.js"></script>
 <script src="src/ach.js"></script>
 <script src="src/ach-glyphs.js"></script>

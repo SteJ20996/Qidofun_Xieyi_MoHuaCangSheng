@@ -20,11 +20,14 @@
   const STAND_FAR = 6;   // v0.10.79 standNear 最遠往外找幾格
   function standNear(C, x, y, rmax) {   // (x, y) 旁邊站得住的一格（不站在若華、結上，不站黑水）
     const B = C.back, E = C.backEnts, ok = (X, Y) => { const ch = B.get(X, Y), d = DB[ch]; return d && d.walk > 0 && ch !== '黑' && ch !== '華' && ch !== '結' && !(E && E.at(X, Y)); };
-    for (let q = 1; q <= (rmax || 2); q++) for (const [dx, dy] of N8) { const X = x + dx * q, Y = y + dy * q; if (ok(X, Y)) return [X, Y]; }
+    const walk = (X, Y) => { const d = DB[B.get(X, Y)]; return !!d && d.walk > 0; };
+    const step = (cx, cy, dx, dy) => walk(cx + dx, cy + dy) && (!(dx && dy) || (walk(cx + dx, cy) && walk(cx, cy + dy)));   // v0.10.84（檢查報告 12-01 ②）一步走不走得過：斜走照方向鍵的規矩（game.js 的 tryStep()），兩側都要走得過，不貼著壁角穿過去
+    { const live = N8.map(() => true);   // 八個方向往外一格一格走（原本直接取第 q 格，隔著一格壁也取得到）
+      for (let q = 1; q <= (rmax || 2); q++) for (let i = 0; i < 8; i++) { if (!live[i]) continue; const [dx, dy] = N8[i], px = x + dx * (q - 1), py = y + dy * (q - 1); if (!step(px, py, dx, dy)) { live[i] = false; continue; } if (ok(px + dx, py + dy)) return [px + dx, py + dy]; } }
     /* v0.10.79 八個方向都站不住（東南的結漲潮時四面都是黑水）：從那一格順著走得過的格往外走到六步（不隔著壁跳到別的洞），先找最近的乾地，沒有就站最近的黑水（走得慢，站得住） */
-    const walk = (X, Y) => { const d = DB[B.get(X, Y)]; return !!d && d.walk > 0; }, seen = new Set([x + ',' + y]); let ring = [[x, y]], wet = null;
+    const seen = new Set([x + ',' + y]); let ring = [[x, y]], wet = null;
     for (let q = 1; q <= STAND_FAR && ring.length; q++) {
-      const nx = []; for (const [cx, cy] of ring) for (const [dx, dy] of N8) { const X = cx + dx, Y = cy + dy, k = X + ',' + Y; if (seen.has(k)) continue; seen.add(k); if (!walk(X, Y)) continue; nx.push([X, Y]); }
+      const nx = []; for (const [cx, cy] of ring) for (const [dx, dy] of N8) { const X = cx + dx, Y = cy + dy, k = X + ',' + Y; if (seen.has(k) || !step(cx, cy, dx, dy)) continue; seen.add(k); nx.push([X, Y]); }
       for (const [X, Y] of nx) { if (ok(X, Y)) return [X, Y]; if (!wet && B.get(X, Y) === '黑' && !(E && E.at(X, Y))) wet = [X, Y]; }
       ring = nx;
     }
@@ -79,7 +82,7 @@
     if (n >= MING.max) { { const R = C.huaReach ? C.huaReach() : T_('兩格半', 'two and a half tiles', '二マス半'); g.message(T_('若華放下了，照著' + R + '。' + nm + '已經記了八處「明」；摘掉一處的若華，才記得下新的。', 'The Ruo flower is set down and lights ' + R + '. ' + nm + ' already has eight light-marks; pick the flower at one of them before you can mark a new one.', '若華を置いた。' + R + 'を照らす。' + nm + 'にはもう「明」が八つある。どれか一つの若華を摘めば、新しく記せる。')); } return true; }
     s.ming = L; L.push({ x, y, k: cv.k, i: cv.i, day: g.day() });
     g.fx.push({ type: 'float', x, y: y - 0.6, text: T_('明', 'light-mark', '明'), color: '#fbe7a6', t: 0, dur: 1.4 });
-    if (!s.mingTip) { s.mingTip = 1; g.toast(T_('明', 'A light-mark', '明'), T_('〈天問〉：「何闔而晦，何開而明？」若華落在這片空腔的中間，把它照成了一處「明」。面向這朵若華按 E，就跳得到你在紙背別的空腔裡記下的明：力五，不要符紙；一塊紙最多記八處；若華摘了，這一處就不算了。', '“What closes, and it grows dark? What opens, and it grows light?” (Tianwen). The Ruo flower set in the middle of this hollow has lit it into a light-mark. Face the flower and press E to jump to any other light-mark you have set in a hollow on the back of the paper: 5 stamina, no talisman paper; at most eight on each plate; pick the flower and the mark is gone.', '〈天問〉「何をか闔ぢて晦く、何をか開きて明るき」。空洞の真ん中に置いた若華が、ここを「明」に照らした。この若華に向いて E を押せば、紙の裏のほかの空洞に記した明へ跳べる。力五、符紙はいらない。一枚の紙に八つまで。若華を摘めば、そこはもう数えない。'), 13000); }
+    if (!s.mingTip) { s.mingTip = 1; g.toast(T_('明', 'A light-mark', '明'), T_('〈天問〉：「何闔而晦，何開而明？」若華落在這片空腔的中間，把它照成了一處「明」。面向這朵若華按 E，就跳得到你在紙背別的空腔裡記下的明：力五，不要符紙；一塊紙最多記八處；若華摘了，這一處就不算了。', '“What closes, and it grows dark? What opens, and it grows light?” (Tianwen). The Ruo flower set in the middle of this hollow has lit it into a light-mark. Face the flower and press E to jump to any other light-mark you have set in a hollow on the back of the paper: 5 stamina, no talisman paper; at most eight on each plate; pick the flower and the mark is gone.', '〈天問〉「何をか闔ぢて晦く、何をか開きて明るき」。空洞の真ん中に置いた若華が、ここを「明」に照らした。この若華に向いて E を押せば、紙の裏のほかの空洞に記した明へ跳べる。力五、符紙はいらない。一枚の紙に八つまで。若華を摘めば、そこはもう数えない。'), 13000, { k: 'meet', at: { x, y } }); }
     else g.message(T_('若華照亮了這片空腔，記成一處「明」（' + nm + '第 ' + (n + 1) + '／' + MING.max + ' 處）。', 'The Ruo flower lights up this hollow: a light-mark (' + nm + ', ' + (n + 1) + ' of ' + MING.max + ').', '若華がこの空洞を照らし、「明」として記した（' + nm + '、' + (n + 1) + '／' + MING.max + '）。'));
     return true;
   }
@@ -129,7 +132,7 @@
     const note = block || T_('〈用民〉：「壹引其綱，萬目皆張。」繫上的維是后土那張網上的目，順著繩滑過去就到。力五，不要符紙（力 ' + Math.round(p.sta) + '）。', '“Pull the headrope once and all the meshes open” (Lüshi Chunqiu, Using the People). Each cord you have tied is a mesh of Houtu’s net; slide along the rope and you are there. 5 stamina, no talisman paper (stamina ' + Math.round(p.sta) + ').', '〈用民〉「壹たび其の綱を引けば、万目皆張る」。結んだ維は后土の網の目だ。縄を伝って滑れば着く。力五、符紙はいらない（力 ' + Math.round(p.sta) + '）。');
     const html = others.map((n) => '<button data-n="' + esc(n.id) + '"' + (block ? ' disabled' : '') + '><span class="ch">' + esc(n.name) + '</span> <small>' + esc(C.whereText(n.x, n.y)) + '</small></button>').join('');
     showPanel(C, g, note, html, (el) => el.querySelectorAll('button[data-n]').forEach((b) => b.addEventListener('click', () => goNet(C, g, b.dataset.n))));
-    if (!s.netTip) { s.netTip = 1; g.toast(T_('網目', 'The net', '網目'), T_('繫上的維都通到后土手上那張網：地縫是一目，每一個繫上的結是一目。面向結按 E，或在地縫選「順著繩滑過去」，就順著繩滑到另一目。', 'Every cord you tie runs into the net in Houtu’s hands: the rift is one mesh, and each tied knot is another. Face a knot and press E, or choose “Slide along the rope” at the rift, to slide along the rope to another mesh.', '結んだ維はみな、后土の手の網に通じている。裂け目が一つの目、結んだ結び目がそれぞれ一つの目だ。結び目に向いて E、または裂け目で「縄を伝って滑る」を選べば、縄を伝ってほかの目へ滑っていける。'), 11000); }
+    if (!s.netTip) { s.netTip = 1; g.toast(T_('網目', 'The net', '網目'), T_('繫上的維都通到后土手上那張網：地縫是一目，每一個繫上的結是一目。面向結按 E，或在地縫選「順著繩滑過去」，就順著繩滑到另一目。', 'Every cord you tie runs into the net in Houtu’s hands: the rift is one mesh, and each tied knot is another. Face a knot and press E, or choose “Slide along the rope” at the rift, to slide along the rope to another mesh.', '結んだ維はみな、后土の手の網に通じている。裂け目が一つの目、結んだ結び目がそれぞれ一つの目だ。結び目に向いて E、または裂け目で「縄を伝って滑る」を選べば、縄を伝ってほかの目へ滑っていける。'), 11000, { k: 'event', seal: '網' }); }
     return true;
   }
   function goNet(C, g, id) {

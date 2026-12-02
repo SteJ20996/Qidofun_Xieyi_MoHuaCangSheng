@@ -64,6 +64,12 @@
       if (B.get(x, y) !== ch) B.set(x, y, ch);
     }
   }
+  function fixOld(C) {   // v0.10.84（檢查報告 12-01 ③）v0.10.80 以前鑿完的存檔，紙背的格把身子三乘三都存成了天窗「光」：讀檔時只留真的鑿開的七竅，其餘兩格（正中、沒鑿的那一竅）改回空地。只動身子那九格裡還是「光」的（玩家放不了「光」），別的不碰
+    const B = C.back, h = state(C); if (!B || !h || !h.done) return 0;
+    const op = opened(h); let n = 0;
+    for (let y = -1; y <= 1; y++) for (let x = -1; x <= 1; x++) { const i = D8.findIndex(d => d[0] === x && d[1] === y); if (i >= 0 && op.indexOf(i) >= 0) continue; if (B.get(x, y) === '光') { B.set(x, y, '白'); n++; } }
+    return n;
+  }
   function unbuild(C) {   // 翻了（回到立冬前三天）：囟封回去
     const B = C.back; if (!B) return;
     for (let y = -H.R; y <= H.R; y++) for (let x = -H.R; x <= H.R; x++) if (ringIn(x, y) && B.get(x, y) !== '囟') B.set(x, y, '囟');
@@ -106,7 +112,7 @@
     if (p.creatures && p.creatures.indexOf('渾敦') < 0) p.creatures.push('渾敦');   // v0.10.73：魔物誌「幽都」的渾敦那一張照這個翻開（牠是地形，saw() 記不到）
     if (!h.tip) {
       h.tip = g.day();
-      g.toast(T_('渾敦', 'Hundun', '渾敦'), T_('「渾敦無面目，是識歌舞。」牠沒有正面，招落在拍子上：聽鼓，看地上那一圈。刀劍打不著要害——拿鎬，繞到亮著的那一竅，面向它鑿。七竅都開，光就透過去。紙還在翻，別拖。', '“Hundun has no face… it knows song and dance.” It has no front, and its blows land on the beat: listen to the drums, watch the ring on the floor. Blades find nothing to strike — take a pick, go round to the opening that glows, face it and chisel. Open all seven and the light passes through. The paper is still turning; don’t dawdle.', '「渾敦にして面目無く、是れ歌舞を識る」正面がなく、技は拍子に落ちる：太鼓を聴き、床の輪を見よ。刀剣では急所に届かない——つるはしを持ち、光っている竅の側へ回り、向かって鑿て。七竅すべて開けば光が透る。紙はまだめくれている、ぐずぐずするな。'), 12000);
+      g.toast(T_('渾敦', 'Hundun', '渾敦'), T_('「渾敦無面目，是識歌舞。」牠沒有正面，招落在拍子上：聽鼓，看地上那一圈。刀劍打不著要害——拿鎬，繞到亮著的那一竅，面向它鑿。七竅都開，光就透過去。紙還在翻，別拖。', '“Hundun has no face… it knows song and dance.” It has no front, and its blows land on the beat: listen to the drums, watch the ring on the floor. Blades find nothing to strike — take a pick, go round to the opening that glows, face it and chisel. Open all seven and the light passes through. The paper is still turning; don’t dawdle.', '「渾敦にして面目無く、是れ歌舞を識る」正面がなく、技は拍子に落ちる：太鼓を聴き、床の輪を見よ。刀剣では急所に届かない——つるはしを持ち、光っている竅の側へ回り、向かって鑿て。七竅すべて開けば光が透る。紙はまだめくれている、ぐずぐずするな。'), 12000, { k: 'event', seal: '渾敦' });
     }
     return true;
   }
@@ -270,5 +276,5 @@
     c.restore();
   }
 
-  root.CH2_HUNDUN = { H, D8, SEVEN, state, active, pending, opened, inArena, build, unbuild, begin, toHub, hasPick, talk, askCrack, flipTick, barText, tick, gather, finish, reset, bossBar, fightKind, drawLit, pattern, run };
+  root.CH2_HUNDUN = { H, D8, SEVEN, state, active, pending, opened, inArena, build, fixOld, unbuild, begin, toHub, hasPick, talk, askCrack, flipTick, barText, tick, gather, finish, reset, bossBar, fightKind, drawLit, pattern, run };
 })(typeof window !== 'undefined' ? window : globalThis);

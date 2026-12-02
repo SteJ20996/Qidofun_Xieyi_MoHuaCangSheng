@@ -70,7 +70,7 @@ const result = await page.evaluate(async () => {
   const bag = () => p.bag.map(s => s.n + '×' + s.c + (s.dur !== undefined ? '(' + s.dur + ')' : '')).join(',');
   const clearBag = () => { p.bag = []; p.sel = 0; };
   const trim = (keep) => { p.bag = p.bag.filter(s => keep.indexOf(s.n) >= 0); p.sel = 0; g.barSig = ''; };
-  const toasts = () => document.getElementById('toasts').textContent;
+  const toasts = () => (document.getElementById('toasts').textContent + document.getElementById('marks').textContent);
   const openSea = (x, y, r) => {   // v0.9.5 紙縮小了，本島外三百格常是陸地：從 (x, y) 往外找一處方圓 r 格底下都是深海的地方
     const all = (cx, cy) => { for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) if (w.base(cx + i, cy + j) !== '淼') return false; return true; };
     for (let d = 0; d <= 300; d += 6) for (const [i, j] of [[0, 0], [-d, -d], [-d, 0], [0, -d], [d, -d], [-d, d], [d, 0], [0, d], [d, d]]) if (all(x + i, y + j)) return { x: x + i, y: y + j };
@@ -94,7 +94,8 @@ const result = await page.evaluate(async () => {
   g.warnEnabled = false; w.fogStep = 1e9;   // 數值提醒的彈窗與霧障的挪動也先關掉，各自的測試再開
   g.ents.snuffP = 0; g.ents.dashT = 1e9;   // 魄吹燈與撲燈也是真隨機、真時間：專門的測試自己開
   g.sealOn = false;   // v0.9.141 輕封：測試常把存檔改了再讀，先不驗；封的測試自己開
-  g.player.tut = { farm: 1, mouse: 1 }; g.visitsOn = false; w.hailP = 0; g.hatEveOn = false; g.swellP = 0; g.billowP = 0; g.boltWaterP = 1; g.ambOn = false;   // v0.9.91 浪也先關，專門的測試自己起   // v0.9.75：魄來前一天的燈帽提醒先關，專門的測試自己開
+  if (window.WEI) WEI.off = true;   // v0.9.168 地維出現的動畫：斃共工的測試不演（演著時提示會壓到演完），專門的測試自己開
+  g.player.tut = { farm: 1, mouse: 1 }; g.visitsOn = false; g.douOn = false; w.hailP = 0; g.hatEveOn = false; g.swellP = 0; g.billowP = 0; g.boltWaterP = 1; g.ambOn = false;   // v0.9.91 浪也先關，專門的測試自己起   // v0.9.75：魄來前一天的燈帽提醒先關，專門的測試自己開
     // v0.9.19：第一次種地的教程、田鼠的提醒先當看過；獺、燕、雁來作客與冰雹是真隨機，專門的測試自己開
   w.snowP = 0; w.thunderP = 0; w.galeP = 0; w.breezeP = 0; w.galeRuinP = 0; w.galeScareP = 0; g.galePushP = 0;   // v0.9.15 天氣也是真隨機（雷會打人、風會推人）：專門的測試自己開
   // ============ A. 島與採集 ============
@@ -1127,6 +1128,62 @@ const result = await page.evaluate(async () => {
     ok('village gate gives directions', tt === '村門' && /門說：/.test(tx), { tt, tx: tx.slice(0, 60) }); }
   const st = [...w.steles.values()][0]; goNextTo(st.x, st.y); const sm = p.staMax; g.pressGather(); await sleep(30);
   ok('stele raises stamina cap', p.staMax === sm + 10, p.staMax);
+  { const el = (id) => document.getElementById(id), rd = el('read'), stTxt = el('read-text').textContent, toastS = [...document.querySelectorAll('.toast')].some(t => /碑文/.test(t.textContent));
+    ok('v0.9.172 (user picked 戊1): reading a stele opens the reading box (碑文 and its words) instead of a fading banner, and the game waits', !hidden('read') && el('read-title').textContent === '碑文' && stTxt.trim().length > 10 && !toastS && g.panelOpen(), [el('read-title').textContent, stTxt.slice(0, 30)]);
+    g.closeRead(); g.renderer.camX = p.rx + 0.5; g.renderer.camY = p.ry + 0.5; await sleep(90); g.readStele({ x: st.x, y: st.y });
+    const r0 = g.tileRect(st.x, st.y), S0 = rd.tagS, mk = rd.querySelector('.ask-marks').innerHTML, pn = rd.querySelector('.panel').getBoundingClientRect(), cx = r0.left + r0.size / 2, cy = r0.top + r0.size / 2;
+    ok('v0.9.172: …the box stands next to the stele (not over it), an ink line to a red dashed ring on the stele; E／Esc close it', rd.classList.contains('tag') && !!(S0 && S0.at) && Math.hypot(S0.at.sx - cx, S0.at.sy - cy) < r0.size * 0.6 && /stroke="#b4392a"[^>]*stroke-dasharray/.test(mk) && /<path d="M/.test(mk) && !(cx > pn.left && cx < pn.right && cy > pn.top && cy < pn.bottom), [S0 && S0.at, mk.slice(0, 90)]);
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', bubbles: true })); await sleep(30);
+    ok('v0.9.172: …Esc closes it and clears the ring', hidden('read') && !rd.classList.contains('tag') && rd.querySelector('.ask-marks').innerHTML === '' && !g.panelOpen());
+    g.readStele({ x: st.x, y: st.y }); const wz = getComputedStyle(rd.querySelector('.vtext')).writingMode; g.closeRead();
+    EN.set('en'); g.readStele({ x: st.x, y: st.y }); const wm = getComputedStyle(rd.querySelector('.vtext')).writingMode, eh = rd.querySelector('.vtext').getBoundingClientRect().height, et = el('read-title').textContent; g.closeRead(); EN.set('');
+    ok('v0.9.172: in English the reading box is written across (vertical writing stacked the Latin letters one above the other) and fits its words; v0.9.173 (user: “left to right, vertical is unfriendly to some players”): Chinese too', wm === 'horizontal-tb' && wz === 'horizontal-tb' && et === 'Stele' && eh < 300, [wm, wz, et, eh]); }
+  { // v0.9.173 對話框 D 化第三步（使用者選丙2、己1、辛1；橫著寫、數字連著百分號不拆）：小紙籤從你身旁浮起、狀態類貼著命條、初見是名籤、大事是題字、系統的照舊在正上方
+    const mk = () => document.getElementById('marks'), sv = () => document.getElementById('marks-svg').innerHTML, R = (el) => el.getBoundingClientRect(), hit = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
+    const clr = () => { for (const m of g.marks || []) m.el.remove(); g.marks = []; document.getElementById('toasts').innerHTML = ''; g.tickMarks(true); };
+    const frame = () => new Promise(res => requestAnimationFrame(() => requestAnimationFrame(res)));
+    const keepPaused = g.paused, keepUser = g.userPaused; g.paused = false; clr(); g.renderer.camX = p.rx + 0.5; g.renderer.camY = p.ry + 0.5; await sleep(120);
+    const me = g.meRect(), meR = { left: me.left, top: me.top, right: me.left + me.size, bottom: me.top + me.size }, mx = me.left + me.size / 2, my = me.top + me.size / 2;
+    const s1 = g.toast('取得', '木 ×3'); await frame(); const s2 = g.toast('寫成了「門」', '面向空地按 F 放下。'); await sleep(700); const r1 = R(s1), r2 = R(s2);   // 等浮起（.4 息）與舊的往上挪（.25 息）走完
+    ok('v0.9.173 (user picked 辛1): a plain toast is a paper slip in #marks that floats up beside you (not over you), the newest one nearest you with the older one stacked above it; the top column stays empty',
+      s1.parentNode === mk() && s1.classList.contains('mk-slip') && document.getElementById('toasts').children.length === 0 && !hit(r1, meR) && !hit(r2, meR) && Math.abs((r2.left + r2.right) / 2 - mx) < me.size * 12 && Math.abs(r2.bottom - my) < me.size * 3 && r1.bottom <= r2.top + 1, [r1.top, r1.bottom, r2.top, r2.bottom, mx, my]);
+    for (let i = 0; i < 4; i++) g.toast('第' + i + '張', '一張紙籤'); await sleep(80);
+    ok('v0.9.173: …at most four slips stay beside you; the oldest fade out first', (g.marks || []).filter(m => m.k === 'slip' && !m.tel && !m.gone).length === 4 && s1.classList.contains('out'));
+    clr(); const st = g.toast('站著挨凍', '雪地裡站著不動，暖掉得快一倍。', 0, { bar: 'warm' }); await frame(); await frame();
+    const vu = g.unionRect(document.getElementById('vitals')), wb = R(document.querySelector('#vitals .bar.warm')), rs = R(st), lines = sv();
+    const lm = lines.match(/<path d="M([\d.]+) ([\d.]+) L([\d.]+) ([\d.]+)" stroke="#b4392a"/);
+    ok('v0.9.173: a status slip sits beside the five bars (not over them or their numbers) with a red line ending on the warmth bar',
+      st.classList.contains('mk-slip') && !hit(rs, { left: vu.l, top: vu.t, right: vu.r, bottom: vu.b }) && !!lm && +lm[3] >= wb.left - 1 && +lm[3] <= wb.right + 1 && +lm[4] >= wb.top - 1 && +lm[4] <= wb.bottom + 1, [rs.left, vu.r, lm && lm.slice(1)]);
+    clr(); const keepCre = p.creatures.slice(); let lp = null; for (let r = 3; r < 7 && !lp; r++) for (const [dx, dy] of [[r, -2], [-r, -2], [r, 1], [-r, 1]]) { const x = p.x + dx, y = p.y + dy; if (g.ents.canStand('豹', x, y) && !g.ents.at(x, y)) { lp = [x, y]; break; } }
+    const leo = g.ents.add('豹', lp[0], lp[1], { calm: 99, moveT: 99, peace: true }); p.creatures = p.creatures.filter(t => t !== '豹'); g.saw('豹', leo); await frame(); await frame();
+    const tag = mk().querySelector('.mk-meet'), tr0 = tag && R(tag), lr = g.tileRect(leo.rx, leo.ry);
+    ok('v0.9.173 (user picked 丙2): a first sighting is a name tag over the creature — red 初見, the name, only the first sentence (the full text is in the journal), an ink line down to it, not over you',
+      !!tag && tag.querySelector('.mk-lab').textContent === '初見' && tag.querySelector('b').textContent === '豹' && /林中豹，快，畏火與光。/.test(tag.textContent) && !/一撲/.test(tag.textContent) && !hit(tr0, meR) && /<path d="M[^"]*" stroke="#1c1a17"/.test(sv()) && Math.abs((tr0.left + tr0.right) / 2 - (lr.left + lr.size / 2)) < tr0.width, tag && tag.textContent);
+    leo.x += 2; leo.rx += 2; await frame(); await frame(); const tr1 = R(tag);
+    ok('v0.9.173: …the tag follows the creature as it moves', Math.abs(tr1.left - tr0.left) > lr.size * 1.2 || Math.abs(tr1.top - tr0.top) > lr.size * 0.8, [tr0.left, tr1.left, tr0.top, tr1.top]);
+    g.journalTab = 'see'; g.renderJournal(); const jt = document.getElementById('journal-body').textContent;
+    ok('v0.9.173: …and the journal’s creature list keeps the whole text', /豹　林中豹，快，畏火與光。一撲十滴血。/.test(jt));
+    g.ents.remove(leo); p.creatures = keepCre; clr();
+    const far = g.ents.add('雕', p.x + 60, p.y - 40, { calm: 99, moveT: 99 }); g.harpyRose(far); await frame(); await frame(); const ft = mk().querySelector('.mk-meet'), fr = ft && R(ft), fm = (g.marks || []).find(m => m.el === ft);
+    ok('v0.9.173: a monster off the screen (蠱雕 sixty tiles off) gets its tag on the screen toward it, with a dashed arrow pointing out', !!ft && fr.left >= 0 && fr.right <= innerWidth && fr.top >= 0 && fr.bottom <= innerHeight && fm && fm.at2 && fm.at2.off && /stroke-dasharray="5 5"/.test(sv()) && (fr.left + fr.right) / 2 > mx && (fr.top + fr.bottom) / 2 < my, fm && fm.at2);
+    g.ents.remove(far); clr();
+    const ev = g.toast('天雨粟，鬼夜哭', '屋頂底下有了子，第一個字民走出了字典。', 12000, { k: 'event', at: { x: p.x - 3, y: p.y - 1 }, seal: '字民' }); await frame(); await frame(); await sleep(60); await frame();
+    const er = R(ev), ar = g.tileRect(p.x - 3, p.y - 1), ax = ar.left + ar.size / 2, ay = ar.top + ar.size / 2, hudOver = g.hudRects().some(q => hit(er, { left: q.l, top: q.t, right: q.r, bottom: q.b }));
+    ok('v0.9.173 (user picked 己1; written across, left to right): a big event is a card beside where it happened — the seal 字民, a red dashed ring on that tile and an ink line to it; it covers neither the tile nor you nor the HUD, and the game is not paused',
+      ev.classList.contains('mk-event') && getComputedStyle(ev).writingMode === 'horizontal-tb' && ev.querySelector('.mk-seal').textContent === '字民' && !(ax > er.left && ax < er.right && ay > er.top && ay < er.bottom) && !hit(er, meR) && !hudOver && /<circle[^>]*stroke="#b4392a"[^>]*stroke-dasharray/.test(sv()) && !g.paused && !g.panelOpen(), [er.left, er.top, er.right, er.bottom, ax, ay, hudOver]);
+    clr(); const sy = g.toast('存檔沒存進去', '瀏覽器不讓這個網頁存東西。', 3000, { k: 'sys' });
+    ok('v0.9.173: save, tab and version notices (sys) stay in the column at the top', sy.parentNode === document.getElementById('toasts'));
+    clr(); const pc = g.toast('戰績', '人間 · 大魔王 +40% · 白虎護駕'), nb = pc.querySelector('.nobr');
+    ok('v0.9.173 (user: a number and its percent sign must not be split): “+40%” is kept on one line', !!nb && nb.textContent === '+40%' && getComputedStyle(nb).whiteSpace === 'nowrap' && getComputedStyle(nb).display === 'inline', nb && nb.textContent);
+    clr(); const tm = g.toast('會留著', '停著不倒數', 300); g.paused = true; await sleep(700);
+    const kept = tm.isConnected && !tm.classList.contains('out'); g.paused = false; await until(() => !tm.isConnected, 3000);
+    ok('v0.9.173: a slip counts game time — paused it stays, running again it fades on time', kept && !tm.isConnected, kept);
+    clr(); document.documentElement.classList.add('rot'); const rt = g.toast('轉橫', '手機轉橫照舊排在上面'); document.documentElement.classList.remove('rot');
+    ok('v0.9.173: a phone turned sideways (html.rot) keeps the old column at the top', rt.parentNode === document.getElementById('toasts'));
+    clr(); g.weiWant = true; const ww = g.weiOn; g.weiOn = () => true; g.toast('壓著', '等動畫演完', 0, { k: 'event', e: { x: 3, y: 4, hp: 1 }, seal: '立' }); g.weiOn = ww; g.weiWant = false; const q = g.weiToasts.pop();
+    ok('v0.9.173: a toast held back during the 地維 cutscene keeps where it goes (the creature turned into its tile, so it saves)', q && q[3] && q[3].k === 'event' && q[3].at && q[3].at.x === 3 && q[3].at.y === 4 && !q[3].e && q[3].seal === '立' && JSON.stringify(q).length > 10, q);
+    clr(); g.paused = keepPaused; g.userPaused = keepUser;
+  }
   const reach = () => { const sp = g.spawn, d = by('deng'); const seen = new Set([sp.x + ',' + sp.y]); const q = [[sp.x, sp.y]]; while (q.length) { const [x, y] = q.shift(); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy, k = nx + ',' + ny; if (seen.has(k)) continue; if (Math.abs(nx - d.x) <= 1 && Math.abs(ny - d.y) <= 1) return true; if (w.walkable(nx, ny)) { seen.add(k); q.push([nx, ny]); } } } reach.last = { n: seen.size, sp: sp.x + ',' + sp.y + ' ' + w.get(sp.x, sp.y), around: [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => w.get(sp.x + dx, sp.y + dy)).join('') }; return false; };
   setDay(0.48); const lo = reach(); setDay(0.83); const hi = reach();
   ok('lighthouse reachable only at low tide', lo && !hi, [lo, hi, JSON.stringify(reach.last)]);
@@ -1227,8 +1284,11 @@ const result = await page.evaluate(async () => {
     ok('命 at 40%: the bar\'s outline flashes once every two seconds (yellow), no popup yet', bar('hp').classList.contains('warn') && !bar('hp').classList.contains('low') && hidden('warn') && getComputedStyle(bar('hp')).animationName === 'warn-flash' && getComputedStyle(bar('hp')).animationDuration === '2s');
     p.hp = p.hpMax * 0.2; g.hudSig = ''; g.updateHUD(); await until(() => !hidden('warn'), 2000);
     ok('命 at 20%: the outline flashes every second (red) and a popup pauses the game and names 命', bar('hp').classList.contains('low') && getComputedStyle(bar('hp')).animationName === 'low-flash' && getComputedStyle(bar('hp')).animationDuration === '1s' && !hidden('warn') && g.paused && g.warnOpen && title().indexOf('命') >= 0, title());
+    { const wv = document.getElementById('warn'), vb = document.getElementById('vitals').getBoundingClientRect(), hb = bar('hp').getBoundingClientRect(), pn = wv.querySelector('.panel').getBoundingClientRect(), mk = wv.querySelector('.ask-marks').innerHTML, rm = mk.match(/<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)"/);
+      ok('v0.9.172 (user picked 丁1): the popup is a card beside the five bars (not over them), a red dashed frame round 命 and a red line to it, dark-red tag', wv.classList.contains('tag') && wv.classList.contains('warn') && (pn.left >= vb.right - 1 || pn.top >= vb.bottom - 1 || pn.right <= vb.left + 1) && !!rm && +rm[1] <= hb.left && +rm[1] + +rm[3] >= hb.right && +rm[2] <= hb.top && /<path d="M/.test(mk) && /#8f2c20/.test(mk) && getComputedStyle(wv.querySelector('h2')).backgroundColor === 'rgb(143, 44, 32)', [Math.round(pn.left), Math.round(vb.right), rm && rm.slice(1)]); }
     await press('Enter', 20); await sleep(80);
     ok('Enter closes the popup and the game runs on', hidden('warn') && !g.paused && !g.warnOpen);
+    ok('v0.9.172: …and the frame and line go with it', !document.getElementById('warn').classList.contains('tag') && document.querySelector('#warn .ask-marks').innerHTML === '');
     p.hp = p.hpMax * 0.15; await sleep(200);
     ok('still low: no second popup until 命 climbs back above half', hidden('warn'));
     p.hp = p.hpMax * 0.6; await sleep(150); p.hp = p.hpMax * 0.1; await until(() => !hidden('warn'), 2000);
@@ -1494,7 +1554,7 @@ const result = await page.evaluate(async () => {
     { // v0.9.118（Steam Deck 認證要看的）：小框提示、說話視窗裡寫死的鍵也換成手柄的字；面板標題的按鍵說明換成手柄的說法；文字框用螢幕鍵盤打字
       const lastPad = PAD.last === 'pad';
       const zh = PAD.glyphs('選中床按 F 放下；按住 E 一直採'), en = PAD.glyphs('then press F to place it; hold E'), ja = PAD.glyphs('E で話す、F を押す'), keep = PAD.glyphs('按 A 全取');
-      g.toast('試', '面向灶按 F 開灶'); const tb = Array.from(document.querySelectorAll('#toasts .toast')).pop(); const toastOk = !!tb && /<kbd class="pad">X<\/kbd> 開灶/.test(tb.innerHTML); if (tb) tb.remove();
+      g.toast('試', '面向灶按 F 開灶'); const tb = Array.from(document.querySelectorAll('#toasts .toast, #marks .toast')).pop(); const toastOk = !!tb && /<kbd class="pad">X<\/kbd> 開灶/.test(tb.innerHTML); if (tb) tb.remove();
       g.talk('試', ['按 E 說話'], [{ label: '好' }]); const talkOk = /<kbd class="pad">A<\/kbd> 說話/.test(document.getElementById('talk-text').innerHTML); g.talkPick(0);
       ok('v0.9.118: with the pad last used, keys written into sentences become pad buttons (按 F → X, press E → A, E で → A), in toasts and the talk window too; a key the pad has no button for (按 A 全取) stays', lastPad && /按 <kbd class="pad">X<\/kbd> 放下/.test(zh) && /按住 <kbd class="pad">A<\/kbd>/.test(zh) && /press <kbd class="pad">X<\/kbd>/.test(en) && /hold <kbd class="pad">A<\/kbd>/.test(en) && /<kbd class="pad">A<\/kbd> で話す/.test(ja) && /<kbd class="pad">X<\/kbd> を押す/.test(ja) && keep === '按 A 全取' && toastOk && talkOk, { zh, en, ja, keep, toastOk, talkOk });
       const sp = document.querySelector('#chest .maphead span.dim'), hint = sp && sp.nextElementSibling;
@@ -2598,7 +2658,7 @@ const result = await page.evaluate(async () => {
       ok('v0.8.28: one purse holds three deaths\' things — the fourth pushes out the first', w.purses.size === 1 && woods(k1) === '12,13,14' && w.purses.get(k1).deaths.length === 3 && /擠出去/.test(t4), [woods(k1), t4.slice(0, 120)]);
       die(T0 + 19 * D, 15); const k2 = [...w.purses.keys()].find(k => k !== k1);
       ok('v0.8.28: more than five days after the last death, the things fall as a new purse', w.purses.size === 2 && !!k2 && woods(k2) === '15' && woods(k1) === '12,13,14', [w.purses.size, woods(k2)]);
-      const d12 = w.purses.get(k1).deaths[0].until; w.time = d12 - 1; g.purseTick(); const keep = woods(k1); w.time = d12; g.purseTick(); const tst = document.getElementById('toasts').textContent;
+      const d12 = w.purses.get(k1).deaths[0].until; w.time = d12 - 1; g.purseTick(); const keep = woods(k1); w.time = d12; g.purseTick(); const tst = (document.getElementById('toasts').textContent + document.getElementById('marks').textContent);
       ok('v0.8.28: each death\'s things keep their own eighteen days — the earliest goes when its day is over, the rest stay', keep === '12,13,14' && woods(k1) === '13,14' && w.get(...U.unkey(k1)) === '包' && w.purses.get(k1).deaths.length === 2 && /荷包裡少了一份/.test(tst), [keep, woods(k1), tst.slice(-60)]);
       // v0.8.29 使用者定：五日照死的日期比（不看時辰）；荷包打開分檔，每回死亡一檔
       for (const [k, r] of [...w.purses]) { const [x, y] = U.unkey(k); w.bags.delete(k); w.set(x, y, r.was && r.was !== '包' ? r.was : '草'); w.purses.delete(k); }
@@ -2662,6 +2722,39 @@ const result = await page.evaluate(async () => {
       ok('v0.8.8: slay it with the scroll taken — a vermilion dot (v0.8.10: the scroll is used up; v0.8.22: it crumbles to dust)', g.beadOf('封豨') === 'won' && !p.puppet && /封豨卷用上了，化作塵埃/.test(toasts()) && !p.jingFor && !!p.scrolls[p.scrolls.length - 1].dust, g.beadOf('封豨'));
       g.journalTab = 'see'; g.toggleJournal(); const jd = document.getElementById('journal-body').textContent; g.toggleJournal(); ok('v0.8.22: the journal says the scroll crumbled to dust', /化作塵埃/.test(jd));
       p.sailing = false; p.ship = null; p.inBoss = {}; }
+    // v0.9.171 使用者選甲2、乙2（〈二百五十一〉）：說話一段一段、框貼著說話的生靈；地方與東西的問答是貼著那一格的小籤
+    { const kd = (code) => window.dispatchEvent(new KeyboardEvent('keydown', { code, bubbles: true })), el = (id) => document.getElementById(id), snap = () => { g.renderer.camX = p.rx + 0.5; g.renderer.camY = p.ry + 0.5; };
+      const tr0 = p.trial, f0 = p.fight; p.trial = null; p.fight = null;
+      put(xz.x + 2, xz.y); p.fx = -1; p.fy = 0; snap(); await sleep(120); g.askTortoise();
+      const T = g.talking, vis = () => [...document.querySelectorAll('#talk-text p')].filter(x => !x.classList.contains('hidden')).map(x => +x.dataset.pg);
+      ok('v0.9.171: 玄武\'s talk is paged — at most two paragraphs a page, page 1 shown, the choices wait behind 「下一段」 (1／n)', !!T && T.pages >= 2 && T.pg === 0 && vis().length >= 1 && vis().length <= 2 && vis().every(k => k === 0) && hidden('talk-row') && !hidden('talk-pager') && /^1／\d+$/.test(el('talk-page').textContent) && !hidden('talk-hint-page') && hidden('talk-hint') && el('talk-next').hasAttribute('data-padfirst'), [T && T.pages, vis(), el('talk-page').textContent]);
+      const sc = g.talkScene, r = g.tileRect(tw.x, tw.y), cx = r && r.left + r.size / 2, cy = r && r.top + r.size / 2;
+      ok('v0.9.171: the box stands in the scene next to 玄武 (red tag), its tail pointing at him, a dashed ring on him', el('talk').classList.contains('scene') && !el('talk').classList.contains('obj') && !!(sc && sc.at) && Math.hypot(sc.at.sx - cx, sc.at.sy - cy) < r.size * 0.6 && /<polygon/.test(el('talk-marks').innerHTML) && /stroke-dasharray/.test(el('talk-marks').innerHTML), [sc && sc.at, cx, cy]);
+      const pn = document.querySelector('#talk > .panel').getBoundingClientRect();
+      ok('v0.9.171: …and the box covers neither 玄武 nor you', !(cx > pn.left && cx < pn.right && cy > pn.top && cy < pn.bottom) && (() => { const m = g.tileRect(p.x, p.y), mx = m.left + m.size / 2, my = m.top + m.size / 2; return !(mx > pn.left && mx < pn.right && my > pn.top && my < pn.bottom); })(), [pn.left, pn.top, pn.right, pn.bottom, cx, cy]);
+      const n0 = T.pages; kd('KeyE'); const a1 = T.pg; kd('Digit1'); const a2 = T.pg;
+      ok('v0.9.171: E turns to the next page; a number key on a middle page turns it too (it never picks a hidden choice)', a1 === Math.min(1, n0 - 1) && a2 === Math.min(2, n0 - 1) && !!g.talking, [a1, a2, n0]);
+      kd('ArrowLeft'); const b1 = T.pg; el('talk-next').click(); const b2 = T.pg;
+      ok('v0.9.171: ← goes back a page; the 「下一段」 button goes forward', b1 === Math.max(0, a2 - 1) && b2 === Math.min(b1 + 1, n0 - 1), [b1, b2]);
+      kd('Escape'); const last = T.pg === T.pages - 1 && !hidden('talk-row') && hidden('talk-pager') && !hidden('talk-hint') && hidden('talk-hint-page') && !!g.talking;
+      ok('v0.9.171: Esc skips to the last page — the choices show and the talk stays open; every paragraph is still in the box', last && /你先要去打誰/.test(el('talk-text').textContent), [T.pg, T.pages]);
+      kd('Escape'); ok('v0.9.171: on the last page Esc is the last choice again (先不) and closes the talk; the scene marks are cleared', !g.talking && hidden('talk') && !el('talk').classList.contains('scene') && el('talk-marks').innerHTML === '' && !g.talkScene);
+      document.documentElement.classList.add('rot'); g.askTortoise(); const rotOk = !!g.talking && !el('talk').classList.contains('scene'); g.talkPick('last'); document.documentElement.classList.remove('rot');
+      ok('v0.9.171: a phone turned sideways (html.rot) keeps the centred box', rotOk);
+      g.talk('試', ['甲', '', '乙'], [{ label: '好' }]); const np = document.querySelectorAll('#talk-text p').length, one = g.talking.pages === 1 && !hidden('talk-row') && hidden('talk-pager'); g.talkPick(0);
+      ok('v0.9.171: an empty paragraph takes no page; two short ones make one page with the choices', np === 2 && one, np);
+      const bs0 = p.bosses, xj0 = p.xuanjia; p.bosses = { '封豨': { day: 1 }, '修蛇': { day: 1 }, '大風': { day: 1 } }; p.xuanjia = {}; g.jingTalk(); const nx = el('talk-text').textContent; g.talkPick('last');
+      p.xuanjia = { '封豨': 1 }; g.jingTalk(); const nx1 = el('talk-text').textContent; g.talkPick('last'); p.bosses = bs0; p.xuanjia = xj0;
+      ok('v0.9.171: with the three great demons slain 玄武 no longer explains how to earn the 玄甲 — only says how many layers you wear', !/玄甲/.test(nx) && /你身上披著 1 層玄甲/.test(nx1) && !/最多三層/.test(nx1), [nx.slice(0, 60), nx1.slice(0, 80)]);
+      ok('v0.9.171: the Japanese hint says 「最初の選択肢」 (not 「最初の名」)', /最初の選択肢/.test(el('talk-hint').getAttribute('data-ja')) && /選択肢へ/.test(el('talk-hint-page').getAttribute('data-ja')));
+      put(pv.x + 1, pv.y); p.fx = -1; p.fy = 0; snap(); await sleep(120); g.pressGather();
+      const pr = g.tileRect(pv.x, pv.y), ps = g.talkScene, mk = el('talk-marks').innerHTML;
+      ok('v0.9.171: at the 惜字亭 the question is a small ink tag beside the pavilion — black tag, a dashed ring on the 亭 and an ink line to it', !!g.talking && el('talk').classList.contains('scene') && el('talk').classList.contains('obj') && !!(ps && ps.at) && Math.hypot(ps.at.sx - pr.left - pr.size / 2, ps.at.sy - pr.top - pr.size / 2) < pr.size * 0.6 && /stroke="#1c1a17"[^>]*stroke-dasharray/.test(mk) && /<path d="M/.test(mk) && !/<polygon/.test(mk) && getComputedStyle(el('talk-title')).backgroundColor === 'rgb(28, 26, 23)', [ps && ps.at, mk.slice(0, 120)]);
+      g.talkPick('last');
+      g.askTake({ x: p.x, y: p.y + 1 }, '櫃', () => {}, '試'); const tk = el('takeask'), tm = tk.querySelector('.ask-marks').innerHTML, tpn = tk.querySelector('.panel');
+      ok('v0.9.171: 拆下？ is a small tag next to that tile (an ink ring and line), not a centred panel', tk.classList.contains('tag') && /<circle/.test(tm) && /<path/.test(tm) && tpn.style.left !== '' && getComputedStyle(tk).backgroundColor === 'rgba(0, 0, 0, 0)', [tk.className, tm.slice(0, 80)]);
+      g.takeNo(); ok('v0.9.171: closing it clears the tag (the next one may be centred)', !tk.classList.contains('tag') && tk.querySelector('.ask-marks').innerHTML === '' && tpn.style.left === '');
+      p.trial = tr0; p.fight = f0; }
     // 惜字亭：許願
     { put(pv.x + 1, pv.y); p.fx = -1; p.fy = 0; g.pressGather(); const wt = document.getElementById('talk-text').textContent;
       ok('v0.8.8: at the 惜字亭, E: the wish is offered (敬惜字紙)', !hidden('talk') && /敬惜字紙/.test(wt) && /許願/.test(document.getElementById('talk-row').textContent), wt.slice(0, 60));
@@ -2899,7 +2992,8 @@ const result = await page.evaluate(async () => {
     ok('v0.8.4: the 東海青龍 sits at the heart of 龍淵, nothing but water for 49 tiles around (but the little reefs of v0.8.24)', g.azure.x === az.x && g.azure.y === az.y && w.get(az.x, az.y) === '淼' && ring(az, 49, (t, x, y) => DB[t].kind === 'water' || reef.has(x + ',' + y)) === 0);
     ok('v0.8.4: 洞庭 is a fresh lake (湖) for 49 tiles around its heart, ringed by reefs', w.get(dt.x, dt.y) === '湖' && ring(dt, 49, (t) => t === '湖') === 0 && [...Array(360)].some((_, a) => [57, 59, 61].some(r => DB[w.get(Math.round(dt.x + Math.cos(a * Math.PI / 180) * r), Math.round(dt.y + Math.sin(a * Math.PI / 180) * r))].kind !== 'water')));
     ok('v0.8.4: 桑林\'s heart is solid walkable ground for 38 tiles around', ring(sl, 38, (t) => DB[t].walk > 0 && DB[t].kind !== 'water') === 0);
-    ok('v0.8.5: 不周山 (radius 120) is land for 102 tiles around, with a ring of mountains round a basin', bz.r === 120 && bz.solid === 102 && ring(bz, 102, (t) => DB[t].kind !== 'water') === 0 && DB[w.get(bz.x, bz.y)].walk > 0 && ['山', '煤', '鐵', '磊'].indexOf(w.get(bz.x - 52, bz.y)) >= 0);
+    // v0.9.168 起盆地正中插著天柱的斷樁（樁），正中那一格可以是它
+    ok('v0.8.5: 不周山 (radius 120) is land for 102 tiles around, with a ring of mountains round a basin', bz.r === 120 && bz.solid === 102 && ring(bz, 102, (t) => DB[t].kind !== 'water') === 0 && (DB[w.get(bz.x, bz.y)].walk > 0 || w.get(bz.x, bz.y) === '樁') && ['山', '煤', '鐵', '磊'].indexOf(w.get(bz.x - 52, bz.y)) >= 0);
     // 登上桑林：記下來、長膽氣、狀態列寫地名
     p.inBoss = { '封豨': true };   // 桑林在封豨的地界裡（v0.8.7）：當作已經答過「進去」，這裡只測登島
     p.zones = {}; p.x = p.rx = sl.x; p.y = p.ry = sl.y; w.set(p.x, p.y, '草'); E.px = p.x; E.py = p.y; p.sailing = false; p.ship = null; p.swimming = false; const c0 = p.cour; g.updateStats(0.05);
@@ -3114,9 +3208,9 @@ const result = await page.evaluate(async () => {
       } else ok('v0.8.18: sandbar tide test (no sandbar found to test)', true);
       { // v0.8.19 遠處指路：離龍淵兩百五十格內說一聲方位，大地圖畫一圈
         const z = G.zones(g.seed).find(q => q.id === '青龍'); p.nestHints = {}; p.zones = Object.assign({}, p.zones); delete p.zones['青龍'];
-        p.x = p.rx = z.x - 150; p.y = p.ry = z.y; document.getElementById('toasts').innerHTML = ''; g.nestHints();
+        p.x = p.rx = z.x - 150; p.y = p.ry = z.y; (document.getElementById('toasts').innerHTML = '', document.getElementById('marks').innerHTML = ''); g.nestHints();
         ok('v0.8.19: about 240 tiles out (v0.9.5: 160 on the smaller paper), a note says which way the 青龍\'s nest (龍淵) lies; once only', p.nestHints['青龍'] === 1 && /龍淵在東/.test(toasts()) && /青龍的巢穴/.test(toasts()), toasts().slice(0, 80));
-        document.getElementById('toasts').innerHTML = ''; g.nestHints(); ok('v0.8.19: …and it is not said again', !/龍淵/.test(toasts()));
+        (document.getElementById('toasts').innerHTML = '', document.getElementById('marks').innerHTML = ''); g.nestHints(); ok('v0.8.19: …and it is not said again', !/龍淵/.test(toasts()));
         g.renderer.drawBigMap(g, document.getElementById('bigmap')); const mv = g.renderer.mapView;
         ok('v0.8.19: the big map widens to show the heard-of nest', mv.ox <= z.x - z.r && mv.ox + mv.N >= z.x + z.r, mv);
       }
@@ -3202,7 +3296,7 @@ const result = await page.evaluate(async () => {
       ok('v0.8.21: the list shows the places been to; 桑林 is shut while 封豨 lives', /玄洲的建木/.test(tl) && /龍淵（海上，要撐船/.test(tl) && !!shut && shut.disabled && /還沒斃封豨/.test(shut.textContent), tl.slice(0, 160));
       [...document.querySelectorAll('#tele-list button')].find(b => /玄洲的建木/.test(b.textContent)).click();
       ok('v0.8.21: writing 玄洲 takes you next to its 建木 for one 符紙, 10 力 and 8 飽', U.cheb(p.x, p.y, gx.x, gx.y) <= 1 && g.count('符紙') === 1 && p.sta === 90 && p.food === 92 && hidden('tele'), [p.x - gx.x, p.y - gx.y, g.count('符紙'), p.sta, p.food]);
-      document.getElementById('toasts').innerHTML = ''; g.openTele(g.gateKeyAt(gx.x, gx.y)); [...document.querySelectorAll('#tele-list button')].find(b => /龍淵/.test(b.textContent)).click();
+      (document.getElementById('toasts').innerHTML = '', document.getElementById('marks').innerHTML = ''); g.openTele(g.gateKeyAt(gx.x, gx.y)); [...document.querySelectorAll('#tele-list button')].find(b => /龍淵/.test(b.textContent)).click();
       ok('v0.8.21: a water place with no ship in the hold — told to bring one, no 符紙 spent (v0.8.28: a banner, 沒帶船)', /沒帶船，傳不到海上/.test(toasts()) && g.count('符紙') === 1 && !p.sailing, toasts().slice(0, 80));
       g.addItem('孤帆', 1); g.openTele(g.gateKeyAt(gx.x, gx.y)); [...document.querySelectorAll('#tele-list button')].find(b => /龍淵/.test(b.textContent)).click();
       const tt = document.getElementById('talk-text').textContent; g.talkPick(0);
@@ -3542,9 +3636,9 @@ const result = await page.evaluate(async () => {
     const stub = { pav: g.placePavilion, key: g.grantKey, stele: g.placePillarStele }; g.placePavilion = () => null; g.grantKey = () => {}; g.placePillarStele = () => {};   // 亭、鑰、碑不在這裡立（別的測試要用）
     const ups = [], steam0 = window.XIEYI_STEAM; window.XIEYI_STEAM = { lbUpload: (...a) => ups.push(a) };   // 假的 Steam 橋：只收上傳
     const rush0 = g.rush, phos0 = g.placePhos; g.rush = true; g.placePhos = () => 0;   // v0.9.142：只有衝榜的局報 Steam 世界榜，這裡當衝榜的局斃共工；碑四周的燐也不在這裡點
-    g.startFight('共工', 'none'); const e = g.bossEnt(); e.hp = 1; document.getElementById('toasts').innerHTML = ''; g.kill(e); g.placePavilion = stub.pav; g.grantKey = stub.key; g.placePillarStele = stub.stele; g.placePhos = phos0; g.rush = rush0;
+    g.startFight('共工', 'none'); const e = g.bossEnt(); e.hp = 1; (document.getElementById('toasts').innerHTML = '', document.getElementById('marks').innerHTML = ''); g.kill(e); g.placePavilion = stub.pav; g.grantKey = stub.key; g.placePillarStele = stub.stele; g.placePhos = phos0; g.rush = rush0;
     if (steam0 === undefined) delete window.XIEYI_STEAM; else window.XIEYI_STEAM = steam0;
-    const rec = g.lhbRec, toast = document.getElementById('toasts').textContent, list = LHB.list().map(r => r.gid + ':' + r.t), c1 = g.clock; step(3050); const c2 = g.clock;
+    const rec = g.lhbRec, toast = (document.getElementById('toasts').textContent + document.getElementById('marks').textContent), list = LHB.list().map(r => r.gid + ':' + r.t), c1 = g.clock; step(3050); const c2 = g.clock;
     const recap = g.recapHtml(), sv2 = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot)));
     ok('v0.9.103: slaying 共工 puts the game on the board (2nd on the 宗師 board here, behind a faster one) with its time and day; a toast says so; the clock stops', !!rec && rec.rank === 2 && rec.d === 'hard' && Math.abs(rec.t - 3725.4) < 1e-6 && rec.day === g.day() && list[1] === g.gid + ':3725.4' && /龍虎榜/.test(toast) && /宗師榜第 2 名/.test(toast) && /1:02:05/.test(toast) && c1 === c2 && sv2.lhb && sv2.lhb.rank === 2 && sv2.lhb.d === 'hard', [rec, list, toast.slice(0, 120), c1, c2]);
     ok('v0.9.104: …and, on the desktop with Steam, the same moment is sent to the Steam world board CLEAR_HARD in milliseconds with day, 服, solo and island', ups.length === 1 && ups[0][0] === 'CLEAR_HARD' && ups[0][1] === 3725400 && ups[0][2][0] === g.day() && ups[0][2].length === 4 && ups[0][2][3] === (g.seed | 0), ups);
@@ -4473,6 +4567,8 @@ const result = await page.evaluate(async () => {
     g.hatEveOn = true; p.bag = p.bag.filter(s => s.n !== '燈帽'); p.worn['帽'] = null; delete p.warned.hatEve; calm();
     at(N - 2, 0.5); await sleep(120); const early = isOpen();
     at(N - 1, 0.5); await sleep(150); const eve = isOpen() && /魄要來了/.test(document.getElementById('talk-title').textContent), txt = document.getElementById('talk-text').textContent;
+    { const hs = document.querySelector('#worn .slot.worn[data-slot="帽"]'), hb = hs && hs.getBoundingClientRect(), Sc = g.talkScene, mk = document.getElementById('talk-marks').innerHTML, rm = mk.match(/<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)"/), pn = document.querySelector('#talk > .panel').getBoundingClientRect(), wb = document.getElementById('worn').getBoundingClientRect();
+      ok('v0.9.172 (丁1): 「魄要來了」 is a warning card next to the empty 帽 slot (dark-red tag, a dashed frame round the slot, outside the worn grid)', !!hs && !!Sc && Sc.el === hs && document.getElementById('talk').classList.contains('warn') && !!rm && +rm[1] <= hb.left && +rm[1] + +rm[3] >= hb.right && !(pn.left < wb.right && pn.right > wb.left && pn.top < wb.bottom && pn.bottom > wb.top), [!!hs, Sc && Sc.warn, rm && rm.slice(1)]); }
     ok('v0.9.75: on the day before the first ghost night (day ' + (N - 1) + ') with no 燈帽 the game stops and says so once: 明晚, the 燈帽 recipe (麻布二、蠟燭一), and a fallback (火把、地上的燈)', !early && eve && /明晚/.test(txt) && /麻布二、蠟燭一/.test(txt) && /火把/.test(txt) && /燈/.test(txt) && g.paused, { early, eve, txt: txt.slice(0, 80) });
     g.talkPick(0); await sleep(80);
     ok('v0.9.75: its first button opens the craft panel on 燈火 (where 燈帽 is)', !hidden('craft') && g.craftCat === '燈火'); g.toggleCraft(); await sleep(40);
@@ -4754,10 +4850,10 @@ const result = await page.evaluate(async () => {
     w.set(c0[0], c0[1], '沙'); g.removeItem('灶', 9); Object.assign(p, keep); p.rx = p.x; p.ry = p.y; g.ents.px = p.x; g.ents.py = p.y; }
 
   // ============ v0.8.25：存檔寫不進去要說一聲 ============
-  { const toasts = () => [...document.querySelectorAll('#toasts .toast b')].filter(b => b.textContent === '存檔沒存進去').length, n0 = toasts(), real = Storage.prototype.setItem;
+  { const toasts = () => [...document.querySelectorAll('#toasts .toast b, #marks .toast b')].filter(b => b.textContent === '存檔沒存進去').length, n0 = toasts(), real = Storage.prototype.setItem;
     Storage.prototype.setItem = function () { throw new DOMException('full', 'QuotaExceededError'); };
     let r1, r2; try { g.saveBad = 0; r1 = g.save(); r2 = g.save(); } finally { Storage.prototype.setItem = real; }
-    const n1 = toasts(), body = [...document.querySelectorAll('#toasts .toast')].map(t => t.textContent).find(t => t.indexOf('存檔沒存進去') === 0) || '';
+    const n1 = toasts(), body = [...document.querySelectorAll('#toasts .toast, #marks .toast')].map(t => t.textContent).find(t => t.indexOf('存檔沒存進去') === 0) || '';
     const r3 = g.save();
     ok('v0.8.25: when the browser will not take the save, a note says so once (space full: delete unused slots), not on every autosave; the next good save clears it', r1 === false && r2 === false && n1 - n0 === 1 && /空間滿了/.test(body) && r3 === true && g.saveBad === 0, [r1, r2, n1 - n0, body.slice(0, 40), r3, g.saveBad]); }
 
@@ -4909,7 +5005,7 @@ const result = await page.evaluate(async () => {
     ok('v0.8.27: sail within three tiles of a 海津 and it lights; in the list it is a place on the water, a ship to be chosen (v0.8.28: named from the sea pool, 要撐船)', !!p.gates[sgk] && seaAsk && !!snm && NP.sea.indexOf(snm) >= 0 && tl2.indexOf(snm + '（海上') >= 0 && /要撐船/.test(tl2), [seaAsk, snm, tl2.slice(0, 160)]);
     // v0.8.28 使用者定：傳到海上先問撐不撐船；船艙裡沒有船，直接橫幅說傳不了
     { put2(st1[0], st1[1]); const hold0 = p.hold; p.hold = []; p.holdSel = -1; g.addItem('符紙', 2); const f0 = g.count('符紙'), at0 = [p.x, p.y]; p.sta = p.staMax; p.food = 100;
-      g.teleTo(sgk); const tst = document.getElementById('toasts').textContent;
+      g.teleTo(sgk); const tst = (document.getElementById('toasts').textContent + document.getElementById('marks').textContent);
       ok('v0.8.28: no ship in the hold — a banner says you cannot be sent to sea; nothing is spent, you stay', /沒帶船，傳不到海上/.test(tst) && !g.talking && g.count('符紙') === f0 && p.x === at0[0] && p.y === at0[1], [tst.slice(-60), !!g.talking, g.count('符紙') - f0]);
       g.addItem('孤帆', 1); g.teleTo(sgk); const row = document.getElementById('talk-row').textContent, asked = !!g.talking && /撐不撐船/.test(document.getElementById('talk-title').textContent);
       g.talkPick('last'); const stay = p.x === at0[0] && p.y === at0[1] && g.count('符紙') === f0 && p.hold.length === 1;
@@ -4921,7 +5017,7 @@ const result = await page.evaluate(async () => {
     // v0.8.29 使用者定：地界外那一圈第一個點亮的傳送點就叫那處地界的名字，第二個才挑；點亮傳送點膽氣 +6，廿二重以後也給
     { const z = G.zones(sd)[0], T = G.zoneTerr(z), rg1 = net.find(o => { const d = Math.hypot(o.x - z.x, o.y - z.y); return d >= T && d <= T + G.GATE_RING; });
       for (const k of Object.keys(p.gates)) if (p.gates[k].ring === z.id) delete p.gates[k];
-      document.getElementById('toasts').innerHTML = ''; g.lightGate(rg1, true); const t1 = p.gates['n:' + rg1.id];
+      (document.getElementById('toasts').innerHTML = '', document.getElementById('marks').innerHTML = ''); g.lightGate(rg1, true); const t1 = p.gates['n:' + rg1.id];
       ok('v0.8.29: the first gate lit in the ring outside a lair takes the lair\'s name — no picking', !!t1 && t1.nm === z.name && !g.naming && g.gateLabel(t1).indexOf(z.name) === 0 && g.gateLabel(t1).indexOf('（地界外') >= 0 && toasts().indexOf(z.name) >= 0, [t1 && t1.nm, z.name, !!g.naming, t1 && g.gateLabel(t1)]);
       const ang = Math.atan2(rg1.y - z.y, rg1.x - z.x) + Math.PI, fake = { id: 'test2', x: Math.round(z.x + Math.cos(ang) * (T + 7)), y: Math.round(z.y + Math.sin(ang) * (T + 7)), type: rg1.type, mass: null };
       g.lightGate(fake, true); const asked = !!g.naming && g.naming.key === 'n:test2' && document.getElementById('name-text').textContent.indexOf(z.name + '外') >= 0; while (g.naming) g.nameOk(0);
@@ -5200,11 +5296,11 @@ const result = await page.evaluate(async () => {
     ok('v0.9.14: a purse\'s last day stays the same day when a day gets longer or shorter (it used to keep seconds and vanish days early)', r2.until === 28 * D && r2.deaths[0].until === 28 * D && W2.time === 10.5 * D, [r2.until, 28 * D, W2.time]); }
   { const keep = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot))), s1 = JSON.parse(JSON.stringify(keep));
     s1.player.bosses = Object.assign({}, s1.player.bosses, { '共工': { day: 1, diff: 'normal' } }); s1.player.key2 = { day: 1, diff: 'normal' }; delete s1.player.redeemed; delete s1.player.gongStele;
-    document.getElementById('toasts').innerHTML = ''; g.load(s1); const t1 = toasts(); g.save(); const s2 = XIEYI.Game.readSave(g.slot); document.getElementById('toasts').innerHTML = ''; g.load(s2); const t2 = toasts();
+    (document.getElementById('toasts').innerHTML = '', document.getElementById('marks').innerHTML = ''); g.load(s1); const t1 = toasts(); g.save(); const s2 = XIEYI.Game.readSave(g.slot); (document.getElementById('toasts').innerHTML = '', document.getElementById('marks').innerHTML = ''); g.load(s2); const t2 = toasts();
     ok('v0.9.14: a save that already has the key gets the stele raised with a word about it (天柱下), and reading it again says nothing more — no 還願 nag on every load', /天柱下/.test(t1) && !/還願|天柱下/.test(t2), [t1.slice(0, 80), t2.slice(0, 80)]);
     g.redeemAsk(); const bl = [...document.querySelectorAll('#talk-row button')].map(b => b.textContent).join('|'); g.talkPick('last');
     ok('v0.9.14: at the 惜字亭 before redeeming you can still teleport from it (寫一個地名)', /傳送/.test(bl) && /補許即還|還願/.test(bl), bl);
-    document.getElementById('toasts').innerHTML = ''; g.load(keep); p.dead = false; g.save(); }
+    (document.getElementById('toasts').innerHTML = '', document.getElementById('marks').innerHTML = ''); g.load(keep); p.dead = false; g.save(); }
   // ============ v0.9.15 天氣：雪、雷雨、和風、狂風 ============
   { const D = XIEYI.DAY, today = () => Math.floor(w.time / D), keepNext = w.nextRainAt, hp0 = p.hp, cx = p.x, cy = p.y, saved = new Map();
     const paint = (x0, y0, x1, y1, ch) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const k = x + ',' + y; if (!saved.has(k)) saved.set(k, w.get(x, y)); w.set(x, y, ch); } };
@@ -5219,7 +5315,7 @@ const result = await page.evaluate(async () => {
     const lampSnow = w.get(cx + 5, cy + 5); w.wx = 'rain'; for (let i = 0; i < 4; i++) w.step(p.x, p.y); const lampRain = w.get(cx + 5, cy + 5); w.rainLampP = g.diff.lampP;
     ok('v0.9.15: snow does not douse an outdoor lamp (raining() is false in snow), rain still does', lampSnow === '燈' && lampRain !== '燈' && !(w.wx = 'snow', w.raining()) && w.snowing(), [lampSnow, lampRain]);
     // 雪天站著不動二十息：暖多掉、力不回反掉；動一動就重算
-    document.getElementById('toasts').innerHTML = '';
+    (document.getElementById('toasts').innerHTML = '', document.getElementById('marks').innerHTML = '');
     p.warm = 60; p.sta = 50; p.heatT = 0; w.wx = 'rain'; p.stillX = p.x; p.stillY = p.y; p.stillT = 25; const w0 = p.warm; g.updateStats(1); const dRain = p.warm - w0, sRain = p.sta - 50;
     p.warm = 60; p.sta = 50; w.wx = 'snow'; g.weatherTick(0.01); g.updateStats(1); const dSnow = p.warm - 60, sSnow = p.sta - 50, tSnow = toasts();
     p.warm = 60; p.sta = 50; p.stillT = 5; g.updateStats(1); const dShort = p.warm - 60;
@@ -5880,8 +5976,8 @@ const result = await page.evaluate(async () => {
       ok('v0.9.21 自查: during 豺乃祭獸 a grass tile is wolf habitat by day too, so the daytime cap can actually spawn wolves (it used to give a cap of two that never filled)', gx && offDay && onDay, { gx, offDay, onDay }); }
     ok('v0.9.21: 驚蟄 doubles the snake cap; 雀入大水為蛤 leaves only three 雀 by day; 豺乃祭獸 lets two wolves out by day (night unchanged)', c1['蛇'] === 2 * caps['蛇'] && c2['雀'] === 3 && c3['狼'] === 2 && caps['狼'] === 0 && c4['狼'] === g.ents.spawnCaps(true, 1, null)['狼'], { c1: c1['蛇'], c2: c2['雀'], c3: c3['狼'] });
     // 頭一回說一聲
-    p.visits = {}; at(2, 1, 0.5); g.wuhouAcc = 1; g.wuhouTick(0.01); const tst = document.getElementById('toasts').textContent; const v1 = p.visits['ev:snake'];
-    const n0 = document.querySelectorAll('#toasts .toast').length; g.wuhouAcc = 1; g.wuhouTick(0.01); const n1 = document.querySelectorAll('#toasts .toast').length;
+    p.visits = {}; at(2, 1, 0.5); g.wuhouAcc = 1; g.wuhouTick(0.01); const tst = (document.getElementById('toasts').textContent + document.getElementById('marks').textContent); const v1 = p.visits['ev:snake'];
+    const n0 = document.querySelectorAll('#toasts .toast, #marks .toast').length; g.wuhouAcc = 1; g.wuhouTick(0.01); const n1 = document.querySelectorAll('#toasts .toast, #marks .toast').length;
     ok('v0.9.21: the first day of an event says so once (驚蟄: 蟄蟲驚而出走, snakes double) and not again that year', /驚蟄/.test(tst) && /蟄蟲驚而出走/.test(tst) && v1 !== undefined && n1 === n0, { v1, n0, n1 });
     // 雀啄：換日的算法照季節與人在不在附近；看得見的雀落在田上啄
     { const fx = p.x + 30, fy = p.y, near = p.x + 2, keepCells = [[fx, fy], [near, fy]].map(([x, y]) => [x, y, w.diff.has(x + ',' + y) ? w.diff.get(x + ',' + y) : null]);
@@ -5936,7 +6032,7 @@ const result = await page.evaluate(async () => {
     { const keepNG = g.diff.ghost; g.diff.ghost = 1; at(21, 1, 0.97); const sol = g.solsticeNight(), gn = g.ghostNight();
       w.time += D * 0.05; g.evC = null; const sol2 = g.solsticeNight(); at(21, 2, 0.97); const after = g.solsticeNight(), gn2 = g.ghostNight();
       at(21, 1, 0.97); g.ents.list = []; const gh = g.ents.add('魄', p.x + 5, p.y, { moveT: 9 }); g.ents.update(0.01, g); const fades = gh.fade !== undefined && gh.fade < 1;
-      p.visits = {}; g.wuhouAcc = 1; g.wuhouTick(0.01); const said = /日短至/.test(document.getElementById('toasts').textContent);
+      p.visits = {}; g.wuhouAcc = 1; g.wuhouTick(0.01); const said = /日短至/.test((document.getElementById('toasts').textContent + document.getElementById('marks').textContent));
       g.diff.ghost = keepNG; g.ents.list = [];
       ok('v0.9.21: the night of 冬至 (dusk to the next dawn) has no 魄 — none come, those out fade; it says 日短至; the next night is normal', sol && !gn && sol2 && !after && gn2 && fades && said, { sol, gn, sol2, after, gn2, fades, said }); }
     // 冬夜讀書
@@ -6038,12 +6134,12 @@ const result = await page.evaluate(async () => {
       const keep = JSON.parse(localStorage.getItem(GM.slotKey(g.slot))), s1 = JSON.parse(JSON.stringify(keep));
       s1.player.x = 0.5; s1.player.hp = null; s1.player.cour = null; s1.player.hpMax = 'x'; s1.player.fight = { id: '無名', hp: 5 }; s1.world.diff = Object.assign({}, s1.world.diff, { [(ox + 9) + ',' + (oy + 9)]: '龘' }); s1.ents = [{ t: '龘', x: 1, y: 1 }];
       let threw = ''; try { g.load(s1); } catch (err) { threw = err.message; } const P = g.player, fixed = P.x === g.spawn.x && P.y === g.spawn.y && P.hpMax === 100 && P.hp === 100 && P.cour === 0 && P.fight === null && !g.world.diff.has((ox + 9) + ',' + (oy + 9)) && !g.ents.list.some(e => e.type === '龘');
-      document.getElementById('toasts').innerHTML = ''; g.load(keep); p.dead = false; g.save();
+      (document.getElementById('toasts').innerHTML = '', document.getElementById('marks').innerHTML = ''); g.load(keep); p.dead = false; g.save();
       ok('v0.9.35: broken numbers in a save are repaired on load (a half-tile or null position goes to the spawn, life and courage get defaults); a line of sight with non-integer ends returns instead of looping forever; a glyph, creature or boss this version does not know is dropped', quick && typeof c1 === 'boolean' && c2 === false && !threw && fixed, { quick, c1, c2, threw, fixed }); }
     // 兩個分頁玩同一格：後開的接手，先開的不再存
-    { const tk = 'xieyi.tab.' + g.slot; localStorage.setItem(tk, 'other-tab'); document.getElementById('toasts').innerHTML = ''; const r1 = g.save(), said = /別的分頁/.test(document.getElementById('toasts').textContent);
+    { const tk = 'xieyi.tab.' + g.slot; localStorage.setItem(tk, 'other-tab'); (document.getElementById('toasts').innerHTML = '', document.getElementById('marks').innerHTML = ''); const r1 = g.save(), said = /別的分頁/.test((document.getElementById('toasts').textContent + document.getElementById('marks').textContent));
       localStorage.setItem(tk, g.tabId); g.tabGone = false; const r2 = g.save();
-      ok('v0.9.35: when another tab has taken over this slot, this tab stops saving (and says so once) instead of quietly overwriting that tab’s progress', r1 === false && said && r2 !== false, { r1, said, r2 }); document.getElementById('toasts').innerHTML = ''; }
+      ok('v0.9.35: when another tab has taken over this slot, this tab stops saving (and says so once) instead of quietly overwriting that tab’s progress', r1 === false && said && r2 !== false, { r1, said, r2 }); (document.getElementById('toasts').innerHTML = '', document.getElementById('marks').innerHTML = ''); }
     // 囊滿：帶耐久的網、新穀做的菜不再以為疊得上去
     { const full = (first) => { p.bag = [first]; while (g.bagUsed() < g.slots()) p.bag.push({ n: '石子', c: 64 }); g.barSig = ''; };
       full({ n: '漁網', c: 2 }); const a1 = g.canAdd('漁網', 1), a2 = g.canAdd('漁網', 1, { dur: 5, rf: 0 });
@@ -6110,7 +6206,7 @@ const result = await page.evaluate(async () => {
     { const keep = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot))), D = XIEYI.DAY, L0 = D + 60, s1 = JSON.parse(JSON.stringify(keep)), mk = Object.keys(G.MEALS)[0];
       s1.world.dayLen = L0; s1.world.keepClock = true; s1.world.time = 10.5 * L0; s1.player.meal = { k: mk, until: 10.5 * L0 + 100, at: 10.5 * L0 - 20 }; s1.player.sideAt = 10.5 * L0 - 5;
       g.load(s1); const P = g.player, W1 = g.world, shifted = Math.abs(P.meal.until - W1.time - 100) < 1e-6 && Math.abs(W1.time - P.meal.at - 20) < 1e-6 && Math.abs(W1.time - P.sideAt - 5) < 1e-6 && W1.time === U.r4(10.5 * D);
-      g.save(); const sv = XIEYI.Game.readSave(g.slot).player.sideAt; document.getElementById('toasts').innerHTML = ''; g.load(keep); p.dead = false; g.save();
+      g.save(); const sv = XIEYI.Game.readSave(g.slot).player.sideAt; (document.getElementById('toasts').innerHTML = '', document.getElementById('marks').innerHTML = ''); g.load(keep); p.dead = false; g.save();
       ok('v0.9.34: changing difficulty (a day gets longer or shorter) moves the meal’s end, its start and the side dish’s time along with the clock, so the buff keeps its breaths; 配菜的時刻 is now saved', shifted && sv !== undefined, { shifted, sv }); }
     // S3：泡在水裡、在船上睡不得
     { const t0 = w.time; p.swimming = true; g.msgText = ''; g.sleep(); const no = w.time === t0 && /泡在水裡睡不得/.test(g.msgText); p.swimming = false;
@@ -6118,9 +6214,9 @@ const result = await page.evaluate(async () => {
     // S4、S5：鵬起時震、響；雷劈死守田的狸，說是狸、田邊不再生回來
     { const keepK = p.kun, keepFeats = (p.feats || []).slice(), keepFirsts = p.firsts && Object.assign({}, p.firsts); g.renderer.shake = 0; g.pengRise(); const shook = g.renderer.shake >= 0.6; if (g.talking) g.talkPick('last');
       p.kun = keepK; p.feats = keepFeats; p.firsts = keepFirsts; g.fx = g.fx.filter(f => f.type !== 'peng');
-      E.list = []; const ck = (ox + 2) + ',' + (oy + 2); w.cats.set(ck, { x: ox + 2, y: oy + 2, t: w.time }); const cat = add('狸', ox + 2, oy + 2, { tame: true, home: ck }); document.getElementById('toasts').innerHTML = '';
-      g.companionDied(cat, { type: '雷' }); const tt = document.getElementById('toasts').textContent, catOk = !w.cats.has(ck) && /狸死了/.test(tt) && /雷劈中了你的狸/.test(tt) && !/鷹/.test(tt) && !E.list.includes(cat);
-      ok('v0.9.34: the 鵬 rising shakes the screen with thunder again (that line had slipped into a comment); a bolt killing the cat guarding your field says it was the cat, and the cat does not spawn back', shook && catOk, { shook, catOk, tt: tt.slice(0, 80) }); document.getElementById('toasts').innerHTML = ''; }
+      E.list = []; const ck = (ox + 2) + ',' + (oy + 2); w.cats.set(ck, { x: ox + 2, y: oy + 2, t: w.time }); const cat = add('狸', ox + 2, oy + 2, { tame: true, home: ck }); (document.getElementById('toasts').innerHTML = '', document.getElementById('marks').innerHTML = '');
+      g.companionDied(cat, { type: '雷' }); const tt = (document.getElementById('toasts').textContent + document.getElementById('marks').textContent), catOk = !w.cats.has(ck) && /狸死了/.test(tt) && /雷劈中了你的狸/.test(tt) && !/鷹/.test(tt) && !E.list.includes(cat);
+      ok('v0.9.34: the 鵬 rising shakes the screen with thunder again (that line had slipped into a comment); a bolt killing the cat guarding your field says it was the cat, and the cat does not spawn back', shook && catOk, { shook, catOk, tt: tt.slice(0, 80) }); (document.getElementById('toasts').innerHTML = '', document.getElementById('marks').innerHTML = ''); }
     // S6、S7：鵬帶船先落在海上的淼；海上收不到鷹就先不叫，上了岸再叫
     { const keepSail = p.sailing, keepSwim = p.swimming, keepShip = p.ship, keepHold = p.hold, keepBoss = p.bosses, R = G.WORLD_R, qq = G.zones(g.seed).find(z => z.id === '大風');
       p.swimming = false; p.hold = []; p.bosses = Object.assign({}, keepBoss); p.sailing = true; p.ship = { kind: '孤帆', n: '孤帆', hp: 100, x0: 0, y0: 0, dir: 'h' };
@@ -6194,16 +6290,16 @@ const result = await page.evaluate(async () => {
     const margin = shipD.concat(landD).every(v => v !== null && v > 130);
     ok('v0.9.32: with 大風 still alive, the 鵬 never sets you down within 30 tiles of its ground (130 from the centre of 青丘) — by ship or on land', margin, { shipD, landD });
     p.x = p.rx = qq.x; p.y = p.ry = Math.round(-0.78 * R); p.kun = { st: 'peng', day: g.day(), rise: 1 }; p.feats = []; p.regions = {};
-    const d = g.pengDest(); document.getElementById('toasts').innerHTML = ''; g.pengFly(d); for (let i = 0; i < 30 && g.flight; i++) g.flightTick(1);
-    const t1 = document.getElementById('toasts').textContent, said = /青丘（大風的地界）在你的(東|西|南|北|東南|東北|西南|西北)方約 \d+ 格，大風還在/.test(t1);
+    const d = g.pengDest(); (document.getElementById('toasts').innerHTML = '', document.getElementById('marks').innerHTML = ''); g.pengFly(d); for (let i = 0; i < 30 && g.flight; i++) g.flightTick(1);
+    const t1 = (document.getElementById('toasts').textContent + document.getElementById('marks').textContent), said = /青丘（大風的地界）在你的(東|西|南|北|東南|東北|西南|西北)方約 \d+ 格，大風還在/.test(t1);
     ok('v0.9.31: on landing in 南冥 the toast says which way 青丘 lies and how far, and that 大風 is still there', !g.flight && said, { said, t1: t1.slice(0, 220) });
-    p.x = p.rx = keepX; p.y = p.ry = keepY; p.sailing = keepSail; p.swimming = keepSwim; p.ship = keepShip; p.hold = keepHold; p.kun = keepK; p.feats = keepFeats; p.regions = keepRg; p.bosses = keepBoss; g.renderer.camInit = false; g.barSig = ''; g.buildBag(); document.getElementById('toasts').innerHTML = ''; }
+    p.x = p.rx = keepX; p.y = p.ry = keepY; p.sailing = keepSail; p.swimming = keepSwim; p.ship = keepShip; p.hold = keepHold; p.kun = keepK; p.feats = keepFeats; p.regions = keepRg; p.bosses = keepBoss; g.renderer.camInit = false; g.barSig = ''; g.buildBag(); (document.getElementById('toasts').innerHTML = '', document.getElementById('marks').innerHTML = ''); }
   // ============ v0.9.30 屋有其序：擺設照件數、擺得其所、倉廩實 ============
   { const D = XIEYI.DAY, keepX = p.x, keepY = p.y, keepFx = p.fx, keepFy = p.fy, keepTut = p.tut, keepSan = p.san, keepT = w.time, keepList = g.ents.list.slice(), keepGd = p.granDay, touched = new Map(), chestKeys = [];
     const put = (x, y, ch) => { const k = x + ',' + y; if (!touched.has(k)) touched.set(k, w.diff.has(k) ? w.diff.get(k) : null); w.set(x, y, ch); };
     const ox = p.x + 3, oy = p.y - 3;   // 外框九乘七、屋裡七乘五；南牆正中一扇門、北牆正中一扇窗
     const box = () => { for (let y = oy; y <= oy + 6; y++) for (let x = ox; x <= ox + 8; x++) put(x, y, (x === ox || x === ox + 8 || y === oy || y === oy + 6) ? '磚' : '土'); put(ox + 4, oy + 6, '門'); put(ox + 4, oy, '窗'); for (let x = ox - 1; x <= ox + 9; x++) put(x, oy + 7, '土'); };
-    const tst = () => document.getElementById('toasts').textContent;
+    const tst = () => (document.getElementById('toasts').textContent + document.getElementById('marks').textContent);
     g.ents.list = []; p.tut = {}; p.sailing = false; p.swimming = false; box();
     put(ox + 1, oy + 1, '床'); put(ox + 7, oy + 1, '灶'); put(ox + 7, oy + 5, '櫃');
     put(ox + 4, oy + 1, '几'); put(ox + 3, oy + 1, '盆'); put(ox + 1, oy + 5, '盆'); put(ox + 2, oy + 5, '盆'); put(ox + 4, oy + 4, '屏'); put(ox + 1, oy + 3, '案');
@@ -6213,9 +6309,9 @@ const result = await page.evaluate(async () => {
     put(ox + 4, oy + 4, '土'); put(ox + 2, oy + 4, '屏'); const r2 = w.houseRoom(ox + 5, oy + 3); put(ox + 2, oy + 4, '土'); put(ox + 5, oy + 4, '屏'); const r3 = w.houseRoom(ox + 5, oy + 3);
     ok('v0.9.30: a 屏 two tiles inside the door counts as well placed straight on or one tile aside; two tiles aside it does not', r2 && r2.fit === 2 && r3 && r3.fit === 3, { r2: r2 && r2.fit, r3: r3 && r3.fit });
     put(ox + 5, oy + 4, '土'); put(ox + 4, oy + 4, '屏');
-    p.x = ox + 5; p.y = oy + 3; document.getElementById('toasts').innerHTML = ''; g.roomAt = null; g.roomId = null; g.roomTick(); const tipKind = /認出是「居」/.test(tst());
+    p.x = ox + 5; p.y = oy + 3; (document.getElementById('toasts').innerHTML = '', document.getElementById('marks').innerHTML = ''); g.roomAt = null; g.roomId = null; g.roomTick(); const tipKind = /認出是「居」/.test(tst());
     g.roomAt = null; g.roomId = null; g.roomTick(); g.roomAt = null; g.roomId = 'x'; g.roomTick(); const tipFit = /當門立屏/.test(tst()) && /蕭牆/.test(tst()) && /几、案、盆景靠窗/.test(tst()) && p.tut.roomFit === 1;
-    let nd = 400; while (window.CAL.term(nd).k === 3) nd++; w.time = nd * D + D * 0.95; g.sunC = null; p.x = ox + 2; p.y = oy + 1; p.fx = -1; p.fy = 0; p.san = 10; document.getElementById('toasts').innerHTML = '';
+    let nd = 400; while (window.CAL.term(nd).k === 3) nd++; w.time = nd * D + D * 0.95; g.sunC = null; p.x = ox + 2; p.y = oy + 1; p.fx = -1; p.fy = 0; p.san = 10; (document.getElementById('toasts').innerHTML = '', document.getElementById('marks').innerHTML = '');
     const bonus = g.windowBonus(g.windowShare()), want = U.r4(10 + 20 * (1 + bonus) + 5 + 6); g.sleep();
     const slept = Math.abs(p.san - want) < 1e-6 && /睡在居裡 \+5/.test(tst()) && /屋裡擺設 5 件、擺得其所 3 件 \+6（最多 \+6）/.test(tst());
     ok('v0.9.30: sleeping in that 居 gives 20 + 5 + 6 (capped) and the toast names pieces and well-placed ones; the first well-placed piece explains itself once (here the 屏: 當門立屏, 蕭牆)', tipKind && tipFit && slept, { tipKind, tipFit, slept, san: p.san, want, toast: tst().slice(0, 160) });
@@ -6236,7 +6332,7 @@ const result = await page.evaluate(async () => {
     ok('v0.9.30: the 倉廩實 day is saved with the player', sv.player.granDay === g.day(), { gd: sv.player.granDay });
     for (const k of chestKeys) w.chests.delete(k);
     for (const [k, v] of touched) { if (v === null) w.diff.delete(k); else w.diff.set(k, v); } w.ver++;
-    p.x = keepX; p.y = keepY; p.fx = keepFx; p.fy = keepFy; p.tut = keepTut; p.san = keepSan; p.granDay = keepGd; w.time = keepT; g.sunC = null; g.ents.list = keepList; g.roomAt = null; g.roomId = null; document.getElementById('toasts').innerHTML = ''; }
+    p.x = keepX; p.y = keepY; p.fx = keepFx; p.fy = keepFy; p.tut = keepTut; p.san = keepSan; p.granDay = keepGd; w.time = keepT; g.sunC = null; g.ents.list = keepList; g.roomAt = null; g.roomId = null; (document.getElementById('toasts').innerHTML = '', document.getElementById('marks').innerHTML = ''); }
   // ============ v0.9.167 試玩走查：魄穿不穿得過磚照難度說；灶在囊裡時「下一步」說怎麼放 ============
   { const keepDiff = g.diff, keepWarned = Object.assign({}, p.warned), keepT = w.time, keepStoves = w.stoves, D = XIEYI.DAY, t0 = g.toast, cap = [];
     g.toast = (a, b) => { cap.push(a + '|' + b); };
@@ -6252,7 +6348,7 @@ const result = await page.evaluate(async () => {
   // ============ v0.9.160 屋擋不擋得住（docs/DAILY.md〈二百一十五〉3） ============
   { const keepX = p.x, keepY = p.y, keepTut = p.tut, keepShelt = p.shelt, keepList = g.ents.list.slice(), keepDiff = g.diff, touched = new Map();
     const put = (x, y, ch) => { const k = x + ',' + y; if (!touched.has(k)) touched.set(k, w.diff.has(k) ? w.diff.get(k) : null); w.set(x, y, ch); };
-    const ox = p.x + 3, oy = p.y - 3, tst = () => document.getElementById('toasts').textContent, clr = () => { document.getElementById('toasts').innerHTML = ''; };
+    const ox = p.x + 3, oy = p.y - 3, tst = () => (document.getElementById('toasts').textContent + document.getElementById('marks').textContent), clr = () => { (document.getElementById('toasts').innerHTML = '', document.getElementById('marks').innerHTML = ''); };
     const box = (n) => { for (let y = oy; y <= oy + n + 1; y++) for (let x = ox; x <= ox + n + 1; x++) put(x, y, (x === ox || x === ox + n + 1 || y === oy || y === oy + n + 1) ? '磚' : '土'); put(ox + 1, oy + n + 1, '門'); for (let x = ox - 1; x <= ox + n + 2; x++) put(x, oy + n + 2, '土'); };
     const tick = () => { g.roomAt = null; g.roomTick(); };
     g.ents.list = []; p.tut = {}; p.shelt = {}; p.sailing = false; p.swimming = false; g.diff = Object.assign({}, keepDiff, { room: 18, ghostRoom: 8 });
@@ -6336,15 +6432,15 @@ const result = await page.evaluate(async () => {
     const put = (x, y, ch) => { const k = x + ',' + y; if (!touched.has(k)) touched.set(k, w.diff.has(k) ? w.diff.get(k) : null); w.set(x, y, ch); };
     const ox = p.x + 3, oy = p.y - 2;   // 外框七乘五、屋裡五乘三，南牆正中一扇門
     const box = () => { for (let y = oy; y <= oy + 4; y++) for (let x = ox; x <= ox + 6; x++) put(x, y, (x === ox || x === ox + 6 || y === oy || y === oy + 4) ? '磚' : '土'); put(ox + 3, oy + 4, '門'); for (let x = ox - 1; x <= ox + 7; x++) put(x, oy + 5, '土'); };
-    const tst = () => document.getElementById('toasts').textContent;
+    const tst = () => (document.getElementById('toasts').textContent + document.getElementById('marks').textContent);
     g.ents.list = []; p.tut = {}; p.sailing = false; p.swimming = false; box();
     // 居：床、灶、櫃，都貼著屋裡的地
     put(ox + 1, oy + 1, '床'); put(ox + 5, oy + 1, '灶'); put(ox + 5, oy + 3, '櫃');
-    const rj = w.houseRoom(ox + 3, oy + 2); p.x = ox + 3; p.y = oy + 2; document.getElementById('toasts').innerHTML = ''; g.roomAt = null; g.roomId = null; g.roomTick();
+    const rj = w.houseRoom(ox + 3, oy + 2); p.x = ox + 3; p.y = oy + 2; (document.getElementById('toasts').innerHTML = '', document.getElementById('marks').innerHTML = ''); g.roomAt = null; g.roomId = null; g.roomTick();
     ok('v0.9.26: a house you built with a bed, a stove and a chest is recognized as 居 (room cells, door, status label, a one-time tip)', rj && rj.kind === '居' && rj.cells.length === 12 && rj.doors[0] === (ox + 3) + ',' + (oy + 4) && g.roomLabel() === ' · 居' && /認出是「居」/.test(tst()) && p.tut['room居'] === 1, { kind: rj && rj.kind, cells: rj && rj.cells.length, label: g.roomLabel() });
     // 擺設：屏、盆景兩樣；睡在居裡 +5、擺設每樣 +1
     put(ox + 1, oy + 3, '屏'); put(ox + 3, oy + 1, '盆'); const rd = w.houseRoom(ox + 3, oy + 2);
-    let nd = 400; while (window.CAL.term(nd).k === 3) nd++; w.time = nd * D + D * 0.95; g.sunC = null; p.x = ox + 2; p.y = oy + 1; p.fx = -1; p.fy = 0; p.san = 10; document.getElementById('toasts').innerHTML = ''; g.sleep();
+    let nd = 400; while (window.CAL.term(nd).k === 3) nd++; w.time = nd * D + D * 0.95; g.sunC = null; p.x = ox + 2; p.y = oy + 1; p.fx = -1; p.fy = 0; p.san = 10; (document.getElementById('toasts').innerHTML = '', document.getElementById('marks').innerHTML = ''); g.sleep();
     const slept = p.san === 10 + 20 + 5 + 2 && /睡在居裡 \+5/.test(tst()) && /屋裡擺設 2 件 \+2/.test(tst());
     const recs = ['screen', 'table', 'stool', 'bonsai', 'plaque'].map(id => G.RECIPES.find(r => r.id === id)).filter(Boolean), tables = recs.length === 5 && ['屏', '案', '几', '盆'].every(c => G.DB[c] && G.DB[c].place) && G.item('盆景').tile === '盆' && G.KILN['陶盆'] && G.KILN['陶盆'].need['埴'] === 1;
     ok('v0.9.26: decorations (屏、案、几、盆景) are craftable and placeable; sleeping in a 居 with two of them gives 20 + 5 + 2 愜意', rd && rd.decor === 2 && slept && tables, { decor: rd && rd.decor, san: p.san, tables });
@@ -6374,7 +6470,7 @@ const result = await page.evaluate(async () => {
     ok('v0.9.26: plaques are saved and read back; taking the door down returns the 匾; a door knocked down loses it', kept && back && lost, { kept, back, lost });
     for (const k of chestKeys) w.chests.delete(k); for (const k of stoveKeys) w.stoves.delete(k);
     for (const [k, v] of touched) { if (v === null) w.diff.delete(k); else w.diff.set(k, v); } w.ver++;
-    w.plaques = keepPlq; p.bag = keepBag; p.sel = keepSel; p.x = keepX; p.y = keepY; p.fx = keepFx; p.fy = keepFy; p.tut = keepTut; p.san = keepSan; w.time = keepT; g.sunC = null; g.ents.list = keepList; g.barSig = ''; document.getElementById('toasts').innerHTML = ''; }
+    w.plaques = keepPlq; p.bag = keepBag; p.sel = keepSel; p.x = keepX; p.y = keepY; p.fx = keepFx; p.fy = keepFy; p.tut = keepTut; p.san = keepSan; w.time = keepT; g.sunC = null; g.ents.list = keepList; g.barSig = ''; (document.getElementById('toasts').innerHTML = '', document.getElementById('marks').innerHTML = ''); }
   { const keepX = p.x, keepY = p.y, keepSail = p.sailing, keepSwim = p.swimming, keepShip = p.ship, keepHold = p.hold, keepK = p.kun, keepFeats = (p.feats || []).slice(), keepRg = p.regions, keepFight = p.fight, R = G.WORLD_R;
     const at = g.nearestTile(0, Math.round(-0.78 * R), (x, y) => w.raw(x, y) === '淼' && w.shipFits('孤帆', x, y, (a, b) => g.shipWater(a, b), 'h'), 80);
     p.x = p.rx = at[0]; p.y = p.ry = at[1]; p.sailing = true; p.swimming = false; p.ship = { kind: '孤帆', n: '孤帆', hp: 100, x0: at[0], y0: at[1], dir: 'h', t: w.time }; p.hold = []; p.kun = { st: 'peng', day: g.day(), rise: 1 }; p.feats = []; p.regions = {};
@@ -6383,12 +6479,12 @@ const result = await page.evaluate(async () => {
     const dest = g.pengDest(), destOk = dest && dest.ship === 'deck' && g.southSea(dest.x, dest.y) && !G.zoneAt(dest.x, dest.y, g.seed) && w.shipFits('孤帆', dest.x, dest.y, (a, b) => g.shipWater(a, b), dest.r.dir);
     ok('v0.9.26: watching the 鯤 become the 鵬 in 北冥 offers a ride south (not while a fight is on); the landing spot is open sea in 南冥 that fits your ship, outside any boss ground', offer && busy && destOk, { offer, busy, dest: dest && [dest.x, dest.y, dest.ship] });
     g.pengFly(dest); const flying = !!g.flight && document.body.classList.contains('flying'); g.flightTick(5); const midY = p.ry, midSeen = w.isSeen(Math.round(p.rx), Math.round(p.ry)); for (let i = 0; i < 20 && g.flight; i++) g.flightTick(1);
-    const landed = !g.flight && !document.body.classList.contains('flying') && p.sailing && p.ship && p.ship.x0 === dest.x && p.ship.y0 === dest.y && p.x === dest.x && p.y === dest.y && p.regions['南冥'] && p.feats.some(f => f.id === '扶搖') && p.kun.rode === g.day() && /南冥者，天池也/.test(document.getElementById('toasts').textContent) && g.placeName().indexOf('南冥') === 0;
+    const landed = !g.flight && !document.body.classList.contains('flying') && p.sailing && p.ship && p.ship.x0 === dest.x && p.ship.y0 === dest.y && p.x === dest.x && p.y === dest.y && p.regions['南冥'] && p.feats.some(f => f.id === '扶搖') && p.kun.rode === g.day() && /南冥者，天池也/.test((document.getElementById('toasts').textContent + document.getElementById('marks').textContent)) && g.placeName().indexOf('南冥') === 0;
     ok('v0.9.26: the flight carries you and your ship across the whole paper in sixteen breaths (the strip below is marked on the big map); you land on your ship in 南冥 (扶搖 in the achievements)', flying && midY > at[1] && midY < dest.y && midSeen && landed, { flying, midY, midSeen, landed, x: p.x, y: p.y });
     p.sailing = false; p.swimming = true; p.ship = null; p.hold = [{ n: '孤帆', c: 1, ship: { hp: 100 } }]; p.x = at[0]; p.y = at[1]; const dh = g.pengDest();
     p.hold = []; const dl = g.pengDest(), landOk = dl && !dl.ship && G.DB[w.get(dl.x, dl.y)].kind !== 'water';
     ok('v0.9.26: swimming with a ship in the hold, the 鵬 sets you down on it in 南冥; with no ship at all it puts you on the nearest shore', dh && dh.ship === 'hold' && dh.kind === '孤帆' && landOk, { dh: dh && dh.ship, dl: dl && [dl.x, dl.y, w.get(dl.x, dl.y)] });
-    p.x = p.rx = keepX; p.y = p.ry = keepY; p.sailing = keepSail; p.swimming = keepSwim; p.ship = keepShip; p.hold = keepHold; p.kun = keepK; p.feats = keepFeats; p.regions = keepRg; g.renderer.camInit = false; g.barSig = ''; g.buildBag(); document.getElementById('toasts').innerHTML = ''; }
+    p.x = p.rx = keepX; p.y = p.ry = keepY; p.sailing = keepSail; p.swimming = keepSwim; p.ship = keepShip; p.hold = keepHold; p.kun = keepK; p.feats = keepFeats; p.regions = keepRg; g.renderer.camInit = false; g.barSig = ''; g.buildBag(); (document.getElementById('toasts').innerHTML = '', document.getElementById('marks').innerHTML = ''); }
   // ============ v0.9.25 魄跟著夜長、打雀招蝗 ============
   { const C = window.CAL, D = XIEYI.DAY, keepT = w.time, keepDiff = g.diff;
     const capAt = (n, k) => { g.diff = XIEYI.DIFF[k]; w.time = D * (n - 1) + D * 0.98; return g.ghostCap(); };
@@ -6411,18 +6507,18 @@ const result = await page.evaluate(async () => {
     let d = 360 * 4; while (window.CAL.term(d).k !== 11) d++; w.time = d * D + D * 0.5; w.sparrowKills = []; w.locust = null; p.tut = {}; g.ents.list = [];
     const ox = p.x, oy = p.y, A = [], B = []; for (let i = 0; i < 8; i++) { put(ox + 2 + i, oy + 2, '田'); w.plant(ox + 2 + i, oy + 2, '黍'); A.push((ox + 2 + i) + ',' + (oy + 2)); put(ox + 60 + i, oy + 2, '田'); w.plant(ox + 60 + i, oy + 2, '黍'); B.push((ox + 60 + i) + ',' + (oy + 2)); }
     const killAt = (x, y) => { const e = g.ents.add('雀', x, y, { moveT: 99 }); g.kill(e); return e; };
-    document.getElementById('toasts').innerHTML = ''; g.msgText = '';
+    (document.getElementById('toasts').innerHTML = '', document.getElementById('marks').innerHTML = ''); g.msgText = '';
     for (let i = 0; i < 3; i++) killAt(ox + 4, oy + 4);
-    const b3 = w.locustBoost(), quiet = b3.k === 1 && b3.over === 0 && b3.n === 3 && /雀落了下來，不動了。/.test(g.msgText) && !/打死了/.test(g.msgText) && !/雀打得太兇/.test(document.getElementById('toasts').textContent);
-    killAt(ox + 5, oy + 4); const b4 = w.locustBoost(), tipped = b4.k === 1.25 && b4.over === 1 && /雀打得太兇/.test(document.getElementById('toasts').textContent) && p.tut.sparrowLocust === 1 && b4.at.every(k => A.includes(k)) && b4.at.length === A.length;
+    const b3 = w.locustBoost(), quiet = b3.k === 1 && b3.over === 0 && b3.n === 3 && /雀落了下來，不動了。/.test(g.msgText) && !/打死了/.test(g.msgText) && !/雀打得太兇/.test((document.getElementById('toasts').textContent + document.getElementById('marks').textContent));
+    killAt(ox + 5, oy + 4); const b4 = w.locustBoost(), tipped = b4.k === 1.25 && b4.over === 1 && /雀打得太兇/.test((document.getElementById('toasts').textContent + document.getElementById('marks').textContent)) && p.tut.sparrowLocust === 1 && b4.at.every(k => A.includes(k)) && b4.at.length === A.length;
     killAt(ox + 5, oy + 4); const msg5 = /打死了 5 隻雀，蝗 ×1\.5/.test(g.msgText);
     ok('v0.9.25: up to three sparrows killed near your fields in a year cost nothing; the fourth shows a one-time tip and makes locusts ×1.25 around those fields; after that each kill says the count and factor', quiet && tipped && msg5, { quiet, tipped, msg5, b3, b4: [b4.k, b4.over, b4.n], msg: g.msgText });
     const n0 = w.sparrowKills.length; killAt(ox + 120, oy + 4); const farOk = w.locustBoost().n === 5 && w.sparrowKills.length === n0 + 1;
     for (let i = 0; i < 10; i++) killAt(ox + 6, oy + 3); const capped = w.locustBoost().k === S.max;
     ok('v0.9.25: sparrows killed far from your fields do not count; the factor tops out at ×2.5', farOk && capped, { farOk, capped, k: w.locustBoost().k });
-    const base = 0.025, roll = (v) => { w.locust = null; w.cropDay = d - 1; U.trueRand = () => v; document.getElementById('toasts').innerHTML = ''; w.cropTick(); U.trueRand = keepNow; return w.locust; };
+    const base = 0.025, roll = (v) => { w.locust = null; w.cropDay = d - 1; U.trueRand = () => v; (document.getElementById('toasts').innerHTML = '', document.getElementById('marks').innerHTML = ''); w.cropTick(); U.trueRand = keepNow; return w.locust; };
     const L1 = roll(0.05), boostedRoll = !!L1 && A.includes(L1.x + ',' + L1.y) && L1.sp === w.locustBoost().over;
-    const tx = document.getElementById('toasts').textContent, toastOk = /雀打得太兇，少了吃蟲的/.test(tx) && /「黍」那一帶/.test(tx) && !/undefined/.test(tx);
+    const tx = (document.getElementById('toasts').textContent + document.getElementById('marks').textContent), toastOk = /雀打得太兇，少了吃蟲的/.test(tx) && /「黍」那一帶/.test(tx) && !/undefined/.test(tx);
     const keepK = w.sparrowKills; w.sparrowKills = []; const L0 = roll(0.05); w.sparrowKills = keepK;
     ok('v0.9.25: with a ×2.5 factor a roll of 0.05 brings a swarm (it would not at the base 0.025) and it lands among the fields where the sparrows died; the warning names the crop (it said undefined before) and blames the sparrows', boostedRoll && toastOk && !L0, { L1, toastOk, L0, tx: tx.slice(0, 80) });
     const w2 = new window.World(w.seed); roll(0.05); w2.restore(JSON.parse(JSON.stringify(w.serialize())));
@@ -6431,7 +6527,7 @@ const result = await page.evaluate(async () => {
     w.sparrowKills = w.sparrowKills.map(k => [k[0], k[1], d - S.days]); const forgot = w.locustBoost().k === 1 && w.sparrowNear(ox + 5, oy + 4) === 0; killAt(ox + 5, oy + 4); const pruned = w.sparrowKills.length === 1;
     ok('v0.9.25: the kills and the swarm’s blame are saved and read back; the farm book shows the factor; a year later the kills are forgotten', saved && bookOk && forgot && pruned, { saved, bookOk, forgot, pruned });
     for (const k of A.concat(B)) { const [x, y] = k.split(',').map(Number); w.endCrop(x, y, 0); }
-    w.crops = keepCrops; w.sparrowKills = keepKills; w.locust = keepLoc; w.cropDay = keepCropDay; U.trueRand = keepNow; g.ents.list = keepList; p.tut = keepTut; w.time = keepT; document.getElementById('toasts').innerHTML = '';
+    w.crops = keepCrops; w.sparrowKills = keepKills; w.locust = keepLoc; w.cropDay = keepCropDay; U.trueRand = keepNow; g.ents.list = keepList; p.tut = keepTut; w.time = keepT; (document.getElementById('toasts').innerHTML = '', document.getElementById('marks').innerHTML = '');
     for (const [k, v] of touched) { if (v === null) w.diff.delete(k); else w.diff.set(k, v); } w.ver++; }
   // ============ v0.9.24 獸的預警與陷阱 ============
   { const keepBag = p.bag, keepSel = p.sel, keepTools = p.tools, keepTool = p.tool, keepX = p.x, keepY = p.y, keepFx = p.fx, keepFy = p.fy, keepList = g.ents.list.slice(), keepHp = p.hp, keepSta = p.sta, touched = new Map();
@@ -6442,10 +6538,10 @@ const result = await page.evaluate(async () => {
     g.ents.list = []; const tg = g.ents.add('虎', ox + 1, oy, { moveT: 99, calm: 0 }); p.hp = 100;
     g.ents.maul(tg, g); const warned = tg.warnT === PW['虎'] && p.hp === 100 && !!tg.warnAt && tg.warnAt.x === p.x && tg.warnAt.y === p.y;
     g.ents.pounce(tg, g); const stood = p.hp < 100 && tg.atk > 0;
-    p.hp = 100; tg.atk = 0; g.ents.maul(tg, g); p.y = oy + 1; document.getElementById('toasts').innerHTML = ''; g.fx = []; if (p.tut) delete p.tut.pounce;
-    g.ents.pounce(tg, g); const dodged = p.hp === 100 && g.fx.some(f => f.text === '撲空') && /往旁邊跨一步/.test(document.getElementById('toasts').textContent) && tg.atk > 0;
-    p.hp = 100; tg.atk = 0; p.y = oy; g.ents.maul(tg, g); p.y = oy - 1; document.getElementById('toasts').innerHTML = ''; p.warned = {}; g.msgText = '';
-    g.ents.pounce(tg, g); const tipOnce = p.tut.pounce === 1 && !/往旁邊跨一步/.test(document.getElementById('toasts').textContent) && /撲了個空/.test(g.msgText);
+    p.hp = 100; tg.atk = 0; g.ents.maul(tg, g); p.y = oy + 1; (document.getElementById('toasts').innerHTML = '', document.getElementById('marks').innerHTML = ''); g.fx = []; if (p.tut) delete p.tut.pounce;
+    g.ents.pounce(tg, g); const dodged = p.hp === 100 && g.fx.some(f => f.text === '撲空') && /往旁邊跨一步/.test((document.getElementById('toasts').textContent + document.getElementById('marks').textContent)) && tg.atk > 0;
+    p.hp = 100; tg.atk = 0; p.y = oy; g.ents.maul(tg, g); p.y = oy - 1; (document.getElementById('toasts').innerHTML = '', document.getElementById('marks').innerHTML = ''); p.warned = {}; g.msgText = '';
+    g.ents.pounce(tg, g); const tipOnce = p.tut.pounce === 1 && !/往旁邊跨一步/.test((document.getElementById('toasts').textContent + document.getElementById('marks').textContent)) && /撲了個空/.test(g.msgText);
     ok('v0.9.25: the 撲空 tip shows once per game (kept in p.tut, not cleared by sleep); later misses only leave a message', tipOnce, { tut: p.tut.pounce, msg: g.msgText });
     p.y = oy;
     ok('v0.9.24: a tiger about to pounce first shrinks and goes red for 0.4 breaths; standing still you are hit; one step aside and it misses (撲空, a one-time tip); either way it has to wait for its next pounce', warned && stood && dodged, { warned, stood, dodged });
@@ -6628,6 +6724,107 @@ const result = await page.evaluate(async () => {
     const allLen = JSON.stringify(w.packExplored()).length, oldLen = JSON.stringify(Object.fromEntries([...all].map(([k, b]) => [k, Array.from(b, v => v.toString(16).padStart(2, '0')).join('')]))).length;
     ok('v0.9.3: the whole paper seen costs about 50 thousand characters instead of nearly two million', allLen < 60000 && oldLen > 1800000, { allLen, oldLen });
     w.explored = keep; }
+  { // v0.9.168（使用者定，docs/DAILY.md〈二百四十六〉）地維出現的動畫：斷樁開局就在；斃了共工，碑與地縫照斷樁擺；動畫演一次（Esc 按兩次跳過），演著時提示壓到演完；讀回沒演完的再演
+    const DB = G.DB, E = g.ents, R = g.renderer, s = p.stump, K = WEI.K, keys = ['x', 'y', 'rx', 'ry', 'fx', 'fy', 'bosses', 'trophies', 'feats', 'key2', 'gongStele', 'phos', 'crack', 'wei', 'fight', 'cour', 'codex', 'gold', 'gongLost', 'stump'];
+    const keep = {}; for (const k of keys) keep[k] = p[k] === undefined ? undefined : JSON.parse(JSON.stringify(p[k]));
+    const T0 = R.tile, cap = () => (document.getElementById('wei-cap') || {}).textContent || '', skipTxt = () => (document.getElementById('wei-skip') || {}).textContent || '';
+    const keydown = (code) => window.dispatchEvent(new KeyboardEvent('keydown', { code, key: code === 'Escape' ? 'Escape' : code, bubbles: true, cancelable: true }));
+    ok('v0.9.168: the stump of the Pillar of Heaven (樁) stands in the Buzhou basin from the very start, kept in p.stump — an object you cannot walk onto, near the heart of the basin', !!s && w.get(s.x, s.y) === '樁' && DB['樁'].walk === 0 && DB['樁'].kind === 'object' && Math.hypot(s.x - g.bossZone('共工').x, s.y - g.bossZone('共工').y) < 12, s);
+    const snap = new Map(); for (let dy = -14; dy <= 14; dy++) for (let dx = -16; dx <= 16; dx++) snap.set((s.x + dx) + ',' + (s.y + dy), w.get(s.x + dx, s.y + dy));
+    try {
+      for (const [k, ch] of snap) if (ch === '罅' || ch === '碑' || ch === '燐') { const [x, y] = k.split(',').map(Number); w.set(x, y, '草'); }   // 之前的測試立過的碑、縫、燐先拿掉，從頭斃一次
+      p.gongStele = undefined; p.crack = undefined; p.phos = undefined; p.key2 = undefined; p.wei = undefined;
+      const at = [s.x + 9, s.y + 4]; for (let dy = -4; dy <= 5; dy++) for (let dx = -7; dx <= 3; dx++) { const x = at[0] + dx, y = at[1] + dy, d = DB[w.get(x, y)]; if (!(d.walk > 0) || d.kind === 'object' || d.kind === 'water' || d.bog) w.set(x, y, '草'); }
+      p.x = p.rx = at[0] - 3; p.y = p.ry = at[1] + 1; E.px = p.x; E.py = p.y; p.sailing = false; p.swimming = false; p.fight = null; p.bosses = { '封豨': { day: 1 }, '修蛇': { day: 1 }, '大風': { day: 1 } };
+      WEI.off = false; const pav = g.placePavilion; g.placePavilion = () => null;
+      g.startFight('共工', 'none'); (document.getElementById('toasts').innerHTML = '', document.getElementById('marks').innerHTML = ''); const e = g.bossEnt(); e.x = e.rx = at[0]; e.y = e.ry = at[1]; e.mode = 'land'; e.shiftT = 0; e.hp = 1; g.kill(e); g.placePavilion = pav;
+      const st = p.gongStele, rf = g.crackAt(), held = (document.getElementById('toasts').children.length + document.getElementById('marks').children.length), q = g.weiToasts ? g.weiToasts.length : 0;
+      ok('v0.9.168: slaying Gonggong sets the stele two west and one south of the stump and tears the rift (罅, three slanting cells) right under it; where he fell is kept for the cutscene (p.wei)', !!st && st.x === s.x - 2 && st.y === s.y + 1 && w.get(st.x, st.y) === '碑' && !!rf && rf[0] === s.x && rf[1] === s.y + 1 && w.get(rf[0], rf[1]) === '罅' && w.get(rf[0] + 1, rf[1]) === '罅' && w.get(rf[0] + 2, rf[1] + 1) === '罅' && p.wei && p.wei.todo === 1 && p.wei.at[0] === at[0] && p.wei.at[1] === at[1], { st, rf, wei: p.wei });
+      ok('v0.9.168: …the toasts of that moment wait until the cutscene is over (nothing on screen yet, held in a queue)', held === 0 && q >= 2, { held, q });
+      g.last = performance.now() - 16; g.frameStep(performance.now());
+      const c = g.cine, hud = getComputedStyle(document.getElementById('hud')).visibility;
+      ok('v0.9.168: the next frame starts it — the world halts, the HUD hides, the renderer is in cutscene mode with the stele and the 燐 hidden until they rise and the rift hidden until it tears', !!c && WEI.on && g.halted && hud === 'hidden' && R.cine === true && R.hide.has(U.key(st.x, st.y)) && (p.phos || []).every(([x, y]) => R.hide.has(U.key(x, y))) && R.crackHide === true, { c: !!c, halted: g.halted, hud });
+      { const svQ = g.saveObj().player.wei;
+        ok('v0.9.170: when it starts it saves once with the held toasts in the save (wei.toasts), so closing the tab mid-cutscene loses none of them; the kill’s screen shake is cleared instead of waiting for the end', !!svQ && svQ.todo === 1 && Array.isArray(svQ.toasts) && svQ.toasts.length === q && !('toasts' in p.wei) && R.shake === 0, { toasts: svQ && svQ.toasts && svQ.toasts.length, q, shake: R.shake }); }
+      const f = c.frame, run = (t) => { let n = 0; while (WEI.on && WEI.t < t && n++ < 3000) f(1 / 30); };
+      run(1.2); const c1 = cap(); run(K.hit + 0.4); const tilt = document.getElementById('world').style.transform;
+      ok('v0.9.168: the narration comes in the game’s language, one character at a time (共工倒下了。); the paper tilts while he falls', c1 === '共工倒下了。' && /rotate\(-/.test(tilt), { c1, tilt });
+      keydown('KeyM'); const mapOpen = !document.getElementById('map').classList.contains('hidden'); const x0 = p.x;
+      document.getElementById('world').dispatchEvent(new MouseEvent('mousedown', { clientX: 200, clientY: 200, bubbles: true }));
+      ok('v0.9.168: while it plays, other keys and clicks do nothing (M does not open the map, a click does not walk)', !mapOpen && !g.path && p.x === x0, { mapOpen, path: !!g.path });
+      run(K.steleB + 0.5);
+      ok('v0.9.168: once the stele rises from the dried mud, the 燐 around it light up (no longer hidden); the stele itself is drawn by the cutscene until the end', (p.phos || []).every(([x, y]) => !R.hide.has(U.key(x, y))) && R.hide.has(U.key(st.x, st.y)), p.phos);
+      run(27.2); const c9 = cap();
+      ok('v0.9.168: without the second chapter the last line says the other length hangs in the rift and you cannot see the bottom', c9 === '一截在你手上，一截垂在縫裡，看不見底。', c9);
+      keydown('Escape'); const armed = skipTxt(), still = WEI.on && !g.paused;
+      keydown('Escape'); const done = !WEI.on && !g.cine;
+      await sleep(1300);
+      const shown = (document.getElementById('toasts').children.length + document.getElementById('marks').children.length);
+      ok('v0.9.168: Esc once only arms the skip (「再按一次 Esc 跳過」, nothing pauses); a second Esc ends it — everything is put back (zoom, tilt, HUD, the overlays) and the held toasts come up', /再按一次/.test(armed) && still && done && R.tile === T0 && !R.cine && !R.hide && R.crackHide === false && document.getElementById('world').style.transform === '' && getComputedStyle(document.getElementById('hud')).visibility === 'visible' && !document.getElementById('wei-cap') && shown >= 2, { armed, still, done, tile: R.tile, T0, shown });
+      ok('v0.9.170: after it ends the screen does not shake (no left-over jolt from the kill)', R.shake === 0, R.shake);
+      ok('v0.9.168: it is marked as seen (p.wei.seen, no todo) and saved with the stump and the rift', !!p.wei && !p.wei.todo && p.wei.seen === g.day() && (() => { const sv = g.saveObj().player; return sv.wei && sv.wei.seen && sv.stump && sv.stump.x === s.x && sv.crack && sv.crack[0] === rf[0]; })(), p.wei);
+      // 讀回沒演完的：再演一次，旁白跟著介面語言（英文、日文）
+      const lines = {}; for (const L of ['en', 'ja']) { EN.set(L); p.wei.todo = 1; g.weiWant = true; g.last = performance.now() - 16; g.frameStep(performance.now()); const f2 = g.cine && g.cine.frame; if (f2) { let n = 0; while (WEI.on && WEI.t < 1.2 && n++ < 200) f2(1 / 30); } lines[L] = cap(); WEI.skip(); }
+      EN.set('');
+      ok('v0.9.168: a save closed before the cutscene ended plays it again on load (p.wei.todo → weiWant), and the narration follows the interface language', lines.en === 'Gonggong falls.' && lines.ja === '共工が倒れた。' && !g.cine && !p.wei.todo, lines);
+      // 演完以後：地縫畫成撕開的一道、縫裡垂著另一截；斷樁照畫；E 說是什麼
+      const spy = { cord: 0, stump: 0, tear: 0 }, o1 = R.drawCrackCord, o2 = R.drawStump, o3 = R.drawTear; R.drawCrackCord = function () { spy.cord++; return o1.apply(this, arguments); }; R.drawStump = function () { spy.stump++; return o2.apply(this, arguments); }; R.drawTear = function () { spy.tear++; return o3.apply(this, arguments); };
+      p.x = p.rx = s.x + 1; p.y = p.ry = s.y + 2; E.px = p.x; E.py = p.y; R.camInit = false; R.draw(g, 0, 1); R.drawCrackCord = o1; R.drawStump = o2; R.drawTear = o3;
+      face(0, -1); g.msgText = ''; g.pressGather(); const mRift = g.msgText;
+      p.x = s.x; p.y = s.y - 1; face(0, 1); g.msgText = ''; g.pressGather(); const mStump = g.msgText;
+      ok('v0.9.168: afterwards the rift is drawn as a tear with the other length of the cord hanging into it, next to the stump; E on them says what they are', spy.cord >= 1 && spy.tear >= 1 && spy.stump >= 1 && /另一截地維垂在縫裡/.test(mRift) && /天柱的斷樁/.test(mStump), { spy, mRift, mStump });
+      // 舊存檔（v0.9.168 以前斃過共工：有碑、沒有斷樁與縫）：斷樁補在碑的東北兩格、縫在斷樁正下方，不演動畫
+      for (const [x, y] of [[s.x, s.y], ...[[0, 0], [1, 0], [2, 1]].map(([dx, dy]) => [rf[0] + dx, rf[1] + dy])]) w.set(x, y, '草');
+      p.stump = undefined; p.crack = undefined; p.wei = undefined; g.weiWant = false; g.placeStump(); g.tearCrack();
+      ok('v0.9.168: an old save that felled Gonggong before (a stele, no stump, no rift) gets the stump two east and one north of the stele and the rift right under the stump — without the cutscene', !!p.stump && p.stump.x === st.x + 2 && p.stump.y === st.y - 1 && !!g.crackAt() && g.crackAt()[0] === p.stump.x && g.crackAt()[1] === p.stump.y + 1 && !g.weiWant && !g.cine, { stump: p.stump, rift: g.crackAt() });
+      { const sv = g.saveObj(); sv.player.wei = Object.assign({}, sv.player.wei || {}, { todo: 1, toasts: [['甲', '乙', 4000], ['丙', null, 4000], 'bad'] }); g.weiToasts = []; g.load(sv);
+        const got = (g.weiToasts || []).length, kept = !!(p.wei && p.wei.toasts), want = g.weiWant;
+        ok('v0.9.170: …and loading such a save puts them back in the queue (the cutscene plays again, then they come up); the copy in the save is not kept on the player', got === 2 && !kept && want === true, { got, kept, want });
+        g.weiToasts = []; g.weiWant = false; if (p.wei) delete p.wei.todo; }
+      EN.set('ja'); const jaStump = tnT('樁'); EN.set('');
+      ok('v0.9.170: in Japanese the stump has one name everywhere (天柱の折れ株, as in the facing line and its description)', jaStump === '天柱の折れ株', jaStump);
+    } finally {
+      if (WEI.on) WEI.skip(); WEI.off = true; EN.set(''); g.weiToasts = []; g.weiWant = false;
+      for (const [k, ch] of snap) { const [x, y] = k.split(',').map(Number); if (w.get(x, y) !== ch) w.set(x, y, ch); }
+      for (const k of keys) p[k] = keep[k]; E.px = p.x; E.py = p.y; R.camInit = false; (document.getElementById('toasts').innerHTML = '', document.getElementById('marks').innerHTML = '');
+    }
+  }
+  { // v0.9.169（使用者「好的我們往下走」，docs/DAILY.md〈二百四十六〉〈二百四十七〉）鋪墊乙丙：玄武立極時說紙背四角的繩；立冬頭三天的不周風；頭一回抬頭看見北斗
+    const CAL = window.CAL, D = XIEYI.DAY, keys = ['x', 'y', 'visits', 'firsts', 'bosses', 'hp', 'sailing', 'swimming', 'fight', 'trial', 'trophies'];
+    const keep = {}; for (const k of keys) keep[k] = p[k] === undefined ? undefined : JSON.parse(JSON.stringify(p[k]));
+    const t0 = w.time, rain0 = [w.rainUntil, w.nextRainAt], ents0 = g.ents.list, saved = new Map();
+    const toasts = () => [...document.querySelectorAll('#toasts .toast, #marks .toast')].map(t => t.textContent), clearToasts = () => { (document.getElementById('toasts').innerHTML = '', document.getElementById('marks').innerHTML = ''); };
+    try {
+      const K18 = CAL.START_DAY[18], fl = [K18 - 1, K18, K18 + 2, K18 + 3, K18 + CAL.SOLAR].map(d => !!CAL.events(d).buzhou);
+      ok('v0.9.169: the Buzhou-wind flag is up for the first three days of the Start of Winter only (every year)', fl.join() === 'false,true,true,false,true', fl);
+      clearToasts(); p.visits = {}; const tick = (d) => { w.time = d * D + D * 0.5; g.wuhouAcc = 0.99; g.wuhouTick(0.02); }, nB = () => toasts().filter(t => /不周風至/.test(t)).length;
+      tick(K18); const a1 = nB(), txt = toasts().find(t => /不周風至/.test(t)) || ''; tick(K18 + 1); const a2 = nB(); tick(K18 + CAL.SOLAR + 1); const a3 = nB();
+      ok('v0.9.169: on the Start of Winter a notice says the Buzhou wind has come from the northwest, quoting 〈天文訓〉 and 〈墬形訓〉 (Buzhou is the Gate of Youdu) — once a solar year', a1 === 1 && a2 === 1 && a3 === 2 && /閶闔風至四十五日不周風至/.test(txt) && /西北方曰不周之山，曰幽都之門/.test(txt), { a1, a2, a3, txt });
+      EN.set('en'); clearToasts(); g.buzhouWind(); const enB = toasts().join(' '); EN.set('ja'); clearToasts(); g.buzhouWind(); const jaB = toasts().join(' '); EN.set('');
+      ok('v0.9.169: …and in English and Japanese', /Buzhou wind arrives/.test(enB) && /Gate of Youdu/.test(enB) && /不周風至る/.test(jaB) && /幽都の門と曰ふ/.test(jaB), { enB: enB.slice(0, 80), jaB: jaB.slice(0, 60) });
+      // 北斗：晴夜抬頭，七星在眼前停一息半，說一聲並記進見聞錄；只說一次
+      const cx = p.x, cy = p.y; for (let y = cy - 6; y <= cy + 6; y++) for (let x = cx - 6; x <= cx + 6; x++) { saved.set(x + ',' + y, w.get(x, y)); w.set(x, y, '草'); }
+      g.ents.list = []; p.sailing = false; p.swimming = false; p.hp = p.hpMax; p.firsts = {}; w.time = 150 * D + D * 0.98; w.rainUntil = 0; w.nextRainAt = w.time + 1e9; g.sunC = null; g.sky.cloudA = g.sky.rainA = g.sky.snowA = 0;
+      clearToasts(); g.douOn = true; g.toggleGaze(); g.gaze && g.gazeTick(2, true);
+      let found = null; for (let a = 0; a < 24 && !found && g.gaze; a++) for (const al of [0.35, 0.6, 0.9]) { g.gaze.az = a * Math.PI / 12; g.gaze.alt = al; g.gaze.douT = 0; g.gazeTick(0.01, true); if (g.sky.douInView()) { found = [a, al]; break; } }
+      const n0 = !(p.firsts || {}).dou; g.gaze && g.gazeTick(1, true); const n1 = !(p.firsts || {}).dou; g.gaze && g.gazeTick(0.6, true);
+      const dTxt = toasts().find(t => /帝張四維/.test(t)) || '', jr = g.travelHtml(); g.gaze && g.gazeTick(2, true); const once = toasts().filter(t => /帝張四維/.test(t)).length;
+      ok('v0.9.169: the first time the Northern Dipper stays in view a breath and a half on a clear night, a notice quotes 〈天文訓〉 「帝張四維，運之以斗……」 (at the Start of Winter the handle points northwest) and the journal keeps it — once only', !!found && n0 && n1 && !!(p.firsts || {}).dou && /帝張四維，運之以斗，月徙一辰，復反其所/.test(dTxt) && /到了立冬，指著西北/.test(dTxt) && /北斗/.test(jr) && /帝張四維/.test(jr) && once === 1, { found, n0, n1, dou: (p.firsts || {}).dou, dTxt: dTxt.slice(0, 40), once, err: g.gazeWhy });
+      EN.set('en'); const enD = g.douText(true), enJ = g.travelHtml(); EN.set('ja'); const jaD = g.douText(true); EN.set('');
+      ok('v0.9.169: …in English and Japanese too (the four cords, the northwest)', /four cords/.test(enD) && /points northwest/.test(enD) && /Northern Dipper/.test(enJ) && /四維を張り/.test(jaD) && /北西を指す/.test(jaD), { enD: enD.slice(0, 60), jaD: jaD.slice(0, 40) });
+      if (g.gaze) { g.gaze.dir = -1; g.gazeTick(3, true); }
+      // 乙：三個魂環集齊、共工還在，玄武多說一句紙背四角的繩（不點出四維的名字）；斃了共工就不說
+      p.fight = null; p.trial = null; p.trophies = {}; p.bosses = { '修蛇': { day: 1 }, '大風': { day: 2 }, '封豨': { day: 3 } };
+      g.jingTalk(); const jt = document.getElementById('talk-text').textContent; g.talkPick('last');
+      p.bosses['共工'] = { day: 4, jing: true }; g.jingTalk(); const jt2 = document.getElementById('talk-text').textContent; g.talkPick('last');
+      ok('v0.9.169: with the three soul rings won and Gonggong alive, the Black Tortoise adds that the back of the paper had its four corners tied with cords and the northwest one snapped right below the Pillar of Heaven (no name for the four cords); not once Gonggong is slain', /背面的四個角，原本是拿繩子繫住的/.test(jt) && /西北那一條，就斷在天柱底下/.test(jt) && !/四維/.test(jt) && !/拿繩子繫住/.test(jt2), { jt: jt.slice(0, 80), jt2: jt2.slice(0, 40) });
+    } finally {
+      EN.set(''); g.douOn = false; if (g.gaze) { g.gaze = null; document.body.classList.remove('gazing'); document.getElementById('sky').classList.add('hidden'); document.getElementById('gazebar').classList.add('hidden'); }
+      if (g.talking) g.talkPick('last');
+      for (const [k, ch] of saved) { const [x, y] = k.split(',').map(Number); if (w.get(x, y) !== ch) w.set(x, y, ch); }
+      for (const k of keys) p[k] = keep[k]; g.ents.list = ents0; w.time = t0; w.rainUntil = rain0[0]; w.nextRainAt = rain0[1]; g.sunC = null; g.evC = null; clearToasts();
+    }
+  }
   } catch (e) { checks.push('CRASH ' + e.message + ' @ ' + String(e.stack || '').split('\n').slice(1, 3).join(' | ')); }
 
   let frames = 0; const t0 = performance.now(); await new Promise((res) => { const tick = () => { frames++; if (performance.now() - t0 < 1500) requestAnimationFrame(tick); else res(); }; requestAnimationFrame(tick); });
@@ -6930,6 +7127,11 @@ try {
     await tp.evaluate(() => XIEYI.game.addItem('木', 3)); await tp.waitForTimeout(300); const s3 = await st();
     await tp.evaluate(() => XIEYI.game.addItem('果', 2)); await tp.waitForTimeout(300); const s4 = await st();
     await tp.waitForTimeout(500); const s4b = await st();
+    const aimAt = (sel) => tp.evaluate((sel) => { const b = document.getElementById('tut'), bb = b.getBoundingClientRect(), t = document.querySelector(sel).getBoundingClientRect(), bot = document.getElementById('bottom').getBoundingClientRect(), d = (document.querySelector('#tut-marks path') || { getAttribute: () => '' }).getAttribute('d') || '', m = d.match(/L([\d.]+) ([\d.]+)/), g = XIEYI.game, p = g.player, mr = g.tileRect(p.rx, p.ry);
+      const me = mr && { l: mr.left, t: mr.top, r: mr.left + mr.size, b: mr.top + mr.size }, over = me && bb.left < me.r && bb.right > me.l && bb.top < me.b && bb.bottom > me.t;
+      return { at: b.classList.contains('tut-at'), box: [bb.left, bb.top, bb.right, bb.bottom].map(Math.round), tgt: [t.left, t.top, t.right, t.bottom].map(Math.round), bot: Math.round(bot.top), end: m ? [+m[1], +m[2]] : null, hitsMe: !!over }; }, sel);
+    const a4 = await aimAt('#bagbar');
+    ok2('v0.9.172 (user picked 庚2): while a step teaches the bag row, the tutorial box sits above the whole bottom block with an ink line down to the row — and never over you', a4.at && a4.box[3] <= a4.bot + 1 && !!a4.end && a4.end[0] >= a4.tgt[0] - 5 && a4.end[0] <= a4.tgt[2] + 5 && a4.end[1] >= a4.tgt[1] - 5 && a4.end[1] <= a4.tgt[3] + 5 && !a4.hitsMe, a4);
     await tp.keyboard.press('Tab'); await tp.waitForTimeout(300); const s5 = await st();
     ok2('v0.9.129: three pieces of wood move on to picking fruit, fruit to switching slots — which waits for you to actually switch (picking something up doesn’t count), then crafting', s3.step === 'fruit' && s4.step === 'sel' && s4b.step === 'sel' && s4.hl === 'bagbar' && s5.step === 'craft' && /按 C 打開製作/.test(s5.body), { s3: s3.step, s4: s4.step, s4b: s4b.step, s5: s5.step });
     await tp.keyboard.press('KeyC'); await tp.waitForTimeout(200);
@@ -6937,7 +7139,9 @@ try {
     await tp.keyboard.press('Escape'); await tp.waitForTimeout(300); const s6 = await st();
     const placed = await tp.evaluate(() => { const g = XIEYI.game, p = g.player, w = g.world; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const ch = w.get(p.x + dx, p.y + dy); if (G.DB[ch] && G.DB[ch].walk > 0 && !G.DB[ch].yield && !g.ents.at(p.x + dx, p.y + dy)) { p.fx = dx; p.fy = dy; p.sel = p.bag.findIndex(s => s.n === '門'); return [p.x + dx, p.y + dy]; } } const x = p.x + 1, y = p.y; w.set(x, y, '土'); p.fx = 1; p.fy = 0; p.sel = p.bag.findIndex(s => s.n === '門'); return [x, y]; });
     await tp.keyboard.press('KeyF'); await tp.waitForTimeout(300); const s7 = await st(), door = await tp.evaluate((a) => XIEYI.game.world.get(a[0], a[1]), placed);
+    const a7 = await aimAt('#vitals');
     await tp.evaluate(() => { const p = XIEYI.game.player; p.sel = p.bag.findIndex(s => s.n === '果'); }); await tp.keyboard.press('KeyV'); await tp.waitForTimeout(300); const s8 = await st();
+    ok2('v0.9.172: …when the step teaches the five bars on the left, the box stands to their right with a line to them', a7.at && a7.box[0] >= a7.tgt[2] && !!a7.end && Math.abs(a7.end[0] - a7.tgt[2]) <= 6 && !a7.hitsMe, a7);
     ok2('v0.9.129: making a door (C) moves on to setting it down with F, setting it down to eating with V (the five bars flash), eating to the map', crafted >= 1 && s6.step === 'place' && /按 F 放下/.test(s6.body) && door === '門' && s7.step === 'eat' && s7.hl === 'vitals' && s8.step === 'map' && s8.hl === 'btn-map', { crafted, s6: s6.step, door, s7: s7.step, s8: s8.step });
     await tp.keyboard.press('KeyM'); await tp.waitForTimeout(300); await tp.keyboard.press('KeyM'); await tp.waitForTimeout(300); const s9 = await st();
     await tp.click('#tut-next'); await tp.waitForTimeout(200); const s10 = await st();
@@ -7106,7 +7310,7 @@ try {
     const b0 = await page.evaluate(() => { const g = XIEYI.game; g.world.time = XIEYI.DAY * 2 + XIEYI.DAY * 0.4; g.togglePause(); const r = { day: g.day(), frac: g.dayT(), diff: g.diff.key, buttons: document.querySelectorAll('#pause-diff button').length, on: document.querySelector('#pause-diff button.on').dataset.diff }; document.querySelector('#pause-diff button[data-diff="easy"]').click(); r.armed = document.querySelector('#pause-diff button[data-diff="easy"]').textContent; r.still = g.diff.key; return r; });
     ok2('v0.8.2: the pause panel has the four difficulties (逍遙 since v0.9.65), this one marked; the first click only asks', b0.buttons === 4 && b0.on === 'normal' && /再按一次換成初履/.test(b0.armed) && b0.still === 'normal', b0);
     await Promise.all([page.waitForNavigation({ waitUntil: 'load' }), page.evaluate(() => document.querySelector('#pause-diff button[data-diff="easy"]').click())]); await started();
-    const b1 = await page.evaluate(() => { const g = XIEYI.game; return { slot: g.home, seed: g.seed, diff: g.diff.key, DAY: XIEYI.DAY, day: g.day(), frac: g.dayT(), toast: document.getElementById('toasts').textContent, saved: JSON.parse(localStorage.getItem('xieyi.live')).diff, resume: localStorage.getItem('xieyi.resume') }; });
+    const b1 = await page.evaluate(() => { const g = XIEYI.game; return { slot: g.home, seed: g.seed, diff: g.diff.key, DAY: XIEYI.DAY, day: g.day(), frac: g.dayT(), toast: (document.getElementById('toasts').textContent + document.getElementById('marks').textContent), saved: JSON.parse(localStorage.getItem('xieyi.live')).diff, resume: localStorage.getItem('xieyi.resume') }; });
     ok2('v0.8.2: the second click saves, reloads and goes straight back in — same slot and island, now easy (v0.9.100: the day stays 480 s)', b1.slot === 4 && b1.seed === 31 && b1.diff === 'easy' && b1.DAY === 480 && b1.saved === 'easy' && b1.resume === null, b1);
     ok2('v0.8.2: …the day and the time of day stay as they were, and a toast says so', b1.day === b0.day && Math.abs(b1.frac - b0.frac) < 0.01 && /難度換成了初履/.test(b1.toast), [b0.day, b0.frac, b1.day, b1.frac]); }
   // v0.9.8：腳程（四下無敵快五成）、蜃再多三成五、大地圖的主動指路、生存之道的檢索與目錄
@@ -7196,7 +7400,7 @@ try {
       const sack = [...w.bags.entries()].find(([k, v]) => v.some(s => s.n === '灶')), at = sack ? sack[0].split(',').map(Number) : null;
       const r = { slot: g.home, gen: G.GEN, R: G.WORLD_R, saved: sv.world.gen, seen: w.get(a.at[0], a.at[1]), home: w.get(a.hb[0], a.hb[1]), out: [w.get(600, 600), w.get(600, 601), w.get(610, 610)], ships: [...w.ships.values()].some(s => s.cells.some(([x, y]) => x === 610 && y === 610)),
         sack: sack ? sack[1].map(s => s.n + '×' + s.c).sort().join(',') : null, near: at ? Math.hypot(at[0] - sp.x, at[1] - sp.y) : null, hold: p.hold.map(s => s.n + ':' + s.ship.hp + ':' + s.ship.repairs).join(), atSpawn: p.x === sp.x && p.y === sp.y,
-        gates: Object.keys(p.gates || {}).filter(k => !/^n:/.test(k)).length, credit: p.gateCredit, fight: !!p.fight, toast: document.getElementById('toasts').textContent };
+        gates: Object.keys(p.gates || {}).filter(k => !/^n:/.test(k)).length, credit: p.gateCredit, fight: !!p.fight, toast: (document.getElementById('toasts').textContent + document.getElementById('marks').textContent) };
       { const all = [...w.bags.values()].flat(), net = all.find(s => s.n === '中漁網'), h = G.gateNet(31).list.find(o => o.home); let near = false; for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) if ((dx || dy) && w.diff.has((h.x + dx) + ',' + (h.y + dy))) near = true;
         const eagle = g.ents.list.find(e => e.type === '鷹' && e.tame);
         r.rack = all.filter(s => s.store).map(s => s.n + ':' + s.store.map(x => x.n + x.c).join('+')).sort().join(',');
@@ -7332,7 +7536,7 @@ try {
     ok2('v0.9.91: in the full game an old-paper save (fourth generation, not from the demo) is marked 舊版 on its card (island number shown) while a demo save still reads', f.bad2 && /舊版/.test(f.card) && /島 #?4242/.test(f.card) && !f.bad4 && !/舊版/.test(f.card4), f);
     await page.evaluate(() => { localStorage.setItem('xieyi.resume', '4'); });
     await page.goto(base, { waitUntil: 'load' }); await started();
-    const m = await page.evaluate(([brick, k2]) => { const g = XIEYI.game, GM = XIEYI.Game; g.save(); const sv = JSON.parse(localStorage.getItem(GM.slotKey(0))), st2 = GM.slotState(2); return { gen: G.GEN, R: G.WORLD_R, saved: sv.world.gen, brick: g.world.get(brick[0], brick[1]), toast: document.getElementById('toasts').textContent, b2: st2 && st2.bad, imp: XIEYI.Xfer.refuse(JSON.parse(localStorage.getItem(k2)), 3) }; }, [d.brick, k2]);
+    const m = await page.evaluate(([brick, k2]) => { const g = XIEYI.game, GM = XIEYI.Game; g.save(); const sv = JSON.parse(localStorage.getItem(GM.slotKey(0))), st2 = GM.slotState(2); return { gen: G.GEN, R: G.WORLD_R, saved: sv.world.gen, brick: g.world.get(brick[0], brick[1]), toast: (document.getElementById('toasts').textContent + document.getElementById('marks').textContent), b2: st2 && st2.bad, imp: XIEYI.Xfer.refuse(JSON.parse(localStorage.getItem(k2)), 3) }; }, [d.brick, k2]);
     ok2('v0.9.91: …a demo save moves onto the full game\'s 2400 paper (v0.9.137: the seventh generation): the home island is untouched (the brick is still there) and a toast says the paper unfolds', m.gen === 7 && m.R === 1200 && m.saved === 7 && m.brick === '磚' && /紙展開了/.test(m.toast), m);
     ok2('v0.9.91: …the old-paper save can only be exported or deleted: its slot reads as paper, and importing one is refused', m.b2 === 'paper' && /舊版的紙/.test(m.imp || ''), { b2: m.b2, imp: m.imp });
     await page.evaluate(() => { const g = XIEYI.game; g.save = () => true; localStorage.setItem('xieyi.save.v5.3', localStorage.getItem('xieyi.live')); localStorage.removeItem('xieyi.live'); });
@@ -7494,7 +7698,7 @@ try {
     await page.evaluate((keys) => { for (const k of keys) localStorage.removeItem(k); localStorage.removeItem('xieyi.slot'); }, [key(2), key(3), key(4)]);
     await page.goto(base + '?demo=1&autostart=1&over=1&seed=5', { waitUntil: 'load' }); await page.waitForFunction(() => window.XIEYI && window.XIEYI.game && !window.XIEYI.game.paused, null, { timeout: 15000 });
     const r = await page.evaluate(() => {
-      const g = XIEYI.game, w = g.world, D = XIEYI.DAY, msg = () => g.msgText || '', toastT = () => document.getElementById('toasts').textContent; g.warnEnabled = false; w.fogP = 0; g.ents.seaP = 0;
+      const g = XIEYI.game, w = g.world, D = XIEYI.DAY, msg = () => g.msgText || '', toastT = () => (document.getElementById('toasts').textContent + document.getElementById('marks').textContent); g.warnEnabled = false; w.fogP = 0; g.ents.seaP = 0;
       const o = { demo: !!g.demo(), nights: g.demoNights() };
       g.craft('ark'); o.ark = msg(); g.player.cour = 400; g.addItem('木板', 8); g.addItem('船槳', 1); g.addItem('船帆', 1); g.player.sta = 100; g.player.food = 100; g.craft('ship'); o.boats = (g.player.hold || []).filter(s => s.n === '孤帆').length;   // v0.9.135：試玩造得了孤帆（方舟沒有）
       g.launchShip({ n: '孤帆' }); o.launch = msg();
@@ -8010,16 +8214,16 @@ try {
     await pg.keyboard.press('KeyH'); await pg.waitForTimeout(150); await pg.click('#help-q'); await pg.keyboard.type('qe'); const typed = await pg.inputValue('#help-q'); await pg.keyboard.press('Escape'); await pg.keyboard.press('Escape'); await pg.waitForTimeout(150);
     ok2('v0.9.161: with that set, pressing Q takes (the game gets E) and E feeds (it gets Q); typing into the search box is left alone', k1.filter(x => /^Key/.test(x)).join() === 'KeyE,KeyQ' && k1.filter(x => /^press/.test(x)).join() === 'pressGather,pressFeed' && typed === 'qe', { k1, typed });
     // 畫面上的鍵：按鍵列、提示裡的「按 E／press E／E で」、<kbd>WASD</kbd>、title 的（M）
-    await pg.evaluate(() => { XIEYI_KEYS.bind('KeyW', 'KeyU', 'U'); XIEYI_KEYS.bind('KeyM', 'Semicolon', 'Ö'); document.getElementById('toasts').innerHTML = ''; XIEYI.game.toast('試', '按 E 取木，按 Q 餵；Press E to take. E で取る。按 F 放下。'); });
+    await pg.evaluate(() => { XIEYI_KEYS.bind('KeyW', 'KeyU', 'U'); XIEYI_KEYS.bind('KeyM', 'Semicolon', 'Ö'); (document.getElementById('toasts').innerHTML = '', document.getElementById('marks').innerHTML = ''); XIEYI.game.toast('試', '按 E 取木，按 Q 餵；Press E to take. E で取る。按 F 放下。'); });
     await pg.waitForTimeout(250);
-    const t1 = await pg.evaluate(() => ({ bar: [...document.querySelectorAll('#keys .zh-only kbd, #keys .zh-only .kw')].map(k => k.textContent).join(' '), toast: document.getElementById('toasts').textContent, map: document.getElementById('btn-map').title, help: [...document.querySelectorAll('#help kbd')].map(k => k.textContent).filter(t => t === 'Q' || t === 'E').length }));
+    const t1 = await pg.evaluate(() => ({ bar: [...document.querySelectorAll('#keys .zh-only kbd, #keys .zh-only .kw')].map(k => k.textContent).join(' '), toast: (document.getElementById('toasts').textContent + document.getElementById('marks').textContent), map: document.getElementById('btn-map').title, help: [...document.querySelectorAll('#help kbd')].map(k => k.textContent).filter(t => t === 'Q' || t === 'E').length }));
     ok2('v0.9.161: keys written on screen follow: the key list (WASD → UASD, E ↔ Q), hints (按 E → 按 Q, Press E → Press Q, E で → Q で, F untouched), the map button’s title (M → Ö, the printed label of that key on a German keyboard) and the help',
       /^UASD Q F = E .* Ö J K /.test(t1.bar) && /按 Q 取木，按 E 餵；Press Q to take\. Q で取る。按 F 放下/.test(t1.toast) && /（Ö）/.test(t1.map) && t1.help > 0, t1);
     // 簡體：換過的字再轉簡體、切回繁體，不換兩次
-    await pg.evaluate(() => { I18N.set('hans'); document.getElementById('toasts').innerHTML = ''; XIEYI.game.toast('試', '按 E 取木。'); }); await pg.waitForTimeout(250);
-    const h1 = await pg.evaluate(() => ({ toast: document.getElementById('toasts').textContent, bar: document.querySelector('#keys .zh-only .k:nth-child(2) kbd').textContent }));
+    await pg.evaluate(() => { I18N.set('hans'); (document.getElementById('toasts').innerHTML = '', document.getElementById('marks').innerHTML = ''); XIEYI.game.toast('試', '按 E 取木。'); }); await pg.waitForTimeout(250);
+    const h1 = await pg.evaluate(() => ({ toast: (document.getElementById('toasts').textContent + document.getElementById('marks').textContent), bar: document.querySelector('#keys .zh-only .k:nth-child(2) kbd').textContent }));
     await pg.evaluate(() => I18N.set('hant')); await pg.waitForTimeout(250);
-    const h2 = await pg.evaluate(() => ({ toast: document.getElementById('toasts').textContent, bar: document.querySelector('#keys .zh-only .k:nth-child(2) kbd').textContent, wasd: document.querySelector('#keys .zh-only .kw').textContent }));
+    const h2 = await pg.evaluate(() => ({ toast: (document.getElementById('toasts').textContent + document.getElementById('marks').textContent), bar: document.querySelector('#keys .zh-only .k:nth-child(2) kbd').textContent, wasd: document.querySelector('#keys .zh-only .kw').textContent }));
     ok2('v0.9.161: in simplified Chinese the remapped keys show the same, and switching back to traditional neither leaves simplified text nor remaps twice', /按 Q 取木/.test(h1.toast) && h1.bar === 'Q' && /按 Q 取木/.test(h2.toast) && h2.bar === 'Q' && h2.wasd === 'UASD', { h1, h2 });
     // 掃描：把「放／用」搬到沒人用的 , 之後，整頁（三種語言、生存之道、藏著的面板）不該再寫著 F
     await pg.evaluate(() => XIEYI_KEYS.bind('KeyF', 'Comma', ',')); await pg.waitForTimeout(300);

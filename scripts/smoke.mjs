@@ -8180,6 +8180,205 @@ try {
     ok2('v0.9.175: the three-bar low warning stays inside the screen and off you (it may sit on your far side with its red line), and the sea question keeps both buttons on screen even on the small phone in English', all.every(r => r.warn3.inScr && !r.warn3.me && r.warn3.btn && r.sea.btn), { ls: [ls.warn3, ls.sea], ur: [ur.warn3, ur.sea], se: [se.warn3, se.sea], dk: [dk.warn3, dk.sea] });
     ok2('v0.9.177: the sea question (also an ark with two skulls on its prow) and a three-bar low warning fit without scrolling — English on the phone sideways, the small 667×375 and the desktop, Japanese upright', all.every(r => r.warn3.over <= 2 && r.sea.over <= 2 && r.sea2.over <= 2 && r.sea2.btn && r.sea2.warded), { ls: [ls.warn3.over, ls.sea.over, ls.sea2], ur: [ur.warn3.over, ur.sea.over, ur.sea2], se: [se.warn3.over, se.sea.over, se.sea2], dk: [dk.warn3.over, dk.sea.over, dk.sea2] });
   }
+  { // v0.9.178 使用者選乙（docs/DAILY.md〈二百五十八〉）：畫面矮於 375 點時，命條警告與出海問答的字小一號（13 點）、行距收一點；360 高的手機三條一起見底、出海問答都不用捲，320×568 照舊在框裡捲
+    const look = async (w, h, lang) => { const c = await browser.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true }); const pg = await c.newPage(); pg.on('pageerror', (e) => errors.push('v0.9.178 page: ' + e.message));
+      await pg.addInitScript((lang) => { try { localStorage.setItem('xieyi.lang', lang); localStorage.setItem('xieyi.tut', 'test'); localStorage.setItem('xieyi.rushTold', '1'); } catch (e) { } }, lang);
+      await pg.goto(base + '?autostart=1&over=1&seed=7', { waitUntil: 'load' }); await pg.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.meRect && XIEYI.game.meRect(), null, { timeout: 15000 }); await pg.waitForTimeout(400);
+      const r = await pg.evaluate(async () => {
+        const g = XIEYI.game, p = g.player, w = g.world, RO = window.XIEYI_ROT, sleep = (ms) => new Promise(f => setTimeout(f, ms)), frame = () => new Promise(f => requestAnimationFrame(() => f()));
+        w.fogP = 0; w.fogStep = 1e9; g.warnEnabled = false; g.ents.seaP = 0; g.ents.snuffP = 0; g.ents.dashT = 1e9; if (g.paused) g.togglePause();
+        const [W, H] = RO.size(), V = (e) => RO.rect(e), inScr = (b) => b.width > 1 && b.left >= -1 && b.top >= -1 && b.right <= W + 1 && b.bottom <= H + 1, has = (b, x, y) => x > b.left && x < b.right && y > b.top && y < b.bottom;
+        const me = () => { const t = g.meRect(); return [t.left + t.size / 2, t.top + t.size / 2]; };
+        g.ents.list = g.ents.list.filter(e => Math.max(Math.abs(e.x - p.x), Math.abs(e.y - p.y)) > 12); await frame();
+        const B = [['hp', '命'], ['food', '飽'], ['warm', '暖'], ['sta', '力'], ['san', '愜意']], wt = document.getElementById('warn-text'), st = document.getElementById('seaask-text'), three = [], sea = [];
+        for (let i = 0; i < 5; i++) for (let j = i + 1; j < 5; j++) for (let k = j + 1; k < 5; k++) {   // 五條裡任三條，十種
+          g.showWarn([B[i], B[j], B[k]]); await frame(); await sleep(40);
+          const wb = V(document.querySelector('#warn > .panel')), [mx, my] = me();
+          three.push({ k: B[i][0] + B[j][0] + B[k][0], over: wt.scrollHeight - wt.clientHeight, ok: inScr(wb) && !has(wb, mx, my) && inScr(V(document.getElementById('warn-ok'))), inScr: inScr(wb), me: has(wb, mx, my), pages: g.askPg ? g.askPg.pages : 1 });
+          g.closeWarn(); await frame();
+        }
+        g.showWarn([['hp', '命']]); await frame(); const wfs = getComputedStyle(wt).fontSize, wlh = getComputedStyle(wt).lineHeight; g.closeWarn(); await frame();
+        for (const rec of [{ kind: '孤帆', ship: '孤帆' }, { kind: '方舟', ship: '方舟', skulls: [['虎首骨', w.time + 3 * XIEYI.DAY], ['豹首骨', w.time + 2 * XIEYI.DAY]] }]) {
+          g.askSea(Object.assign({ cells: [[p.x + 2, p.y]] }, rec), { x: p.x + 2, y: p.y }); await frame(); await sleep(40);
+          sea.push({ over: st.scrollHeight - st.clientHeight, ok: inScr(V(document.querySelector('#seaask > .panel'))) && ['seaask-go', 'seaask-no'].every(id => inScr(V(document.getElementById(id)))), inScr: inScr(V(document.querySelector('#seaask > .panel'))), fs: getComputedStyle(st).fontSize }); g.closeSea(); await frame();
+        }
+        return { W, H, rot: RO.on(), wfs, wlh, three, sea };
+      });
+      await c.close(); return r; };
+    const ur = await look(360, 640, 'en'), ls = await look(640, 360, 'en'), ja = await look(360, 640, 'ja'), se = await look(375, 667, 'en'), tiny = await look(320, 568, 'en'), short = [ur, ls, ja];
+    const brief = (r) => ({ W: r.W, H: r.H, fs: r.wfs + '/' + r.sea.map(s => s.fs).join('/'), three: r.three.filter(x => x.over > 2 || !x.ok), sea: r.sea.map(s => s.over + (s.ok ? '' : ' off')) });
+    ok2('v0.9.178: on a screen shorter than 375 (a 360×640 phone upright, the page turned sideways; 640×360 held sideways; the 320×568) the low-life warning and the sea question are a size smaller — 13 px, tighter lines; at 667×375 they stay 14 px', [ur, ls, ja, tiny].every(r => r.wfs === '13px' && r.sea.every(s => s.fs === '13px')) && ur.rot && !ls.rot && se.wfs === '14px' && se.sea.every(s => s.fs === '14px') && parseFloat(ur.wlh) < parseFloat(se.wlh) - 2, { ur: brief(ur), ls: brief(ls), se: brief(se), tiny: brief(tiny) });
+    ok2('v0.9.178: …on a 360-high screen (English upright and sideways, Japanese upright) any three bars at once (all ten) and the sea question (a single sail; an ark with two skulls) fit without scrolling, inside the screen and off you, with the buttons on screen', short.every(r => r.three.length === 10 && r.three.every(x => x.over <= 2 && x.ok) && r.sea.every(s => s.over <= 2 && s.ok)), { ur: brief(ur), ls: brief(ls), ja: brief(ja) });
+    ok2('v0.9.178: …on the smallest 320×568 the box stays inside the screen and off you (v0.9.179: what does not fit is paged instead of scrolled — checked below)', tiny.three.length === 10 && tiny.three.every(x => x.inScr && !x.me) && tiny.sea.every(s => s.inScr), brief(tiny));
+  }
+  { // v0.9.179 使用者定（main 的 docs/DAILY.md〈二百五十九〉）：小框字不再縮小（不低於 13 點），裝不下就照實際高度分頁；鍵盤 Enter／E／→ 下一頁、← 上一頁，手柄 A 下一頁、L1／R1 翻頁，Esc、N、B 照舊；翻到最後一頁 0.3 息內確定不算數
+    const look = async (w, h, lang, pad) => { const c = await browser.newContext({ viewport: { width: w, height: h }, isMobile: w < 700, hasTouch: w < 700 }); const pg = await c.newPage(); pg.on('pageerror', (e) => errors.push('v0.9.179 page: ' + e.message));
+      await pg.addInitScript(([lang, pad]) => { try { localStorage.setItem('xieyi.lang', lang); localStorage.setItem('xieyi.tut', 'test'); localStorage.setItem('xieyi.rushTold', '1'); } catch (e) { }
+        if (pad) { const pads = [null, null, null, null]; window.__pads = pads; Object.defineProperty(navigator, 'getGamepads', { value: () => pads, configurable: true }); } }, [lang, pad]);
+      await pg.goto(base + '?autostart=1&over=1&seed=7', { waitUntil: 'load' }); await pg.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.meRect && XIEYI.game.meRect(), null, { timeout: 15000 }); await pg.waitForTimeout(400);
+      const r = await pg.evaluate(async (pad) => {
+        const g = XIEYI.game, p = g.player, w = g.world, RO = window.XIEYI_ROT, sleep = (ms) => new Promise(f => setTimeout(f, ms)), frame = () => new Promise(f => requestAnimationFrame(() => f())), f2 = () => new Promise(f => requestAnimationFrame(() => requestAnimationFrame(() => f())));
+        w.fogP = 0; w.fogStep = 1e9; g.warnEnabled = false; g.ents.seaP = 0; g.ents.snuffP = 0; g.ents.dashT = 1e9; if (g.paused) g.togglePause();
+        const [W, H] = RO.size(), V = (e) => RO.rect(e), inScr = (b) => b.width > 1 && b.left >= -1 && b.top >= -1 && b.right <= W + 1 && b.bottom <= H + 1, has = (b, x, y) => x > b.left && x < b.right && y > b.top && y < b.bottom;
+        const me = () => { const t = g.meRect(); return [t.left + t.size / 2, t.top + t.size / 2]; }, kd = (code) => window.dispatchEvent(new KeyboardEvent('keydown', { code, bubbles: true }));
+        const norm = (h) => { const d = document.createElement('div'); d.innerHTML = h; return d.textContent.replace(/\s+/g, ''); };
+        g.ents.list = g.ents.list.filter(e => Math.max(Math.abs(e.x - p.x), Math.abs(e.y - p.y)) > 12); await frame();
+        const walk = async (id, txId) => {   // 一頁一頁量：字那一段與整個框都不捲、框在畫面裡不蓋你；前面幾頁只有「下一頁」，最後一頁才有原本的鈕；字一個不少
+          const a = g.askPg, ov = document.getElementById(id), tx = document.getElementById(txId), box = id === 'read' ? ov.querySelector('.vtext') : tx, pn = ov.querySelector(':scope > .panel'), out = { pages: a ? a.pages : 1, list: [] };
+          if (!a) { out.list.push({ over: box.scrollHeight - box.clientHeight, inScr: inScr(V(pn)) }); return out; }
+          out.same = norm(tx.innerHTML) === norm(a.src);
+          for (let k = 0; k < a.pages; k++) { g.askShow(k); await frame(); const [mx, my] = me(), last = k === a.pages - 1, row = pn.querySelector(':scope > .row:not(.askpager)'), pr = pn.querySelector(':scope > .askpager');
+            out.list.push({ over: Math.max(box.scrollHeight - box.clientHeight, pn.scrollHeight - pn.clientHeight), inScr: inScr(V(pn)), me: has(V(pn), mx, my), fs: parseFloat(getComputedStyle(tx).fontSize), ok: last ? (pr.classList.contains('hidden') && (!row || (!row.classList.contains('hidden') && [...row.querySelectorAll('button:not(.hidden)')].every(b => inScr(V(b)))))) : (!pr.classList.contains('hidden') && (!row || row.classList.contains('hidden')) && inScr(V(pr.querySelector('button'))) && pr.querySelector('.askpage').textContent.replace(/\s/g, '').replace('／', '/') === (k + 1) + '/' + a.pages) }); }
+          g.askShow(0); await frame(); return out; };
+        const B5 = [['hp', '命'], ['food', '飽'], ['warm', '暖'], ['sta', '力'], ['san', '愜意']], out = { W, H };
+        g.showWarn(B5); await frame(); out.warn = await walk('warn', 'warn-text');
+        if (g.askPg) { kd('Enter'); out.warn.enter = g.askPg && g.askPg.pg; kd('ArrowLeft'); out.warn.left = g.askPg && g.askPg.pg; for (let i = 0; i < 6; i++) kd('Enter'); out.warn.guard = g.warnOpen; await sleep(360); kd('Enter'); out.warn.closed = !g.warnOpen; }
+        g.closeWarn(); await frame();
+        g.askSea({ cells: [[p.x + 2, p.y]], kind: '方舟', ship: '方舟', skulls: [['虎首骨', w.time + 3 * XIEYI.DAY], ['豹首骨', w.time + 2 * XIEYI.DAY]] }, { x: p.x + 2, y: p.y }); await frame(); out.sea = await walk('seaask', 'seaask-text');
+        if (g.askPg) { kd('KeyY'); out.sea.yPage = g.askPg && g.askPg.pg === 1 && !!g.seaAsk && !p.sailing; g.askShow(g.askPg.pages - 2); await frame(); kd('Enter'); document.getElementById('seaask-go').click(); kd('KeyY'); out.sea.guard = !!g.seaAsk && !p.sailing; kd('Escape'); out.sea.esc = !g.seaAsk && !p.sailing; }
+        g.closeSea(); await frame();
+        const long = 'The stone says many things about the sea and the wind, and about the people who once lived on this shore. '.repeat(9);
+        g.readBox('碑文', long, { x: p.x + 2, y: p.y + 1 }); await frame(); out.read = await walk('read', 'read-text');
+        if (g.askPg) { document.querySelector('#read .vtext').dispatchEvent(new MouseEvent('mousedown', { bubbles: true })); out.read.click = g.askPg && g.askPg.pg === 1; g.askShow(0); await frame();
+          document.querySelector('#read .askpager button').click(); out.read.btn = !document.getElementById('read').classList.contains('hidden') && g.askPg && g.askPg.pg === 1; kd('Escape'); out.read.esc = document.getElementById('read').classList.contains('hidden') && !g.askPg; }
+        g.closeRead(); await frame();
+        {   // v0.9.180 使用者定：框底下的按鍵說明、頁數、小籤的標題也不小於 13 點（原本手機上 10、12 點，電腦上說明 12 點）
+          const fsOf = (el) => el ? parseFloat(getComputedStyle(el).fontSize) : 0, small = [];
+          g.showWarn(B5); await frame(); const wv = document.getElementById('warn');
+          small.push(['warn h2', fsOf(wv.querySelector(':scope > .panel > h2'))], ['warn hint', fsOf(wv.querySelector(':scope > .panel > .dim.small:not(.askpg-hint)'))]);
+          if (g.askPg) small.push(['warn page hint', fsOf(wv.querySelector('.askpg-hint'))], ['warn 1/n', fsOf(wv.querySelector('.askpage'))]);
+          g.closeWarn(); await frame();
+          g.askSea({ cells: [[p.x + 2, p.y]], kind: '孤帆', ship: '孤帆' }, { x: p.x + 2, y: p.y }); await frame(); small.push(['sea hint', fsOf(document.querySelector('#seaask > .panel > .dim.small:not(.askpg-hint)'))]); g.closeSea(); await frame();
+          const d2 = g.ents.add('鹿', p.x + 3, p.y - 1, { moveT: 1e9 }); await frame();
+          const S2 = 'Night is coming; light a lamp indoors and shut the door, and the wraiths stay out. ';
+          g.talk('鹿', [S2.repeat(3), S2.repeat(3)], [{ label: '一' }, { label: '二' }], { who: d2 }); await frame(); await sleep(60);
+          small.push(['talk hint', fsOf(document.getElementById('talk-hint'))], ['talk page hint', fsOf(document.getElementById('talk-hint-page'))], ['talk 1/n', fsOf(document.getElementById('talk-page'))], ['talk title', fsOf(document.getElementById('talk-title'))]);
+          g.talkPick('last'); await frame();
+          g.talk('碑文', ['一段。'], [{ label: '好' }], { obj: { x: p.x + 1, y: p.y } }); await frame(); await sleep(60); small.push(['tag title', fsOf(document.getElementById('talk-title'))]); g.talkPick('last'); await frame();
+          g.ents.remove(d2); out.small = small;
+        }
+        if (pad) {   // 手柄：A 按「下一頁」、L1／R1 翻頁、B 照舊；剛翻到最後一頁連按 A 不算數
+          const pads = window.__pads; pads[0] = { id: 'Xbox Wireless Controller (STANDARD GAMEPAD Vendor: 045e Product: 0b13)', index: 0, mapping: 'standard', connected: true, timestamp: 0, buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })), axes: [0, 0, 0, 0] };
+          await f2(); await f2();
+          const tap = async (k, quick) => { const bt = pads[0].buttons[k]; bt.pressed = true; bt.value = 1; if (!quick) await sleep(120); await f2(); bt.pressed = false; bt.value = 0; if (!quick) await sleep(120); await f2(); };
+          const P = { A: 0, B: 1, L1: 4, R1: 5 }, q = {};
+          await tap(P.R1); await sleep(150);   // 頭一下只是叫醒手柄（pad.js 的 S.wake，原本的設計）
+          g.showWarn(B5); await f2();
+          await tap(P.R1); q.r1 = g.askPg && g.askPg.pg; await sleep(360); await tap(P.L1); q.l1 = g.askPg && g.askPg.pg;
+          q.focus = !!(PAD.focus && PAD.focus.classList.contains('askpg-next')); q.hint = !!document.querySelector('#warn .askpg-hint kbd.pad');
+          await tap(P.A); q.a = g.askPg && g.askPg.pg; await tap(P.A, true); q.guard = g.warnOpen; await sleep(400); await tap(P.A); q.closed = !g.warnOpen;
+          await sleep(150); g.askSea({ cells: [[p.x + 2, p.y]], kind: '方舟', ship: '方舟', skulls: [['虎首骨', w.time + 3 * XIEYI.DAY], ['豹首骨', w.time + 2 * XIEYI.DAY]] }, { x: p.x + 2, y: p.y }); await f2(); await sleep(150);
+          await tap(P.B); q.b = !g.seaAsk && !p.sailing;
+          const deer = g.ents.add('鹿', p.x + 3, p.y - 1, { moveT: 1e9 }); await f2(); let picked = null;
+          const S1 = 'Night is coming; light a lamp indoors and shut the door, and the wraiths stay out. ';
+          g.talk('鹿', [S1.repeat(3), S1.repeat(3), S1.repeat(3)], [{ label: '一', fn: () => { picked = 1; } }, { label: '二', fn: () => { picked = 2; } }], { who: deer }); await f2(); await sleep(150);
+          q.tPages = g.talking && g.talking.pages; await tap(P.R1); q.tR1 = g.talking && g.talking.pg; await sleep(360); await tap(P.L1); q.tL1 = g.talking && g.talking.pg;
+          for (let i = 0; i < (q.tPages || 1) - 1; i++) await tap(P.A, true);
+          q.tLast = !!g.talking && g.talking.pg === g.talking.pages - 1; await tap(P.A, true); q.tGuard = picked === null && !!g.talking; await sleep(400); await tap(P.A); q.tPick = picked;
+          out.pad = q;
+        }
+        return out;
+      }, !!pad);
+      await c.close(); return r; };
+    const tiny = await look(320, 568, 'en', true), tj = await look(320, 568, 'ja'), se = await look(375, 667, 'ja'), dk = await look(1280, 720, 'en');
+    const paged = (o) => o.pages >= 2 && o.same && o.list.every(x => x.over <= 2 && x.inScr && !x.me && x.ok && x.fs >= 13);
+    const brief = (r) => ({ W: r.W, H: r.H, warn: [r.warn.pages, r.warn.list.map(x => x.over)], sea: [r.sea.pages, r.sea.list.map(x => x.over)], read: [r.read.pages, r.read.list.map(x => x.over)] });
+    ok2('v0.9.179: on the smallest 320×568 (English and Japanese) five bars at once, the sea question with two skulls and a long stele are paged by their real height — no page scrolls, nothing is lost, the text stays at 13 px or more, the box stays inside the screen and off you; earlier pages show only “1 / n · Next ▸”, the real buttons wait on the last page', [tiny, tj].every(r => paged(r.warn) && paged(r.read)) && paged(tiny.sea), { tiny: brief(tiny), tj: brief(tj) });
+    ok2('v0.9.179: …at 667×375 (Japanese) five bars are paged too (14 px, no page scrolls); on the desktop five bars fit on one page with no pager', paged(se.warn) && se.warn.list.every(x => x.fs >= 14) && dk.warn.pages === 1 && dk.warn.list.every(x => x.over <= 2), { se: brief(se), dk: brief(dk) });
+    ok2('v0.9.179: keys — Enter turns the page, ← goes back; mashing Enter onto the last page does not close the warning (0.3 s guard), a later Enter does; on the sea question Y on an earlier page only turns it, on the fresh last page Enter, Y and the button click are ignored, Esc turns back', tiny.warn.enter === 1 && tiny.warn.left === 0 && tiny.warn.guard && tiny.warn.closed && tiny.sea.yPage && tiny.sea.guard && tiny.sea.esc, { warn: [tiny.warn.enter, tiny.warn.left, tiny.warn.guard, tiny.warn.closed], sea: [tiny.sea.yPage, tiny.sea.guard, tiny.sea.esc] });
+    ok2('v0.9.179: …a stele: a click on its text turns the page, the “Next ▸” button turns it without closing, Esc closes', tiny.read.click && tiny.read.btn && tiny.read.esc, [tiny.read.click, tiny.read.btn, tiny.read.esc]);
+    ok2('v0.9.180: the key hints under the boxes, the page numbers and the small tags’ titles are 13 px or more too — on the smallest 320×568, 667×375 (Japanese) and the desktop (they used to be 10–12 px)', [tiny, tj, se, dk].every(r => r.small.length >= 8 && r.small.every(([, v]) => v >= 13)), { tiny: tiny.small, se: se.small, dk: dk.small });
+    const q = tiny.pad || {};
+    ok2('v0.9.179: gamepad — R1/L1 turn the warning’s pages, the focus sits on “Next ▸” and the hint shows the pad’s buttons; A turns the page, a quick second A on the fresh last page does nothing, a later A closes; B on the sea question turns back', q.r1 === 1 && q.l1 === 0 && q.focus && q.hint && q.a === 1 && q.guard && q.closed && q.b, q);
+    ok2('v0.9.179: …a long talk: R1/L1 turn its pages too, mashing A onto the last page picks nothing, a later A picks the first choice', q.tPages >= 2 && q.tR1 === 1 && q.tL1 === 0 && q.tLast && q.tGuard && q.tPick === 1, q);
+  }
+  { // v0.9.181 使用者定（main 的 docs/DAILY.md〈二百六十一〉）：「全部盤點，照同一條規矩改」——電腦上看得到的字、所有面板與框、起始頁，所有語言都不小於 13 點；大地圖、小地圖畫布上的字照畫在畫面上的大小算。觸控縮小的 HUD（手機 v0.9.131–v0.9.143、平板 v0.9.157，使用者定的）等使用者定，這一項不量
+    const FS = () => { window.__fs13 = (root, skip) => { const RO = window.XIEYI_ROT, rect = (e) => (RO && RO.rect ? RO.rect(e) : e.getBoundingClientRect()), [W, H] = RO && RO.size ? RO.size() : [innerWidth, innerHeight]; let min = 99, at = '', n; const tw = document.createTreeWalker(root || document.body, NodeFilter.SHOW_TEXT);
+        while ((n = tw.nextNode())) { const t = n.nodeValue.replace(/\s+/g, ' ').trim(), el = n.parentElement; if (!t || !el || el.closest('script,style,svg,canvas,noscript,.sr-only,.hidden') || (skip && el.closest(skip)) || !el.getClientRects().length) continue;
+          const cs = getComputedStyle(el); if (cs.visibility === 'hidden' || cs.display === 'none') continue; let op = 1; for (let a = el; a && op >= 0.05; a = a.parentElement) op *= parseFloat(getComputedStyle(a).opacity); if (!(op >= 0.05)) continue;
+          const r = rect(el); if (r.width < 1 || r.height < 1 || r.right < 0 || r.bottom < 0 || r.left > W || r.top > H) continue;
+          const pr = document.createElement('i'); pr.style.cssText = 'position:absolute;left:0;top:0;width:100px;height:1px;visibility:hidden;display:block;padding:0;border:0;margin:0'; el.appendChild(pr); const sc = rect(pr).width / 100; pr.remove();
+          const fs = parseFloat(cs.fontSize) * sc; if (fs < min) { min = Math.round(fs * 10) / 10; at = (el.id ? '#' + el.id : String(el.className || el.tagName)) + '「' + t.slice(0, 12) + '」'; } }
+        return { min, at }; };
+      const rec = window.__cvFont = {}, of = CanvasRenderingContext2D.prototype.fillText;   // 大地圖、小地圖：記下畫上去的字照畫面多大
+      CanvasRenderingContext2D.prototype.fillText = function (t, x, y, mw) { const c = this.canvas, id = c && c.id; if ((id === 'bigmap' || id === 'minimap') && this.globalAlpha > 0.05) { const px = parseFloat((String(this.font).match(/([\d.]+)px/) || [])[1]), css = px * (c.clientWidth || c.width) / c.width; if (css > 0 && !(rec[id] <= css)) rec[id] = Math.round(css * 10) / 10; } return of.call(this, t, x, y, mw); }; };
+    const HUD = '#hud, #marks, #touchpad';   // 觸控縮小的 HUD：等使用者定
+    const run = async (w, h, lang, touch) => { const c = await browser.newContext({ viewport: { width: w, height: h }, isMobile: !!touch, hasTouch: !!touch }); const pg = await c.newPage(); pg.on('pageerror', (e) => errors.push('v0.9.181 page: ' + e.message));
+      await pg.addInitScript(([lang]) => { try { localStorage.setItem('xieyi.lang', lang); localStorage.setItem('xieyi.tut', 'test'); localStorage.setItem('xieyi.rushTold', '1'); } catch (e) { } }, [lang]); await pg.addInitScript(FS);
+      const out = { bad: [] }, skip = touch ? HUD : null, take = async (label) => { const r = await pg.evaluate((s) => window.__fs13(document.body, s), skip); if (r.min < 12.95) out.bad.push(label + ' ' + r.min + ' ' + r.at); };
+      await pg.goto(base + '?over=1&seed=7', { waitUntil: 'load' }); await pg.waitForTimeout(900); await take('start');
+      for (const id of ['btn-help', 'btn-ach', 'btn-lhb', 'btn-saves', 'btn-pad']) { const ok = await pg.evaluate((id) => { const e = document.getElementById(id); if (!e || !e.getClientRects().length) return false; e.click(); return true; }, id); if (!ok) continue; await pg.waitForTimeout(350); await take('start:' + id);
+        await pg.evaluate(() => { for (const id of ['help', 'achpanel', 'lhbpanel', 'savepanel', 'padset']) { const e = document.getElementById(id); if (e) e.classList.add('hidden'); } }); }
+      await pg.goto(base + '?autostart=1&over=1&seed=7', { waitUntil: 'load' }); await pg.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.meRect && XIEYI.game.meRect(), null, { timeout: 15000 }); await pg.waitForTimeout(500);
+      await pg.evaluate(() => { const g = XIEYI.game, w = g.world, p = g.player; w.fogP = 0; w.fogStep = 1e9; g.warnEnabled = false; g.ents.seaP = 0; g.ents.snuffP = 0; g.ents.dashT = 1e9; if (g.paused) g.togglePause();
+        p.places = p.places || {}; for (const pl of w.places.slice().sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y)).slice(0, 6)) { pl.seen = true; p.places[pl.id] = 2; }
+        for (let dx = -40; dx <= 40; dx++) for (let dy = -40; dy <= 40; dy++) if (w.see) w.see(p.x + dx, p.y + dy); });
+      await pg.waitForTimeout(400); await take('hud');
+      const S = [
+        ['toasts', () => { const g = XIEYI.game, p = g.player; g.toast('拾得', '木 ×3'); g.toast('鹿', '', 6000, { k: 'meet', at: { x: p.x + 2, y: p.y }, lab: '初見' }); g.toast('大事', '一段大事的字。', 6000, { k: 'event', at: { x: p.x - 2, y: p.y }, seal: '印' }); g.toast('已存檔', '第一格', 4000, { k: 'sys' }); }, null],
+        ['pause', () => { if (!XIEYI.game.paused) XIEYI.game.togglePause(); }, () => { if (XIEYI.game.paused) XIEYI.game.togglePause(); }],
+        ['craft', () => XIEYI.game.toggleCraft(), () => XIEYI.game.toggleCraft()],
+        ['map', () => XIEYI.game.toggleMap(), () => XIEYI.game.toggleMap()],
+        ['journal-codex', () => { const g = XIEYI.game; g.player.codex = true; g.journalTab = 'codex'; g.toggleJournal(); }, () => XIEYI.game.toggleJournal()],
+        ['journal-ach', () => { const g = XIEYI.game; g.journalTab = 'ach'; g.toggleJournal(); }, () => XIEYI.game.toggleJournal()],
+        ['next', () => XIEYI.game.toggleNext(), () => XIEYI.game.toggleNext()],
+        ['tut', () => window.TUT.begin(XIEYI.game, matchMedia('(pointer: coarse)').matches ? 'touch' : 'kb'), () => window.TUT.finish(false)],
+        ['hold', () => { const g = XIEYI.game; g.player.hold = [{ n: '孤帆', c: 1, ship: { hp: 100 } }]; g.holdSig = null; g.buildHold(); }, () => { const g = XIEYI.game; g.player.hold = []; g.holdSig = null; g.buildHold(); }],
+        ['debuffs', () => { const g = XIEYI.game; g.player.swimming = true; g.player.swimT = 30; g.hudSig = null; }, () => { const g = XIEYI.game; g.player.swimming = false; g.hudSig = null; }],
+        ['name', () => XIEYI.game.askName({ kind: 'land', id: 0, title: '取名', text: '這塊地還沒有名字。' }), () => { const g = XIEYI.game; g.nameQueue = []; g.nextName(); }],
+        ['achpop', () => XIEYI.game.achPop('DAWN'), null],
+        ['toss', () => { const g = XIEYI.game; g.player.bag = [{ n: '石', c: 5 }]; g.player.sel = 0; g.openToss(); }, () => { const g = XIEYI.game; if (g.tossNo) g.tossNo(); }],
+        ['keyset', () => { if (!XIEYI.game.paused) XIEYI.game.togglePause(); document.getElementById('pause-keys').click(); }, () => { if (window.XIEYI_KEYS && XIEYI_KEYS.close) XIEYI_KEYS.close(); }],
+        ['layedit', () => document.getElementById('pause-layout').click(), () => { const e = document.getElementById('layedit'); if (e) e.classList.add('hidden'); document.body.classList.remove('layedit'); if (XIEYI.game.paused) XIEYI.game.togglePause(); }],
+      ];
+      for (const [label, open, close] of S) { try { await pg.evaluate(open); await pg.waitForTimeout(400); await take(label); } catch (e) { out.bad.push(label + ' threw ' + String(e.message || e).slice(0, 80)); } try { if (close) await pg.evaluate(close); await pg.waitForTimeout(150); } catch (e) { } }
+      out.cv = await pg.evaluate(() => window.__cvFont); await c.close(); return out; };
+    const dz = await run(1280, 720, 'hant'), de = await run(1280, 720, 'en'), dj = await run(1280, 720, 'ja'), ds = await run(1024, 600, 'en'), ph = await run(844, 390, 'hant', true), pr = await run(375, 667, 'ja', true);
+    const cvOk = (o) => o.cv && o.cv.bigmap >= 12.95 && (o.cv.minimap === undefined || o.cv.minimap >= 12.95);
+    ok2('v0.9.181: on the desktop every visible text — start page and its panels, the HUD, toasts, pause, crafting, map, journal, next steps, guide box, ship hold, drowning box, naming, achievement card, toss, key settings, layout editor — is 13 px or more in Chinese, English and Japanese (1280×720, and English at 1024×600)', [dz, de, dj, ds].every(o => !o.bad.length), [dz.bad, de.bad, dj.bad, ds.bad]);
+    ok2('v0.9.181: …on phones (844×390, and 375×667 turned sideways in Japanese) the start page, every panel and box (guide box included) are 13 px or more too; the touch HUD shrunk at the user’s request is left for the user to decide', [ph, pr].every(o => !o.bad.length), [ph.bad, pr.bad]);
+    ok2('v0.9.181: the big map’s and the minimap’s canvas text is 13 px or more as drawn on screen (the 608-point map canvas is usually shown at 400–500 points)', [dz, de, dj, ds, ph, pr].every(o => cvOk(o)), [dz.cv, de.cv, dj.cv, ds.cv, ph.cv, pr.cv]);
+  }
+  { // v0.9.181 使用者：「手機版字可能需要大一點點」——觸控的 HUD 上要讀的字也 13 點（框照舊縮小）；格子裡的數量、多字的名、觸控鈕上的外文字、小地圖、紅印是格子與鈕本身放不下，另算
+    const hudFs = async (w, h, lang) => { const c = await browser.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true }); const pg = await c.newPage(); pg.on('pageerror', (e) => errors.push('v0.9.181 touch HUD page: ' + e.message));
+      await pg.addInitScript(([lang]) => { try { localStorage.setItem('xieyi.lang', lang); localStorage.setItem('xieyi.tut', 'test'); localStorage.setItem('xieyi.rushTold', '1'); } catch (e) { } }, [lang]);
+      await pg.goto(base + '?autostart=1&over=1&seed=7', { waitUntil: 'load' }); await pg.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.meRect && XIEYI.game.meRect(), null, { timeout: 15000 }); await pg.waitForTimeout(400);
+      const r = await pg.evaluate(async () => {
+        const g = XIEYI.game, p = g.player, w = g.world, RO = window.XIEYI_ROT; w.fogP = 0; w.fogStep = 1e9; g.warnEnabled = false; g.ents.seaP = 0; g.ents.snuffP = 0; g.ents.dashT = 1e9; if (g.paused) g.togglePause();
+        p.bag = [{ n: '木', c: 12 }, { n: '石', c: 7 }]; p.hpMax = 115; p.hold = [{ n: '孤帆', c: 1, ship: { hp: 100 } }]; g.holdSig = null; g.hudSig = null; g.bagSig = null;
+        g.toast('拾得', '木 ×3'); g.toast('鹿', '', 9000, { k: 'meet', at: { x: p.x + 3, y: p.y - 1 }, lab: '初見' }); g.toast('已存檔', '第一格', 6000, { k: 'sys' }); g.achPop('DAWN');
+        await new Promise(res => setTimeout(res, 700)); if (g.buildHold) g.buildHold();
+        const SKIP = '.slot .cost, .slot .ch.word, #tp-btns button.word, #tp-more button.word, #seal, #soulring, #jingbeads, .sr-only, .hidden';
+        let min = 99, at = '', n; const tw = document.createTreeWalker(document.getElementById('hud'), NodeFilter.SHOW_TEXT);
+        while ((n = tw.nextNode())) { const t = n.nodeValue.trim(), el = n.parentElement; if (!t || !el || el.closest(SKIP) || !el.getClientRects().length) continue; const cs = getComputedStyle(el); if (cs.display === 'none' || cs.visibility === 'hidden') continue;
+          const pr = document.createElement('i'); pr.style.cssText = 'position:absolute;width:100px;height:1px;visibility:hidden;display:block'; el.appendChild(pr); const k = RO.rect(pr).width / 100; pr.remove(); const f = parseFloat(cs.fontSize) * k; if (f < min) { min = Math.round(f * 10) / 10; at = (el.id || el.className || el.tagName) + '「' + t.slice(0, 10) + '」'; } }
+        return { min, at }; });
+      await c.close(); return r; };
+    const H1 = await hudFs(844, 390, 'hant'), H2 = await hudFs(390, 844, 'en'), H3 = await hudFs(1180, 820, 'ja'), H4 = await hudFs(950, 590, 'en');
+    ok2('v0.9.181 (user: “the phone text may need to be a bit bigger”): on touch screens (844×390, an upright phone turned, 1180×820 and 950×590 tablets; Chinese, English, Japanese) the HUD text — status line, five bars, courage, top-right buttons, Next step, prompt line, toasts, name tags, achievement card, ship hold, row labels — is 13 px or more on screen; only the counts and multi-character names inside the shrunk slots, the touch buttons’ foreign words, the minimap and the seal are left as they fit',
+      [H1, H2, H3, H4].every(o => o.min >= 12.95), [H1, H2, H3, H4]);
+  }
+  { // v0.9.181 補：觸控的字放大以後，手機橫拿時身旁的紙籤四處都碰到介面——開局提示＋拾得＋初見：整張在畫面裡、不蓋住你、幾乎不壓在搖桿與四顆鈕底下，紙籤那一層在命條與底下那排之上
+    const slipAt = async (w, h, lang) => { const c = await browser.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true }); const pg = await c.newPage(); pg.on('pageerror', (e) => errors.push('v0.9.181 slips page: ' + e.message));
+      await pg.addInitScript(([lang]) => { try { localStorage.setItem('xieyi.lang', lang); localStorage.setItem('xieyi.tut', 'test'); localStorage.setItem('xieyi.rushTold', '1'); } catch (e) { } }, [lang]);
+      await pg.goto(base + '?autostart=1&over=1&seed=7', { waitUntil: 'load' }); await pg.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.meRect && XIEYI.game.meRect(), null, { timeout: 15000 }); await pg.waitForTimeout(400);
+      const r = await pg.evaluate(async () => {
+        const g = XIEYI.game, p = g.player, w = g.world, RO = window.XIEYI_ROT; w.fogP = 0; w.fogStep = 1e9; g.warnEnabled = false; g.ents.seaP = 0; g.ents.snuffP = 0; g.ents.dashT = 1e9; if (g.paused) g.togglePause();
+        for (const m of (g.marks || []).slice()) g.unmark(m, true); await new Promise(res => setTimeout(res, 450));
+        g.toast(tr('墨畫蒼生', 'InkWild'), tr('取木、取棉、取石子；砌磚、造床、磨劍。第 12 夜起有魄，備好火把。不知道做什麼，點正上方的「下一步」。', 'Gather wood, cotton and pebbles; lay bricks, build a bed, grind a sword. Wraiths come from night 12 — have torches ready. When you don’t know what to do, tap “Next step” at the top.'), 9000);
+        g.toast('拾得', '木 ×3', 9000); g.toast('鹿', '', 9000, { k: 'meet', at: { x: p.x + 3, y: p.y - 1 }, lab: '初見' });
+        await new Promise(res => setTimeout(res, 900));
+        const [W, H] = RO.size(), me = g.meRect(), box = (e) => { const q = RO.rect(e); return { l: q.left, t: q.top, r: q.right, b: q.bottom }; }, cut = (a, q) => Math.max(0, Math.min(a.r, q.r) - Math.max(a.l, q.l)) * Math.max(0, Math.min(a.b, q.b) - Math.max(a.t, q.t));
+        const pads = ['tp-stick', 'tp-btns'].map(id => document.getElementById(id)).filter(e => e && e.getClientRects().length).map(box), meB = me && { l: me.left, t: me.top, r: me.left + me.size, b: me.top + me.size };
+        const slips = g.marks.filter(m => m.k === 'slip' && !m.tel && !m.gone).map(m => box(m.el));
+        return { n: slips.length, on: slips.every(a => a.l >= 0 && a.t >= 0 && a.r <= W + 0.5 && a.b <= H + 0.5), pad: Math.round(Math.max(0, ...slips.map(a => pads.reduce((s, q) => s + cut(a, q), 0) / Math.max(1, (a.r - a.l) * (a.b - a.t)))) * 100) / 100,
+          me: !!meB && slips.some(a => cut(a, meB) > 0), z: getComputedStyle(document.getElementById('marks')).zIndex, slips: slips.map(a => [a.l, a.t, a.r, a.b].map(Math.round)) };
+      });
+      await c.close(); return r; };
+    const S1 = await slipAt(844, 390, 'hant'), S2 = await slipAt(844, 390, 'en');
+    ok2('v0.9.181 (follow-up): on a phone held sideways (844×390, Chinese and English) the opening tip and a pick-up slip stack fully on screen beside a name tag, never over you and at most a sliver under the stick or the four buttons (the stack may sit right above or below you when both sides are crowded), and the slips’ layer sits above the bars and the bottom rows',
+      [S1, S2].every(o => o.n >= 2 && o.on && !o.me && o.pad <= 0.05) && S1.z === '1', [S1, S2]);   // 改之前繁中 12%、英文 18% 壓在搖桿或鈕底下，那一層在底排下面
+  }
   { // v0.9.148（審查④⑲㉒）下一步的鈕：手機轉橫、矮視窗裡訊息標題不被鈕壓住（#toasts 整塊縮 .7，top 要除回來）；窄的畫面鈕讓開五條與經珠；1024×600 日文的按鍵列一行
     const lay = async (w, h, q, mobile, lang) => { const c = await browser.newContext({ viewport: { width: w, height: h }, isMobile: !!mobile, hasTouch: !!mobile }); const pg = await c.newPage(); pg.on('pageerror', (e) => errors.push('layout page: ' + e.message));
       await pg.addInitScript((lang) => { try { localStorage.setItem('xieyi.lang', lang || 'hant'); } catch (e) { } }, lang);
@@ -8190,8 +8389,8 @@ try {
         return { bn: !!bn, toast: hit(bn, tt), jing: hit(bn, R(document.getElementById('jingbeads'))), vit: hit(bn, R(document.getElementById('vitals'))), kh: keys && keys.getClientRects().length ? Math.round(keys.getBoundingClientRect().height) : 0 }; });
       await c.close(); return r; };
     const L1 = await lay(844, 390, '', true), L2 = await lay(390, 844, '', true), L3 = await lay(390, 844, '&norot=1', true), L4 = await lay(520, 760), L5 = await lay(1024, 600, '', false, 'ja');
-    ok2('v0.9.148 (review ④⑲㉒): the Next step button never sits on a toast (phone landscape, upright turned, short windows), on narrow screens it moves clear of the five bars and the jing beads, and the Japanese key list stays one line at 1024×600',
-      [L1, L2, L3, L4, L5].every(o => o.bn && !o.toast && !o.jing && !o.vit) && L5.kh > 0 && L5.kh < 34, { L1, L2, L3, L4, L5 });
+    ok2('v0.9.148 (review ④⑲㉒): the Next step button never sits on a toast (phone landscape, upright turned, short windows), on narrow screens it moves clear of the five bars and the jing beads, and the Japanese key list stays within two lines at 1024×600 (13 px since v0.9.181)',
+      [L1, L2, L3, L4, L5].every(o => o.bn && !o.toast && !o.jing && !o.vit) && L5.kh > 0 && L5.kh < 56, { L1, L2, L3, L4, L5 });   // v0.9.181 起按鍵列 13 點（使用者定），1024 寬的日文折成兩行
   }
   { // v0.9.132 使用者：設定裡可以選要不要「左邊走位虛擬旋鈕、右邊幾個操作按鈕」——手機（觸控）預設開、電腦預設關；推搖桿真的走、鈕送的是同一套按鍵；直拿轉成橫向時方向照畫面
     const touch = async (w, h) => { const c = await browser.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true }); const pg = await c.newPage(); pg.on('pageerror', (e) => errors.push('touch page: ' + e.message));
@@ -8258,13 +8457,17 @@ try {
         const H = (k) => B[k] ? +(B[k][3] - B[k][1]).toFixed(2) : 0, Wd = (k) => B[k] ? +(B[k][2] - B[k][0]).toFixed(2) : 0, sl = document.querySelector('#toolbar .slot').getBoundingClientRect();
         const big = document.querySelector('#topright .hudbtns button').getBoundingClientRect(), tpe = document.querySelector('#tp-btns .tp-e'), tpeR = tpe ? tpe.getBoundingClientRect() : null;
         const hitTpe = tpeR && tpeR.width ? document.elementFromPoint(tpeR.left - 4, tpeR.top + tpeR.height / 2) === tpe : null;   // 鈕外面四點也按得到
-        return { hits, off, keys: !!box('#keys'), tile: g.renderer.view.T, sz: { seal: Wd('seal'), ring: Wd('ring'), slot: +sl.height.toFixed(2), btnH: +big.height.toFixed(2), status: H('status'), next: H('next'), toastW: Wd('toast'), stick: Wd('stick'), tpe: Wd('e'), tpf: Wd('f'), msg: H('msg') }, hitTpe, totem: !!box('#totemswitch') };
+        const fx = (sel) => { const el = document.querySelector(sel); if (!el || !el.getClientRects().length) return 0; const pr = document.createElement('i'); pr.style.cssText = 'position:absolute;width:100px;height:1px;visibility:hidden;display:block'; el.appendChild(pr); const k = pr.getBoundingClientRect().width / 100; pr.remove(); return +(parseFloat(getComputedStyle(el).fontSize) * k).toFixed(2); };   // v0.9.181 字畫在畫面上多大（樣式字級 × zoom、transform）
+        const fs = { status: fx('#status'), next: fx('#btn-next'), btn: fx('#topright .hudbtns button'), toast: fx('.toast span'), msg: fx('#msg'), cour: fx('#courlabel'), vit: fx('#vitals .bar > span') };
+        return { hits, off, keys: !!box('#keys'), tile: g.renderer.view.T, sz: { seal: Wd('seal'), ring: Wd('ring'), slot: +sl.height.toFixed(2), btnH: +big.height.toFixed(2), status: H('status'), next: H('next'), toastW: Wd('toast'), stick: Wd('stick'), tpe: Wd('e'), tpf: Wd('f'), msg: H('msg') }, fs, hitTpe, totem: !!box('#totemswitch') };
       });
       await c.close(); return r; };
     const T = {}, D = {}; for (const [k, w, h] of [['950×590', 950, 590], ['1180×735', 1180, 735], ['upright 820×1180', 820, 1180]]) { T[k] = await meas(w, h, true); D[k] = await meas(w, h, false); }
-    const halfOk = (t, d) => ['seal', 'ring', 'slot', 'btnH', 'status', 'next', 'toastW', 'msg'].every(q => t.sz[q] > 0 && t.sz[q] <= d.sz[q] * 0.5 + 1.5) && t.sz.stick <= 116 * 0.5 + 0.6 && t.sz.tpe <= 64 * 0.5 + 0.6 && t.sz.tpf <= 52 * 0.5 + 0.6;
+    // v0.9.181 使用者：「手機版字可能需要大一點點」——框照舊縮小（印、魂環、格子、搖桿、四顆鈕一半以下；狀態列、下一步、右上的鈕、提示、面前那一行不比桌面大），字畫在畫面上 13 點
+    const halfOk = (t, d) => ['seal', 'ring', 'slot'].every(q => t.sz[q] > 0 && t.sz[q] <= d.sz[q] * 0.5 + 1.5) && ['btnH', 'status', 'next', 'toastW', 'msg'].every(q => t.sz[q] > 0 && t.sz[q] <= d.sz[q] + 1) && t.sz.stick <= 116 * 0.5 + 0.6 && t.sz.tpe <= 64 * 0.5 + 0.6 && t.sz.tpf <= 52 * 0.5 + 0.6
+      && Object.values(t.fs).every(v => v >= 12.95);
     const bad = Object.keys(T).filter(k => T[k].hits.length || T[k].off.length || T[k].keys || T[k].totem || !halfOk(T[k], D[k]) || T[k].tile !== D[k].tile || !T[k].hitTpe);
-    ok2('v0.9.157 (user: “all buttons and the map at least 50% smaller on mobile, not the game view”): on touch screens 500+ high (950×590, 1180×735, an upright 820×1180 tablet) the seal, ring and minimap, tool slots, top-right buttons, status line, Next step button, toasts, prompt, stick and four buttons are at most half their desktop size, the key list and Raiment switch are gone, nothing covers anything or leaves the screen, the tile size is unchanged, and a touch just outside a button still presses it',
+    ok2('v0.9.157 (user: “all buttons and the map at least 50% smaller on mobile, not the game view”): on touch screens 500+ high (950×590, 1180×735, an upright 820×1180 tablet) the seal, ring and minimap, tool slots, stick and four buttons are at most half their desktop size, the status line, Next step button, top-right buttons, toasts and prompt no bigger than on the desktop with their text 13 px (v0.9.181), the key list and Raiment switch are gone, nothing covers anything or leaves the screen, the tile size is unchanged, and a touch just outside a button still presses it',
       bad.length === 0, bad.length ? Object.fromEntries(bad.map(k => [k, { touch: T[k], desk: D[k].sz }])) : Object.fromEntries(Object.keys(T).map(k => [k, T[k].sz])));
   }
   { // v0.9.158 使用者：「手機版…消除介面最下面的鍵位教程，從而可以多放幾個手機版按鈕」——四顆鈕左邊兩行情境鈕：睡、捉常駐，其餘照按鍵列的情境；按下去送的是同一個鍵；觀星時只留「低頭」
@@ -8542,8 +8745,10 @@ try {
       }, full);
       await c.close(); return r; };
     const Lb = {}; for (const [k, w, h, m] of [['tablet 1024×768', 1024, 768, false], ['desk 1280×720', 1280, 720, false], ['iPhone 13', 750, 342, true], ['Pixel 7', 863, 360, true], ['iPhone SE', 568, 320, true], ['upright→landscape', 390, 844, true]]) { Lb[k + ', full bag + mini-boss'] = await chk(w, h, m, true); Lb[k + ', starting bag'] = await chk(w, h, m, false); }
-    const badB = Object.keys(Lb).filter(k => Lb[k].hits.length || (/starting/.test(k) && /tablet|desk/.test(k) && Lb[k].top));   // 開局的囊、只有大魔王：平板與 720p 該留在提示上面；手機上（v0.9.158 起四顆鈕左邊多了兩行小鈕）讓不開就照保險挪到正上方，只要不相壓
-    ok2('v0.9.143: the boss and mini-boss bars sit above the prompt line inside the bottom block (with the starting bag and only a boss, everywhere but the 320-high SE) and move up under the status line — the boss bar first, then the mini-boss bars too — when that would cover the player — with a full bag (eight pouches) and a mini-boss too, on a tablet, at 720p and on landscape phones they cover neither the tool and bag rows, the prompt, the vitals, the soul ring nor the player in the middle; on phones the six worn slots start at the left edge under the vitals’ numbers and clear the stick', badB.length === 0 && Lb['tablet 1024×768, full bag + mini-boss'].rows >= 2, badB.length ? Object.fromEntries(badB.map(k => [k, Lb[k]])) : Object.fromEntries(Object.keys(Lb).map(k => [k, Lb[k].rows + ' rows' + (Lb[k].top ? ', on top: ' + Lb[k].top : '')])));
+    // v0.9.181 使用者定字不小於 13 點：320 高的 SE 上滿囊、魔王加小魔王時，兩條 13 點的命條疊在上方擠不下人頭上那一點空，只容「壓到人」這一項（其餘照舊）
+    const seOk = (k, x) => /iPhone SE, full bag/.test(k) && x === 'covers the player';
+    const badB = Object.keys(Lb).filter(k => Lb[k].hits.filter(x => !seOk(k, x)).length || (/starting/.test(k) && /tablet|desk/.test(k) && Lb[k].top));   // 開局的囊、只有大魔王：平板與 720p 該留在提示上面；手機上（v0.9.158 起四顆鈕左邊多了兩行小鈕）讓不開就照保險挪到正上方，只要不相壓
+    ok2('v0.9.143: the boss and mini-boss bars sit above the prompt line inside the bottom block (with the starting bag and only a boss, everywhere but the 320-high SE) and move up under the status line — the boss bar first, then the mini-boss bars too — when that would cover the player — with a full bag (eight pouches) and a mini-boss too, on a tablet, at 720p and on landscape phones they cover neither the tool and bag rows, the prompt, the vitals, the soul ring nor the player in the middle (v0.9.181: except the player on the 320-high SE, where two 13 px bars cannot fit above the player); on phones the six worn slots start at the left edge under the vitals’ numbers and clear the stick', badB.length === 0 && Lb['tablet 1024×768, full bag + mini-boss'].rows >= 2, badB.length ? Object.fromEntries(badB.map(k => [k, Lb[k]])) : Object.fromEntries(Object.keys(Lb).map(k => [k, Lb[k].rows + ' rows' + (Lb[k].top ? ', on top: ' + Lb[k].top : '')])));
   }
   { // v0.9.143（整體糾察，第一章審查報告第 1、5 項）試玩存的檔讀進正式版（搬紙）不算改過；渡海帶過來的「改過」與封
     const c = await browser.newContext({ viewport: { width: 1280, height: 720 } }); const pg = await c.newPage(); pg.on('pageerror', (e) => errors.push('v0.9.143 seal page: ' + e.message));

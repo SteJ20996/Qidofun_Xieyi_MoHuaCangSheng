@@ -34,7 +34,7 @@
     '果': '#c9654a', '灶': '#d9593c', '鼎': '#b4452c', '包': '#2a2724', '囊': '#5a3e2b', '煤': '#2a2724', '鐵': '#8a5a3a', '網': '#5a86a8', '罟': '#4f7a9c', '罾': '#446e90', '路': '#c9b27a', '門': '#9a7a55', '井': '#4a6f8f',
     '棉': '#e8e2d0', '礫': '#b9b4a8', '磚': '#9a5a40', '甓': '#5b6770', '窯': '#b4452c', '甕': '#7a5a3a', '缸': '#4f7a8a', '墟': '#8a8378', '窗': '#c09a6a', '沼': '#6b6a3c', '棧': '#9a6b45', '床': '#a06a4a', '漁': '#5a86a8', '麻': '#a9b07a', '偶': '#b08a5a', '櫃': '#7a4e2d', '舟': '#7a4e2d',
     '塔': '#2a2724', '寺': '#5a3e2b', '船': '#5a3e2b', '泉': '#4a6f8f', '墓': '#6e6c75', '洞': '#2a2724', '燈': '#e0a020',
-    '漠': '#e3cf98', '丘': '#d6bb7a', '池': '#5f9cc0', '棗': '#7d9a55', '熔': '#d2502a', '岩': '#5d5a62', '燧': '#2a2622', '曜': '#2b2133', '川': '#5f9cc0', '湖': '#5a92b8', '湯': '#8cc3d0', '窟': '#3a3028',   // v0.7
+    '漠': '#e3cf98', '丘': '#d6bb7a', '池': '#5f9cc0', '棗': '#7d9a55', '棠': '#a0603a', '熔': '#d2502a', '岩': '#5d5a62', '燧': '#2a2622', '曜': '#2b2133', '川': '#5f9cc0', '湖': '#5a92b8', '湯': '#8cc3d0', '窟': '#3a3028',   // v0.7
     '苗': '#8fb06a', '秀': '#b5b05a', '稻': '#d9b54a', '黍': '#d9b54a', '稷': '#d9b54a', '麥': '#d9b54a', '菽': '#d9b54a', '穗': '#cdbb88', '籬': '#8a6a45', '扉': '#8a6a45'   // v0.9.18 五穀、籬
   };
 
@@ -883,7 +883,7 @@
         if (c.x + 2 < x0 || c.x - 2 > x1 || c.y + 2 < y0 || c.y - 2 > y1) continue;
         this.drawShip(ox + c.x * T, oy + c.y * T, rec, now, g.shipSkulls(rec).length > 0);
       }
-      // —— 海上的傳送點（v0.8.27 第三版）：水面上一個「津」，點亮的墨色、沒點亮的淡
+      // —— 海上的遁門（v0.8.27 第三版；v0.9.203 第八版的海津在岸上、是地上的字，這裡只畫舊存檔海上的）：水面上一個「津」，點亮的墨色、沒點亮的淡
       if (G.GEN >= 3) for (const gt of G.gateNet(world.seed).list) {
         if (gt.type !== 'sea' || gt.x < x0 || gt.x > x1 || gt.y < y0 || gt.y > y1) continue;
         const lit = !!(g.player.gates || {})['n:' + gt.id], gx = ox + gt.x * T + T / 2, gy = oy + gt.y * T + T / 2;
@@ -1134,6 +1134,11 @@
         { const gy = py - (p.sailing ? T * 0.12 : 0) + (p.swimming ? T * 0.12 + Math.sin(now * 3) * 2 : 0);   // v0.8.21 使用者定：斃了共工又拿到隱藏成就「服了？服了！」，回到大陸以後「人」是動態的金色（p.gold；共工還沒做，先畫好）
           if (p.gold) this.drawGoldGlyph('人', px, gy, T * 1.18, rot, now); else this.drawGlyph('人', G.INK.black, px, gy, T * 1.18, rot, p.reviveT > 0 ? 0.45 + 0.4 * Math.abs(Math.sin(now * 7)) : p.swimming ? 0.8 : 1); }   // 逍遙站起來那三息不受傷：人字一明一暗（v0.9.65）
         ctx.save(); ctx.fillStyle = G.INK.red; ctx.beginPath(); ctx.arc(px + T * 0.34, py + T * 0.36, T * 0.07, 0, 7); ctx.fill(); ctx.restore();
+        if (p.dun && g.dunFrac) {   // v0.9.203 隨處遁：站定那三息，身旁一圈朱墨照進度畫滿，右上角一個「遁」
+          const f = g.dunFrac(); ctx.save(); ctx.lineWidth = Math.max(2, T * 0.08); ctx.strokeStyle = 'rgba(28,26,23,0.18)'; ctx.beginPath(); ctx.arc(px, py, T * 0.95, 0, 7); ctx.stroke();
+          ctx.strokeStyle = G.INK.red; ctx.globalAlpha = 0.85; ctx.beginPath(); ctx.arc(px, py, T * 0.95, -Math.PI / 2, -Math.PI / 2 + f * Math.PI * 2); ctx.stroke(); ctx.restore();
+          this.drawGlyph('遁', G.INK.red, px + T * 0.95, py - T * 0.95, T * 0.5, 0, 0.6 + 0.3 * f);
+        }
       }
       // —— 撒網的網影：手裡拿著網、站在水邊，淺色畫出撒得到的格子（還沒撒）
       {
@@ -1426,7 +1431,7 @@
         m.fillRect(i * px, j * px, px + 0.5, px + 0.5);
       }
       m.font = Math.ceil(13 * S / Math.max(1, this.mini.clientWidth || S)) + 'px ' + FONT; m.textAlign = 'center'; m.textBaseline = 'middle'; m.fillStyle = '#1c1a17';   // v0.9.181 小地圖的地標字 11 → 13 點（照畫在畫面上的大小：畫布 150 點、扣掉框只剩 146）
-      for (const pl of g.world.places) {
+      for (const pl of (g.world.cuns || []).length ? g.world.places.concat(g.world.cuns) : g.world.places) {   // v0.9.204 外面的村也標
         if (!pl.seen) continue;
         const i = pl.x + (pl.w - 1) / 2 - p.x + half, j = pl.y + (pl.h - 1) / 2 - p.y + half;
         if (i < 0 || j < 0 || i >= N || j >= N) continue;
@@ -1469,11 +1474,14 @@
       let x0 = -G.HOME_R, y0 = -G.HOME_R, x1 = G.HOME_R, y1 = G.HOME_R;
       for (const k of w.explored.keys()) { const [cx, cy] = U.unkey(k); x0 = Math.min(x0, cx * CHK); y0 = Math.min(y0, cy * CHK); x1 = Math.max(x1, cx * CHK + CHK - 1); y1 = Math.max(y1, cy * CHK + CHK - 1); }
       x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); x1 = Math.max(x1, p.x); y1 = Math.max(y1, p.y);
+      for (const t of Object.values(p.gates || {}).concat(p.pavilion ? [p.pavilion] : [])) { x0 = Math.min(x0, t.x - 8); y0 = Math.min(y0, t.y - 8); x1 = Math.max(x1, t.x + 8); y1 = Math.max(y1, t.y + 8); }   // v0.9.203 點亮過的遁門都在圖上，點得到
       const az = (p.scaleTaken || p.azure) && g.azure;   // 拿到青鱗以後，東海青龍的所在也畫進來（v0.8）
       if (az) { x0 = Math.min(x0, az.x - 12); y0 = Math.min(y0, az.y - 12); x1 = Math.max(x1, az.x + 12); y1 = Math.max(y1, az.y + 12); }
       const heard = G.zones(w.seed).filter(z => (p.nestHints || {})[z.id] && !(p.zones || {})[z.id]);   // v0.8.19 聽說了、還沒到過的巢穴：畫一圈，圖也拉大到看得見
       const foc = g.mapFocus ? G.zones(w.seed).find(z => z.id === g.mapFocus) : null;   // v0.9.8 主動指路：點了的那一處也拉進圖裡
       for (const z of foc ? heard.concat([foc]) : heard) { const r = (z.ext || z.r) + 10; x0 = Math.min(x0, z.x - r); y0 = Math.min(y0, z.y - r); x1 = Math.max(x1, z.x + r); y1 = Math.max(y1, z.y + r); }
+      const rum = (p.rumors || []).filter(r => !r.found);   // v0.9.204 信帶回的傳聞：虛線圈，圖也拉大到看得見
+      for (const r of rum) { x0 = Math.min(x0, r.cx - r.r - 6); y0 = Math.min(y0, r.cy - r.r - 6); x1 = Math.max(x1, r.cx + r.r + 6); y1 = Math.max(y1, r.cy + r.r + 6); }
       let N = Math.min(2 * G.WORLD_R, Math.ceil(Math.max(x1 - x0, y1 - y0) * 1.06) + 8), ox = Math.round((x0 + x1) / 2 - N / 2), oy = Math.round((y0 + y1) / 2 - N / 2);
       const zm = Math.pow(2, g.mapZoom || 0), fitN = N;   // v0.8.24 使用者要的放大縮小：第 0 檔看得到走過的全部，每放大一檔範圍減半；放大時以你為中心（拖曳、方向鍵挪 g.mapPan）
       if (zm > 1) { N = Math.max(MAP_MIN_N, Math.round(fitN / zm)); const pan = g.mapPan || { x: 0, y: 0 }; ox = Math.round(p.x + pan.x - N / 2); oy = Math.round(p.y + pan.y - N / 2); }
@@ -1508,17 +1516,25 @@
       m.textAlign = 'center'; m.textBaseline = 'middle';
       // 外島：登上過的寫島名（v0.7）
       for (const id in (p.isles || {})) { const [ci, cj] = U.unkey(id), isl = G.isleAt(ci, cj, w.seed); if (!isl) continue; m.font = F(5, 13); m.fillStyle = 'rgba(28,26,23,0.8)'; m.fillText(LN(isl.name), X(isl.cx), Y(isl.cy - isl.R * 0.85)); }
-      // v0.8.27 第三版：登上過的陸塊寫玩家取的名字；點亮的傳送點畫一個小圈
+      // v0.8.27 第三版：登上過的陸塊寫玩家取的名字；點亮的遁門畫一個小圈
       if (G.GEN >= 3) {
         const ms = G.masses(w.seed).list; m.font = F(7, 14); m.fillStyle = 'rgba(28,26,23,0.82)';
         for (const id in (p.masses || {})) { const mm = ms[id]; if (mm) m.fillText(LN(g.massName(+id)), X(mm.cx), Y(mm.cy)); }
-        for (const k in (p.gates || {})) { const t = p.gates[k]; m.save(); m.fillStyle = t.water ? 'rgba(30,70,110,0.85)' : 'rgba(46,110,58,0.9)'; m.beginPath(); m.arc(X(t.x + 0.5), Y(t.y + 0.5), Math.max(2.5, px * 1.5), 0, 7); m.fill(); m.restore(); }
+        for (const k in (p.gates || {})) { const t = p.gates[k]; m.save(); m.fillStyle = t.water || t.shore ? 'rgba(30,70,110,0.85)' : 'rgba(46,110,58,0.9)'; m.beginPath(); m.arc(X(t.x + 0.5), Y(t.y + 0.5), Math.max(3.5, px * 1.5), 0, 7); m.fill(); m.restore(); }   // v0.9.203 點得到：大一點
+        if (p.pavilion) { m.save(); m.fillStyle = 'rgba(138,58,42,0.9)'; m.fillRect(X(p.pavilion.x + 0.5) - 3.5, Y(p.pavilion.y + 0.5) - 3.5, 7, 7); m.restore(); }   // 惜字亭也遁得到
+        const pk = g.mapPick ? (g.mapPick === 'home' ? p.pavilion : (p.gates || {})[g.mapPick]) : null;
+        if (pk) { const kx = X(pk.x + 0.5), ky = Y(pk.y + 0.5); m.save(); m.strokeStyle = 'rgba(180,57,42,0.95)'; m.lineWidth = 2.5; m.beginPath(); m.arc(kx, ky, 11, 0, 7); m.stroke(); m.setLineDash([4, 4]); m.lineWidth = 1.5; m.beginPath(); m.moveTo(X(p.x + 0.5), Y(p.y + 0.5)); m.lineTo(kx, ky); m.stroke(); m.restore(); }   // v0.9.203 選著的那處：朱圈＋從你這裡一條虛線
       }
       // 四方地界：到過的寫名字，水的藍字、陸的赭字（v0.8.4）
       for (const z of G.zones(w.seed)) {
         if (!(p.zones || {})[z.id]) continue;
         const wet = z.type === 'deep' || z.type === 'lake', dy = z.type === 'lake' ? 0 : z.type === 'deep' ? -18 : z.type === 'peak' ? -z.r * 0.8 : -(z.r + 16);
         m.font = F(z.type === 'peak' ? 9 : 6, 13); m.fillStyle = wet ? 'rgba(30,70,110,0.85)' : 'rgba(122,52,34,0.85)'; m.fillText(LN(z.name), X(z.x + 0.5), Y(z.y + dy));
+      }
+      if (p.deng) { m.font = F(5, 13); m.fillStyle = 'rgba(52,96,44,0.88)'; for (const id in p.deng) { const d = p.deng[id]; m.fillText(LN('鄧林'), X(d[0] + 0.5), Y(d[1] - (G.DENG_R || 2) - 2)); } }   // v0.9.201 走進過的鄧林寫名字
+      for (const r of rum) {   // v0.9.204 傳聞：墨藍的虛線圈＋名字打問號（只是大概的位置）
+        m.save(); m.setLineDash([4, 6]); m.strokeStyle = 'rgba(52,72,104,0.6)'; m.lineWidth = 1.5; m.beginPath(); m.arc(X(r.cx + 0.5), Y(r.cy + 0.5), Math.max(6, r.r * px), 0, 7); m.stroke(); m.restore();
+        m.font = F(5, 13); m.fillStyle = 'rgba(52,72,104,0.78)'; m.fillText(window.EN && EN.ja ? r.ja + '？' : window.EN && EN.on ? r.en + '?' : L(r.name + '？'), X(r.cx + 0.5), Y(r.cy + 0.5));
       }
       for (const z of heard) {   // 聽說了的巢穴：虛線圈＋名字打問號
         m.save(); m.setLineDash([6, 6]); m.strokeStyle = 'rgba(122,52,34,0.6)'; m.lineWidth = 1.5; m.beginPath(); m.arc(X(z.x + 0.5), Y(z.y + 0.5), Math.max(6, (z.ext || z.r) * px), 0, 7); m.stroke(); m.restore();
@@ -1543,7 +1559,7 @@
       if (w.plaques && w.plaques.size) { m.font = F(2.6, 13); m.fillStyle = '#9b3a2a'; for (const [k, nm] of w.plaques) { const [x, y] = U.unkey(k); if (w.isSeen(x, y)) m.fillText(L(nm), X(x + 0.5), Y(y - 0.8)); } }   // 掛了匾的屋子寫屋名（v0.9.26）
       // 地標：大字 + 朱印名
       const k2 = Math.max(1, 3 / Math.max(px, 0.01));   // 拉遠時地標別縮到看不見
-      for (const pl of w.places) {
+      for (const pl of (w.cuns || []).length ? w.places.concat(w.cuns) : w.places) {   // v0.9.204 外面的村也標
         if (!pl.seen) continue;
         const cx = X(pl.x + pl.w / 2), cy = Y(pl.y + pl.h / 2), u = Math.max(px, 0.75);
         m.font = F(4.2, 13); m.fillStyle = pl.ch ? (DB[pl.ch].ink) : '#5a3e2b';

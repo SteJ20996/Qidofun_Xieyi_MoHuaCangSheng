@@ -81,6 +81,7 @@ const res = await page.evaluate(async ([S, F, RAW]) => {
   const setLang = (k) => { if (k === 'hant') { EN.set(''); I18N.set('hant'); } else EN.set(k); };
 
   ok('the demo runs on the demo paper (600×600, sixth generation) with one nearby isle', G.GEN === G.GEN_DEMO && G.WORLD_R === 300 && !!g.demo() && !!G.demoIsle(g.seed), { gen: G.GEN, R: G.WORLD_R });
+  ok('v0.9.204: the demo keeps only the home village (no villages over the sea, so no Xin, rumours or journeys)', !(w.cuns || []).length && !w.cunSites && g.cunVils().length === 1 && !(G.cunPair && G.cunPair(g.seed).length), { cuns: (w.cuns || []).length, sites: w.cunSites });
   { const mm = document.getElementById('minimap'), ring = document.getElementById('soulring'), r = mm && mm.getBoundingClientRect();   // v0.9.136 使用者回報右上角的地圖不見了
     ok('v0.9.136: the minimap shows in the top right; only the soul ring around it is put away', !!r && r.width > 40 && r.height > 40 && getComputedStyle(ring, '::before').display === 'none' && getComputedStyle(ring, '::after').display === 'none', r && { w: r.width, h: r.height }); }
   look('first frame');
@@ -217,7 +218,7 @@ ok('the demo save is written on the demo paper (gen 6) and marked as a demo save
     for (const k in G.ITEMS) o['I:' + k] = F(G.ITEMS[k], ['flavor', 'enFlavor', 'jaFlavor']);
     for (const k in G.DB) o['D:' + k] = F(G.DB[k], ['flavor', 'enFlavor', 'jaFlavor']);
     for (const r of G.RECIPES) o['R:' + r.id] = F(r, ['note', 'enNote', 'jaNote', 'demoNote', 'enDemoNote', 'jaDemoNote']);
-    for (const k in G.MEALS) o['M:' + k] = F(G.MEALS[k], ['text', 'enText', 'jaText']);
+    for (const k in G.MEALS) o['M:' + k] = [...F(G.MEALS[k], ['text', 'enText', 'jaText']), G.DEMO_NOT.indexOf(G.MEALS[k].dish) >= 0 ? 'demo-not' : ''];   // v0.9.201：第四欄記菜本身試玩拿不到
     return o; };
   const grab = async (url) => { const pg = await browser.newPage(); watch(pg); await pg.goto(url, { waitUntil: 'load' }); await pg.waitForFunction(() => window.G && window.G.ITEMS); const d = await pg.evaluate(dump); await pg.close(); return d; };
   const full = await grab(base + 'index.html'), raw = await grab(base + 'index.html?demo=1'), built = RAW ? null : await grab(pageUrl.replace(/[?&]$/, ''));
@@ -225,7 +226,7 @@ ok('the demo save is written on the demo paper (gen 6) and marked as a demo save
   const gone = []; for (const k of keys) { const f = full[k], r = raw[k]; if (!f || !r) continue; for (let i = 0; i < 3; i++) if (f[i].trim() && !r[i].trim()) gone.push(k + '#' + ['zh', 'en', 'ja'][i] + ': ' + f[i].slice(0, 60)); }
   ok('v0.10.15: no demo item, tile or recipe has its description trimmed away in zh, en or ja (the demo trim keeps the clauses that are about the demo)', !gone.length, gone.slice(0, 10));
   if (built) {
-    const diff = []; for (const k of [...keys, ...Object.keys(raw).filter(k => k.startsWith('M:'))]) { const r = raw[k], b = built[k]; if (!r) continue; if (!b) { diff.push(k + ': missing in the demo file'); continue; } for (let i = 0; i < r.length; i++) if (r[i] !== b[i]) diff.push(k + '#' + i + ': ' + JSON.stringify(r[i].slice(0, 50)) + ' → ' + JSON.stringify(b[i].slice(0, 50))); }
+    const diff = []; for (const k of [...keys, ...Object.keys(raw).filter(k => k.startsWith('M:'))]) { const r = raw[k], b = built[k]; if (!r) continue; if (!b) { if (r[3] !== 'demo-not') diff.push(k + ': missing in the demo file'); continue; }   /* v0.9.201：菜試玩拿不到（沙棠）的那一頓整條剪掉不算；留著的照舊逐欄比 */ for (let i = 0; i < r.length; i++) if (r[i] !== b[i]) diff.push(k + '#' + i + ': ' + JSON.stringify(r[i].slice(0, 50)) + ' → ' + JSON.stringify(b[i].slice(0, 50))); }
     ok('v0.10.15: every description the demo can show (items, tiles, recipes, meals; zh/en/ja) reads the same in the demo file as in the source with ?demo=1 (the cut only removes what the demo never shows)', !diff.length, diff.slice(0, 10));
   }
 }
@@ -240,7 +241,7 @@ if (!RAW || true) {
   await full.goto(base + 'index.html?slot=1&over=0', { waitUntil: 'load' }); await full.waitForTimeout(400);
   const cont = await full.evaluate(() => { const b = document.getElementById('btn-saves'); const txt = document.getElementById('saves') ? document.getElementById('saves').textContent : ''; return { txt: txt.slice(0, 300) }; });
   const r2 = await full.evaluate(() => new Promise((res) => { const card = [...document.querySelectorAll('.save-card')][0]; const load = card && [...card.querySelectorAll('button')].find(b => /讀這格|接著|Load|ロード/.test(b.textContent)); if (load) { load.click(); load.click(); } setTimeout(() => { const g = window.XIEYI && XIEYI.game; res(g ? { gen: G.GEN, demo: !!g.demo(), toasts: [...document.querySelectorAll('.toast')].map(t => t.textContent.slice(0, 80)) } : { nogame: true, card: card && card.textContent.slice(0, 120) }); }, 2500); }));
-  ok('the full game loads the demo save and moves it onto the full paper (gen 7 since v0.9.137; gen 5 before), saying the paper unfolds', r2.gen === 7 && r2.demo === false && (r2.toasts || []).some(t => /紙展開了/.test(t)), { r, r2, cont });
+  ok('the full game loads the demo save and moves it onto the full paper (gen 8, the 3600 paper, since v0.9.202; gen 7 since v0.9.137; gen 5 before), saying the paper unfolds', r2.gen === 8 && r2.demo === false && (r2.toasts || []).some(t => /紙展開了/.test(t)), { r, r2, cont });
   await full.close();
 }
 ok('no page errors and no console errors anywhere', !errs.length, errs.slice(0, 8));

@@ -61,8 +61,9 @@
     // v0.9.83：地界、地域、外島、傳送點的樹、琴曲、窯裡的東西、小囊擱在哪
     '龍淵': 'the Dragon Abyss', '虎嶺': 'Tiger Ridge', '丹穴': 'the Cinnabar Cave', '玄洲': 'Xuan Isle', '東海': 'the East Sea',
     '大漠': 'desert', '火山': 'volcano', '川原': 'river plain', '雪原': 'snowfield', '青野': 'green wild',
+    '鄧林': 'the Deng Grove', '沙棠': 'shatang',   // v0.9.201
     '漠島': 'desert isle', '火島': 'fire isle', '川島': 'river isle', '雪島': 'snow isle', '青島': 'green isle',
-    '建木': 'Jianmu', '扶桑': 'Fusang', '若木': 'Ruomu',
+    '建木': 'Jianmu', '扶桑': 'Fusang', '若木': 'Ruomu', '海津': 'sea ford', '遁門': 'waygate', '岸邊': 'on the shore',   // v0.9.203 遁門
     '鹿鳴': 'Deer Cry', '流水': 'Flowing Water', '平沙落雁': 'Wild Geese Alight on the Sands', '梅花三弄': 'Plum Blossom in Three Refrains', '鷗鷺忘機': 'Gulls and Egrets Forget Their Cares',
     '原點': 'the origin', '無名之地': 'a nameless land', '海上': 'at sea', '湖上': 'on the lake', '地界': 'the territory',
     '陶燈': 'clay lamp', '床邊': 'by your bed', '出生的地方附近': 'near where you started', '腳邊': 'at your feet', '最近的空地上': 'on the nearest open ground',
@@ -91,7 +92,7 @@
   '稻': '稲', '稷': '粟', '麥': '麦', '菽': '豆', '灰': '草木灰', '釜': '鉄の釜', '陶釜': '陶の釜', '陶甑': '陶の甑', '陶盆': '陶の鉢', '埴': '粘土',
   '柘葉': 'ハリグワの葉', '蠶': '蚕', '絲': '絹糸', '茶芽': '茶の芽', '茶': '茶葉', '茶湯': '茶', '箔': '蚕箔', '琴': '古琴', '匾': '扁額', '鮫珠': '鮫人の珠',
   '稷粥': '粟粥', '豆羹': '豆の羹', '豉': '豆豉', '稻飯': '米の飯', '黍糕': '黍餅', '麥餅': '麦餅', '魚羹': '魚の羹', '果酒': '果実酒',
-  '錦囊': '錦の袋', '子': '偏旁の子', '寸': '偏旁の寸', '青鱗': '青い鱗', '燧石': '火打石', '油脂': '獣脂', '麻布包': '麻袋',
+  '錦囊': '錦の袋', '子': '偏旁の子', '寸': '偏旁の寸', '言': '偏旁の言', '青鱗': '青い鱗', '燧石': '火打石', '油脂': '獣脂', '麻布包': '麻袋',
   '蜃殘體': '蜃の残骸', '鑿齒殘體': '鑿歯の残骸', '蠱雕殘體': '蠱雕の残骸', '畢方羽': '畢方の羽', '虎首骨': '虎の頭骨', '豹首骨': '豹の頭骨', '狼首骨': '狼の頭骨',
   '鐵礦': '鉄鉱', '鎢礦': 'タングステン鉱', '精煤': '精炭', '鎢鋼': 'タングステン鋼', '鐵': '鉄', '黑曜石': '黒曜石',
   '燈帽': '灯の帽子', '彈弓': 'パチンコ', '火把': '松明', '蠟燭': '蝋燭', '玻璃瓶': 'ガラス瓶', '海水瓶': '海水の瓶', '淡水瓶': '真水の瓶', '曜刃': '黒曜の刃',
@@ -140,6 +141,7 @@
     const j = lookupJa(zh, tileFirst); if (j) return j;
     let m = /^海上，原點(東南|東北|西南|西北|東|南|西|北)方?約 (\d+) 格$/.exec(zh); if (m) return '海上、原点の' + DIR_JA[m[1]] + '約 ' + m[2] + ' マス';
     m = /^(.+)外的海上$/.exec(zh); if (m) return nameJa(m[1], tileFirst) + 'の外の海上';
+    if (zh === '岸邊') return '岸辺'; m = /^(.+)岸邊$/.exec(zh); if (m) return nameJa(m[1], tileFirst) + 'の岸辺';   // v0.9.203 岸邊的海津
     m = /^(.+)外$/.exec(zh); if (m && m[1].length > 1) return nameJa(m[1], tileFirst) + 'の外';
     return kanji(zh);
   }
@@ -159,6 +161,7 @@
   function compound(zh, tileFirst) {
     let m = /^海上，原點(東南|東北|西南|西北|東|南|西|北)方?約 (\d+) 格$/.exec(zh); if (m) return 'at sea, about ' + m[2] + ' tiles ' + DIR_EN[m[1]] + ' of the origin';
     m = /^(.+)外的海上$/.exec(zh); if (m) return 'the sea outside ' + lookup(m[1], tileFirst);
+    m = /^(.+)岸邊$/.exec(zh); if (m) return 'the shore of ' + lookup(m[1], tileFirst);   // v0.9.203 岸邊的海津
     m = /^(.+)外$/.exec(zh); if (m) return 'outside ' + lookup(m[1], tileFirst);
     m = /^(.+)上$/.exec(zh); if (m && m[1].length > 1) return 'on ' + lookup(m[1], tileFirst);
     return zh;

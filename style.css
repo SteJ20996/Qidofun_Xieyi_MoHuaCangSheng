@@ -452,6 +452,11 @@ html.rot .tosspanel h2, html.rot #toss-help { display: none; } html.rot .tosspan
 .stoverow .fuelpair { display: inline-flex; gap: 4px; }
 .stoverow .shelfslot { min-width: 120px; }
 .stoverow.telelist { max-height: calc(52 * var(--vh)); overflow-y: auto; }   /* v0.8.21 傳送：到過的地方多了就捲 */
+.stoverow.telelist .telehead { flex-basis: 100%; font: 14px var(--ui); color: var(--red, #b4392a); letter-spacing: .08em; margin: 6px 0 -2px; padding-bottom: 2px; border-bottom: 1px solid rgba(28,26,23,.15); }   /* v0.9.203 遁門清單照八門分組 */
+#map .mapdun { position: absolute; left: 10px; right: 10px; bottom: 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 6px 10px; border-left: 3px solid var(--red); background: rgba(247,239,224,.95); box-shadow: 0 1px 4px rgba(0,0,0,.14); }   /* v0.9.203 大地圖選了一處遁門：遁不遁（貼在圖的下緣，不撐高面板） */
+#map .mapdun.hidden { display: none; }
+#map .mapdun #map-dun-q { font: 16px var(--font); flex: 1 1 220px; line-height: 1.5; } #map .mapdun #map-dun-q small { display: block; font: 13px var(--ui); opacity: .8; margin-top: 2px; }
+#map .mapdun button { margin: 0; padding: 4px 14px; } #map .mapdun button:disabled { opacity: .45; cursor: default; }
 .stoverow button small .lack { color: #f0a08f; font-weight: 600; }   /* 鼎：不夠的料標紅（v0.8.14） */
 .stoverow .potrow { flex-basis: 100%; font: 15px var(--font); margin-top: 6px; border-top: 1px dashed rgba(28,26,23,.25); padding-top: 6px; }   /* 灶裡的釜甑那一欄（v0.9.18） */
 .stoverow span.shelfslot.empty { display: inline-flex; align-items: center; justify-content: center; border: 2px dashed rgba(28,26,23,.3); border-radius: 6px; padding: 6px 14px; color: var(--dim); font: 16px var(--font); }
@@ -477,7 +482,7 @@ ul.recap-boss { margin: 8px 0 0; padding-left: 20px; font-size: 14px; } ul.recap
 #pause-diff-hint { color: #8a6a1f; font-size: 14px; margin: 4px 0; letter-spacing: .05em; }   /* 從沒換過難度的困難存檔要換難度時蹦出來 */
 #map .mapzoom { display: inline-block; min-width: 3em; text-align: center; font: 15px var(--font); color: var(--ink-2); }   /* v0.8.24 大地圖的放大倍數 */
 #map .mapnests { justify-content: flex-start; flex-wrap: wrap; gap: 4px 6px; max-width: 608px; } #map .mapnests button { margin: 0; padding: 2px 6px; font-size: 15px; border-width: 1px; }   /* v0.9.9：小一號，八處排得進一行 */ #map.guide { --map-chrome: 250px; }   /* 開著指路，圖讓出那一行（v0.9.9 自查：720、768 高的螢幕原本看不到） */ #map .mapnests kbd { font-size: 13px; opacity: .6; margin-right: 3px; padding: 0 .2em; min-width: 1.1em; }   /* v0.9.181 鍵 11 → 13 點：鈕與鍵收窄，八處照舊排得進一行 */ #map-guide.on, #map .mapnests button.on { outline: 2px solid var(--red); }   /* v0.9.8 主動指路 */
-#map .mapcv { position: relative; } #map .mapcv canvas { display: block; }
+#map .mapcv { position: relative; width: fit-content; max-width: 100%; } #map .mapcv canvas { display: block; }   /* v0.9.203 跟圖一樣寬：貼在圖上的字（指路、遁不遁）不伸出圖外 */
 #map .mapnote { position: absolute; left: 10px; top: 10px; right: 44px; padding: 6px 10px; border-left: 3px solid var(--red); background: rgba(247,239,224,.94); box-shadow: 0 1px 4px rgba(0,0,0,.12); font-size: 15px; line-height: 1.6; pointer-events: none; }   /* 指路寫在圖上，不把面板撐高 */
 #map.guide .maphelp { display: none; }
 #bigmap { touch-action: none; }
@@ -1104,7 +1109,7 @@ html.rot #tp-stick { bottom: min(calc(58px + env(safe-area-inset-bottom, 0px)), 
 /* v0.9.134（docs/DAILY.md〈一百六十六〉第 7 點）按鍵列照情境：每個鍵一格，格與格之間的「 · 」畫在後一格前面；看情境的鍵（帶 data-need）平常藏著，game.js 的 keysCtx() 在 #keys 上掛 n-情境 才露出來 */
 #keys .k + .k::before { content: " · "; }
 #keys .k[data-need] { display: none; }
-#keys.n-pet .k[data-need="pet"], #keys.n-weap .k[data-need="weap"], #keys.n-farm .k[data-need="farm"], #keys.n-swap .k[data-need="swap"], #keys.n-god .k[data-need="god"], #keys.n-sling .k[data-need="sling"], #keys.n-sky .k[data-need="sky"], #keys.n-hold .k[data-need="hold"], #keys.n-sail .k[data-need="sail"], #keys.n-under .k[data-need="under"] { display: inline; }   /* v0.10.14 紙背的 T 是低頭看紙 */
+#keys.n-pet .k[data-need="pet"], #keys.n-weap .k[data-need="weap"], #keys.n-farm .k[data-need="farm"], #keys.n-swap .k[data-need="swap"], #keys.n-god .k[data-need="god"], #keys.n-sling .k[data-need="sling"], #keys.n-sky .k[data-need="sky"], #keys.n-hold .k[data-need="hold"], #keys.n-sail .k[data-need="sail"], #keys.n-under .k[data-need="under"], #keys.n-toss .k[data-need="toss"] { display: inline; }   /* v0.10.14 紙背的 T 是低頭看紙 */
 /* v0.9.135 試玩（docs/DAILY.md〈一百六十九〉）：試玩沒有的介面收起來——山海衣的開關、魂環與四珠、龍虎榜 */
 html.demo #totemswitch, html.demo #pause-totem-row, html.demo #jingbeads, html.demo #btn-lhb, html.demo #pause-lhb { display: none !important; }
 html.demo #soulring::before, html.demo #soulring::after, html.demo #soulring .star { display: none !important; }   /* v0.9.136 使用者回報右上角的地圖不見了：小地圖在魂環裡面，原本整個魂環收起來連小地圖一起藏掉；改成只收環（刻度、三分的色、星），小地圖留著 */
@@ -1276,6 +1281,26 @@ html.rot #touchpad.gazing #tp-more { right: calc(16px + env(safe-area-inset-righ
 #lay-bar.pos-top { top: 6px; transform: translateX(-50%); } #lay-bar.pos-bot { top: auto; bottom: 6px; transform: translateX(-50%); }
 html.layedit #touchpad, html.layedit #touchpad * { pointer-events: none !important; }
 html.layedit #tp-more button.off { display: block; }
+/* v0.9.205 調整介面拉邊改大小（src/layout.js 的 sizeTo()；使用者：「這種框也要可以拖拽邊框變寬變窄變長變矮，太窄就強制欄位換行」）：
+   選中的框四邊四角露出拉把（訊息只有左右兩個；觸控、直拿轉橫 30 點好按），拉邊改寬窄高矮、對邊不動。
+   拉過邊的那一塊掛 .lay-sz：寬照 --lay-w，再窄也有一格或一個字寬（min-content）；掛 .lay-szh 的至少 --lay-h 高（內容更高照內容：不捲、不切）。
+   裡面的格子、字照寬折行：具欄、囊的格子換行（先食後物、船的寬格照舊），按鍵說明一個鍵一段不拆開，面前、狀態列的字折行。 */
+.lay-frame.sel { z-index: 1; }
+.lay-frame .lay-h { position: absolute; width: 24px; height: 24px; margin: -12px 0 0 -12px; display: none; touch-action: none; }
+.lay-frame.sel .lay-h { display: block; }
+.lay-frame .lay-h::after { content: ''; position: absolute; left: 6px; top: 6px; width: 12px; height: 12px; box-sizing: border-box; background: #fff; border: 2px solid #b4392a; border-radius: 2px; box-shadow: 0 1px 3px rgba(0,0,0,.25); }
+.lay-h[data-h="n"] { left: 50%; top: -2px; cursor: ns-resize; } .lay-h[data-h="s"] { left: 50%; top: calc(100% + 2px); cursor: ns-resize; }
+.lay-h[data-h="w"] { left: -2px; top: 50%; cursor: ew-resize; } .lay-h[data-h="e"] { left: calc(100% + 2px); top: 50%; cursor: ew-resize; }
+.lay-h[data-h="nw"] { left: -2px; top: -2px; cursor: nwse-resize; } .lay-h[data-h="se"] { left: calc(100% + 2px); top: calc(100% + 2px); cursor: nwse-resize; }
+.lay-h[data-h="ne"] { left: calc(100% + 2px); top: -2px; cursor: nesw-resize; } .lay-h[data-h="sw"] { left: -2px; top: calc(100% + 2px); cursor: nesw-resize; }
+@media (pointer: coarse) { .lay-frame .lay-h { width: 30px; height: 30px; margin: -15px 0 0 -15px; } .lay-frame .lay-h::after { left: 8px; top: 8px; width: 14px; height: 14px; } }
+html.rot .lay-frame .lay-h { width: 30px; height: 30px; margin: -15px 0 0 -15px; } html.rot .lay-frame .lay-h::after { left: 8px; top: 8px; width: 14px; height: 14px; }
+.lay-sz { width: var(--lay-w) !important; min-width: min-content !important; max-width: none !important; box-sizing: border-box !important; }
+.lay-sz.lay-szh { min-height: var(--lay-h) !important; }
+#toolbar.lay-sz, #bagbar.lay-sz { flex-wrap: wrap !important; align-content: flex-start; }
+:is(#keys, #msg, #status).lay-sz { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; }
+#keys.lay-sz .k { white-space: nowrap; }
+#toasts.lay-sz .toast { max-width: 100%; box-sizing: border-box; }
 #pause-view button { min-width: 0; }
 @media (max-height: 500px) { #lay-bar { padding: 5px 8px; gap: 4px 6px; font-size: 13px; } #lay-bar button { padding: 2px 8px; font-size: 13px; } }
 html.rot #lay-bar { padding: 5px 8px; gap: 4px 6px; font-size: 13px; } html.rot #lay-bar button { padding: 2px 8px; font-size: 13px; }
@@ -1640,8 +1665,8 @@ html.rot #tp-more button.word { font-size: 11px; }
 @media (max-height: 335px) { #tut { left: 185px; width: min(560px, calc(100 * var(--vw) - 285px)); } }
 
 /* v0.9.181 手機：英文的狀態列在 13 點一行放不下，座標與難度那一段收起（暫停面板看得到），也不讓它蓋到左上的紅印；最矮的手機（320 高）右上那一欄排緊兩點 */
-@media (max-height: 500px) { #status { max-width: calc(100 * var(--vw) - 90px); } html.lang-en #status > span.dim:last-child { display: none; } }
-html.rot #status { max-width: calc(100 * var(--vw) - 90px); } html.rot.lang-en #status > span.dim:last-child { display: none; }
+@media (max-height: 500px) { #status { max-width: calc(100 * var(--vw) - 90px); } html.lang-en #status > span.dim:last-child, html.lang-en #status > span.st-x:last-child { display: none; } }   /* v0.9.200：座標與難度那一段包進 .st-x（精簡介面不寫），手機上的英文照舊不寫它 */
+html.rot #status { max-width: calc(100 * var(--vw) - 90px); } html.rot.lang-en #status > span.dim:last-child, html.rot.lang-en #status > span.st-x:last-child { display: none; }
 @media (max-height: 335px) { #topright { gap: 2px; } #status { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } }
 @media (max-width: 335px) { html.rot #topright { gap: 2px; } html.rot #status { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } }
 /* v0.9.181 最矮的手機（320 高）：魔王與小魔王命條那一行字 13 點會折成兩行、條變高壓到人——一行為限，放不下的尾巴用「…」（命的數字在最前面，照舊看得到） */
@@ -2269,3 +2294,22 @@ html.sd #sd-pg-save > .row:last-child { margin: auto 0 0; padding-top: 10px; bor
 html.rot.sd #sd-prail { padding: 8px 6px 6px 8px; } html.rot.sd #sd-prail > h1 { font-size: 18px; margin-top: 0; } html.rot.sd #sd-prail > .row { margin-top: 6px; gap: 0; } html.rot.sd .sd-psep { margin: 4px; }
 html.rot.sd #sd-prail > .row > button, html.rot.sd #sd-pnav > button { min-height: calc(30px * var(--fs, 1)); padding-top: 2px; padding-bottom: 2px; font-size: 15.5px; letter-spacing: .03em; } html.rot.sd #pause .sd-page.on { padding: 10px 14px 8px; }
 @media (max-width: 720px) { html.sd:not(.sd-x) #pause > .panel.title { grid-template-columns: calc(150px * var(--fs, 1)) minmax(0, 1fr); } html.sd #pause .seg button { padding-left: 9px; padding-right: 9px; } }   /* 最小的手機：五選一那幾組擠得進頁寬 */
+
+/* v0.9.200 使用者：「樣子二可以加入設置裡供玩家選擇」（〈二百六十六〉的樣子二）——暫停面板「介面」選「精簡」、觸控那一行開著時（html.hud2，src/touch.js）：
+   衣甲六格收成一顆「衣」（#hud2-worn，在衣甲那一塊最前面，點了在它後面攤開六格：html.hud2-w）；右上那排鈕收成一顆「☰」（#hud2-menu，在那排最後，點了攤開：html.hud2-m）；
+   正上方那一行不寫月日節氣（.cal）與龜卜、食、座標、難度（.st-x）。調整介面開著時全部攤開（給人拖）；玩家在調整介面挪走的鈕（.h2-keep）不收。 */
+#hud2-worn, #hud2-menu, html:not(.hud2) #topright .hudbtns > #hud2-menu, html.layedit #topright .hudbtns > #hud2-menu { display: none; }   /* 那排鈕在各種畫面另有 display 的規矩：寫具體一點才壓得過 */
+html.hud2:not(.layedit) #wornwrap { flex-direction: row; align-items: flex-end; }   /* 「衣」與攤開的六格並排、底邊對齊：衣甲那一塊照舊跟五維底邊對齊（placeWorn()），攤開時往上長、不往下蓋到搖桿 */
+html.hud2:not(.layedit) #hud2-worn { display: inline-flex; align-items: center; justify-content: center; align-self: flex-end; flex: none; font: 30px/1 var(--font); padding: 7px 12px; border: 2px solid rgba(28,26,23,.75); border-radius: 10px; background: rgba(239,229,207,.92); color: var(--ink); white-space: nowrap; cursor: pointer; }
+html.hud2:not(.layedit) #hud2-worn.on { border-color: var(--red); color: var(--red-2); background: #fbf6ea; }
+html.hud2:not(.layedit):not(.hud2-w) #wornwrap > #worn, html.hud2:not(.layedit):not(.hud2-w) #wornwrap > #wornstats { display: none; }
+html.hud2.hud2-w:not(.layedit) #wornwrap { z-index: 30; }
+html.hud2:not(.layedit) #hud2-menu { display: inline-flex; align-items: center; justify-content: center; }   /* 大小照那排的鈕（各種畫面的 zoom 不一樣）；☰ 本身大一號、不撐高那一行 */
+html.hud2:not(.layedit) #hud2-menu > span { font-size: 1.35em; line-height: .75; }
+html.hud2:not(.layedit) #hud2-menu.h2-none { display: none; }
+html.hud2:not(.layedit) #hud2-menu.on { border-color: var(--red); color: var(--red-2); }
+html.hud2:not(.layedit):not(.hud2-m) #topright .hudbtns > button:not(#hud2-menu):not(.h2-keep) { display: none; }
+html.hud2.hud2-m:not(.layedit) #topright .hudbtns { z-index: 30; position: relative; }
+html.hud2.hud2-m:not(.layedit) #hud, html.hud2.hud2-w:not(.layedit) #hud { z-index: 41; }   /* 攤開的那幾息浮在觸控鈕（#touchpad 40）上面：觸控鈕是照收起來的樣子排的，攤開的那一排可能壓到情境小鈕，點得到攤開的那一顆才算數 */
+html.hud2:not(.layedit) #status .cal, html.hud2:not(.layedit) #status .st-x { display: none; }
+html.sd #pause-hud2-row { order: 14; }

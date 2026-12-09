@@ -157,6 +157,11 @@
     const gates = (G.GEN >= 3 && G.gateNet ? G.gateNet(seed).list : []).filter(g => g.type === 'land' && !g.home).map(g => Object.assign({}, g, { x: backX(g.x), fx: g.x }));   // fx：地上那棵的 x
     const knots = knotsOf(gates), kp = {}; for (const k of knots) kp[k.id] = [k.x, k.y];
     const P = root.CH2_PLATES ? root.CH2_PLATES.build(seed, { crack: anchor ? [anchor[0] + 1, anchor[1] + 1] : null, roots: gates.map(g => [g.x, g.y]), knots: kp }) : null;
+    if (P) for (const k of knots) {   // v0.10.118 結的那棵若木要在同一塊紙上、不在骨裡（3600 的紙上四角離陸地遠，最近的那棵常在骨縫另一頭：后土帶路、根路標「往結」都會帶錯塊）
+      const pk = P.plateAt(k.x, k.y); let best = null, bd = Infinity;
+      for (const g of gates) { if (P.plateAt(g.x, g.y) !== pk || (P.isBone && P.isBone(g.x, g.y))) continue; const d = Math.hypot(g.x - k.x, g.y - k.y); if (d < bd) { bd = d; best = g; } }
+      if (best) k.gate = best;
+    }
     return { gates, knots, P };
   }
   class BackWorld extends World {
@@ -806,6 +811,7 @@
       sinkText(k, n, c) {   // 扔的那一面在黑水裡換的字（字留在第二章這裡，試玩版不帶）
         const nm = n ? tn(n) : '';
         if (k === 'btn') return T_('扔進黑水', 'Into the black water', '黒水に捨てる');
+        if (k === 'arm') return T_('確定扔進黑水', 'Yes, into the black water', '本当に黒水に捨てる');   // v0.10.120 扔之前確認：按過一下
         if (k === 'help') return T_('站在黑水裡扔，東西沉下去就沒了；要留著再撿，先上岸再扔。', 'You are standing in black water: anything you discard sinks and is gone. To be able to pick it up again, step ashore first.', '黒水の中で捨てると、物は沈んで戻らない。あとで拾えるようにしたいなら、岸に上がってから捨てる。');
         if (k === 'warn') return T_('你站在黑水裡：扔下去就沉了，找不回來。', 'You are standing in black water: it will sink, and you won’t get it back.', '黒水の中に立っている：捨てれば沈み、二度と取り戻せない。');
         if (k === 'keep') return T_('「' + n + '」是從黑水裡得的，扔回去也沉不下，又漂回你手上。', 'The ' + nm + ' came out of the black water; thrown back, it won’t sink and drifts back into your hand.', '「' + nm + '」は黒水から得たもので、投げ戻しても沈まず、手もとへ漂い戻った。');
@@ -1550,10 +1556,10 @@
         g.message(T_('順著「' + name + '」的根往下，到了紙背的根下。', 'You climb down the roots of ' + name + ' and come out beneath them on the back of the paper.', '「' + name + '」の根を伝って下り、紙の裏の根の下に出た。'));
         g.barSig = ''; if (g.save) g.save();
       },
-      askTree(key) {   // 斷之後：地上點亮過的若木旁按 E——傳送，或順著根下去
+      askTree(key) {   // 斷之後：地上點亮過的若木旁按 E——遁（v0.10.118 改名，原本叫傳送），或順著根下去
         const t = g.player.gates[key], name = g.gateLabel ? g.gateLabel(t) : t.name;
         g.talk(name, [T_('若木的根從這裡往下，一直通到紙背。地縫邊的地維斷了以後，這是下去的路。', 'From here the Ruomu’s roots run down all the way to the back of the paper. With the cord at the rift cut, this is the way down.', 'ここから若木の根が下へ、紙の裏までずっと通じている。裂け目の地維が切れてからは、これが下りる道だ。')],
-          [{ label: T_('寫一個地名（傳送）', 'Write a place name (travel)', '地名を一つ書く（転送）'), fn: () => g.openTele(key) }, { label: T_('順著根下去', 'Climb down the roots', '根を伝って下りる'), fn: () => this.rootDown(key) }, { label: T_('先不', 'Not now', 'やめておく') }], { obj: t });
+          [{ label: T_('寫一個地名（遁）', 'Write a place name (travel)', '地名を一つ書く（遁）'), fn: () => g.openTele(key) }, { label: T_('順著根下去', 'Climb down the roots', '根を伝って下りる'), fn: () => this.rootDown(key) }, { label: T_('先不', 'Not now', 'やめておく') }], { obj: t });
       },
       flipBar() {   // 畫面上方記著翻了幾成、剪了幾股、怎麼守
         const f = this.st().flip, on = !!(f && !f.done && g.under()); let el = $('flipbar');

@@ -28,7 +28,7 @@
     ['KeyW', '往上走', 'Walk up', '上へ歩く', 'walk'], ['KeyA', '往左走', 'Walk left', '左へ歩く', 'walk'], ['KeyS', '往下走', 'Walk down', '下へ歩く', 'walk'], ['KeyD', '往右走', 'Walk right', '右へ歩く', 'walk'],
     ['KeyE', '取／打', 'Take / strike', '取る・打つ', 'act'], ['KeyF', '放／用', 'Place / use', '置く・使う', 'act'], ['KeyV', '吃', 'Eat', '食べる', 'act'], ['KeyC', '製作', 'Craft', '製作', 'act'],
     ['KeyR', '睡', 'Sleep', '眠る', 'act'], ['Equal', '捉（加 Shift 是放大）', 'Catch (with Shift: zoom in)', '捕まえる（Shift で拡大）', 'act'], ['KeyQ', '餵', 'Feed', '餌をやる', 'act'],
-    ['KeyB', '船艙換一艘', 'Next boat in hold', '船倉の次の船', 'act'], ['KeyX', '寫生', 'Sketch', '写生', 'act'],
+    ['KeyB', '船艙換一艘', 'Next boat in hold', '船倉の次の船', 'act'], ['KeyX', '寫生', 'Sketch', '写生', 'act'], ['KeyU', '扔掉（Delete 也行）', 'Discard (Delete too)', '捨てる（Delete でも）', 'act'],
     ['KeyP', '換武器', 'Next weapon', '武器を替える', 'arms'], ['KeyO', '換農具', 'Next farm tool', '農具を替える', 'arms'], ['Slash', '武器、農具互換', 'Swap weapon and tool', '武器と農具を入れ替え', 'arms'],
     ['KeyL', '神兵', 'Divine arms', '神兵', 'arms', { late: 1 }], ['KeyY', '彈弓', 'Slingshot', 'パチンコ', 'arms'],
     ['KeyT', '觀天', 'Look at the sky', '空を見る', 'look'], ['KeyM', '地圖', 'Map', '地図', 'look'], ['KeyG', '地圖裡指路', 'Guide (on the map)', '地図で道案内', 'look'], ['KeyJ', '見聞錄', 'Journal', '見聞録', 'look'],
@@ -39,7 +39,7 @@
   // v0.9.162 手柄能改的鍵：〔換過的那顆, 中, 英, 日, 組〕；＋（暫停）列出來但不給改
   const PGROUPS = [['face', '正面四顆', 'Face buttons', '正面の四つ'], ['shoulder', '肩上四顆', 'Shoulder buttons', '肩の四つ'], ['etc', '其他', 'Other', 'その他']];
   const PACTIONS = [
-    ['a', '取／打（面板裡是按下）', 'Take / strike (in panels: press)', '取る・打つ（パネルでは決定）', 'face'], ['b', '指令盤（面板裡是返回）', 'Command wheel (in panels: back)', 'コマンド（パネルでは戻る）', 'face'],
+    ['a', '取／打（面板裡是按下）', 'Take / strike (in panels: press)', '取る・打つ（パネルでは決定）', 'face'], ['b', '指令盤；浮著提示時先收一張（面板裡是返回）', 'Command wheel; with a notice floating, dismiss it first (in panels: back)', 'コマンド。知らせが浮いていればまず消す（パネルでは戻る）', 'face'],
     ['x', '放／用', 'Place / use', '置く・使う', 'face'], ['y', '吃', 'Eat', '食べる', 'face'],
     ['l', '囊往前一格（長按：物品⇄吃的）', 'Previous bag slot (hold: items ⇄ food)', '袋の前のマス（長押し：物 ⇄ 食べ物）', 'shoulder'], ['r', '囊往後一格（長按：物品⇄吃的）', 'Next bag slot (hold: items ⇄ food)', '袋の次のマス（長押し：物 ⇄ 食べ物）', 'shoulder'],
     ['zl', '武器', 'Weapon', '武器', 'shoulder'], ['zr', '農具', 'Farm tool', '農具', 'shoulder'],

@@ -18,7 +18,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.10.115';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.10.121';   // 版號（吐槽時附上；每次改版號跟著改）
   const CH2_GEN = 2;   // v0.10.32 第二章紀錄的版次：比這個舊的（沒有 gen）讀檔時清掉重來（Game.ch2ResetRaw）；v0.10.39 紙背拆三塊（〈一百九十〉），二：回到用地維之前
   const CH2_ONLY = ['螢囊', '華', '菌', '苔', '蕓', '烤菌', '土伯角', '玄皮', '玄裘', '角燈', '拓片', '柱石', '蕓囊'];   // v0.10.39 只在紙背才有的東西：回到用地維之前，這些收掉（使用者：「舊存檔第二章進度回撤到地維之前一刻」）
   const CH2_HEMP = { NE: 6, SW: 6, SE: 9 };   // v0.10.39 繫一角的維用掉幾束麻（ch2/back.js 的 KNOT_HEMP、東南 hemp）：回撤時還回來
@@ -38,7 +38,7 @@
     document.documentElement.classList.add('demo');
     for (const pl of G.PLACES) if (pl.enDemo) pl.en = pl.enDemo;
     // 東西、地上的字的說明：有 demoFlavor 的讀它；其餘剪掉提到試玩沒有的東西的子句（照括號深度切在「。；」或英文的「. ; 」）
-    const CUT = /鐵|鎢|鋼|窯|鼎|釜|甑|蠶|繭|柘|茶|琴|首骨|瓶|果酒|符紙|燧|埴|陶|丹|匾|盆景|甕|缸|甓|精煤|大鉤|方舟|神兵|山海衣|魔王|神獸|蜃|龍|鯤|鵬|鮫|地界|外島|大漠|火山|雪原|青野|青丘|共工|傳送|建木|惜字亭|魂環|青鱗|\b(?:iron|tungsten|steel|kiln|cauldron|steamer|pot|silk|silkworms?|tea|qin|skulls?|bottles?|wine|talisman|flint|clay|pottery|elixirs?|plaque|arks?|divine|demons?|dragons?|Shen|Raiment|great hook|jiaoren|Kun|Peng|desert|volcano|Qingqiu|azure scale)\b|鉄|タングステン|竜|絹|果実酒|精炭|扁額|盆栽|神獣|砂漠|頭骨/i;
+    const CUT = /鐵|鎢|鋼|窯|鼎|釜|甑|蠶|繭|柘|茶|琴|首骨|瓶|果酒|符紙|燧|埴|陶|丹|匾|盆景|甕|缸|甓|精煤|大鉤|方舟|神兵|山海衣|魔王|神獸|蜃|龍|鯤|鵬|鮫|地界|外島|大漠|火山|雪原|青野|青丘|共工|傳送|遁|建木|惜字亭|魂環|青鱗|\b(?:iron|tungsten|steel|kiln|cauldron|steamer|pot|silk|silkworms?|tea|qin|skulls?|bottles?|wine|talisman|flint|clay|pottery|elixirs?|plaque|arks?|divine|demons?|dragons?|Shen|Raiment|great hook|jiaoren|Kun|Peng|desert|volcano|Qingqiu|azure scale|waygates?)\b|鉄|タングステン|竜|絹|果実酒|精炭|扁額|盆栽|神獣|砂漠|頭骨/i;
     const FIX = [['、大漠的白天不掉力', ''], ['; no stamina lost in the desert by day', ''], ['、砂漠の昼でも力が減らない', ''], ['（孤帆一乘二、方舟二乘三）', '（孤帆一乘二）'], [' (a skiff is 1×2, an ark 2×3)', ' (a skiff is 1×2)'], ['（孤帆は一×二、方舟は二×三）', '（孤帆は一×二）']];
     const trim = (t) => {
       for (const [a, b] of FIX) t = t.split(a).join(b);
@@ -107,6 +107,7 @@
   const ZI_WAIT = 10;   // v0.9.141 使用者定：指著同一個字塊幾息才浮出介紹
   const WEI_TOASTS_MAX = 16;   // v0.9.170 地維的動畫演著時壓著的提示，跟存檔一起存的最多幾則
   const SLIP_MAX = 4, MEET_MS = 6500, MARK_HUD_MS = 500;
+  const PAD_SHUT_AGE = 400;   // v0.9.200 使用者：手柄也要收得掉提示（B 先收最新的一張）——跳出來不到這麼多毫秒的不算：那一下多半是要開指令盤，提示剛好同時跳出來
   const EVLOG_MAX = 8, TINY_SIDE = 375;   // v0.9.195 使用者：題字照建議——畫面短邊 TINY_SIDE 點以內（667×375、568×320 這種最小的手機）題字只出標題與第一句；題字全文記進見聞錄「大事」，留最近 EVLOG_MAX 則
   const MARK_CLASH = 1500, MARK_NARROW = [0.82, 0.68, 0.56], MARK_MIN_W = 200, MARK_TXT = ['#achpops', '#toasts', '#tut'], MARK_MID = ['#tp-btns', '#vitals*', '#wornwrap', '#btn-next', '#flipbar', '#toolbar', '#bagbar'], MARK_OVER = ['#tp-stick', '#tp-btns', '#tp-more'], SLIP_OVER_MAX = 5;   // v0.9.193 題字的分數過了 MARK_CLASH 就是蓋到介面或別張提示（見 markPlace()）：照這幾個比例試窄一點，最窄 MARK_MIN_W 點；v0.10.110 紙背守紙那一條（#flipbar）也算要緊的介面
   const MARK_BOX = ['talk', 'warn', 'seaask', 'fogask', 'takeask', 'read', 'namebox', 'bossask', 'toss'];   // v0.9.191 使用者：「下一版修紙籤讓開說話框」——畫面裡這幾種框（說話、問答小籤、警告、讀物、取名、魔王的地界、扔）開著時，紙籤、名籤、題字擺在框外；v0.9.192 只算貼在畫面裡的（.scene／.tag），置中的不算
@@ -188,8 +189,24 @@
   // v0.9.69 字民與村（使用者定，docs/DAILY.md〈五十四〉）：用屋子寫《說文》的會意字。字與偏旁只收繁簡一體、原文核過的（四部叢刊本《說文解字》，Kanripo KR1j0018）。
   // 字的效果哪裡都寫得成；字民只在本島廢村的「村地」（村井方圓 CUN_R 格）出來、住下
   const SHOU_ROOM = 1.1, SHOU_EDGE = 8, SHOU_GAP = 60;   // v0.9.195 守（使用者選甲甲，docs/DAILY.md〈二百七十三〉）：守住在村裡時村裡的屋擋魄寬一成；魄走到村井 CUN_R＋SHOU_EDGE 格內就喊，兩回之間至少隔 SHOU_GAP 息
-  const CUN_R = 20, XIU_T = 3, XIU_STA = 2, XIU_SAN = 0.1, XIU_TREES = '木林柘', MOON_ALT = 0.05, MOON_ILLUM = 0.2, ZI_LEAVE = 3, ZI_GROW = 0.1, ZI_RAIN = 6, ZI_RAIN_FX = 14, ZI_NEAR = 40;
+  const CUN_R = 20, XIU_T = 3, XIU_STA = 2, XIU_SAN = 0.1, XIU_TREES = '木林柘', MOON_ALT = 0.05, MOON_ILLUM = 0.2, ZI_GROW = 0.1, ZI_RAIN = 6, ZI_RAIN_FX = 14, ZI_NEAR = 40;
   const ZI_GRAINS = ['稻', '黍', '稷', '麥', '菽'];
+  // v0.9.204 字民（使用者定 2026-12-08，docs/DAILY.md〈二百八十〉）：三座村（本島一座、外面兩座，一座村每種一個，效果各管各的村）；住滿 ZI_TRAVEL 日遠遊（不消亡，位子空出來可以再寫）；
+  //   外面兩座村的甕先放 CUN_GRAIN 份穀；信每 XIN_RUMOR 日帶回一則傳聞（大地圖虛線圈半徑 RUMOR_R，走到真的那處 RUMOR_FOUND 格內就算找到，最多記 RUMOR_KEEP 則）
+  const ZI_TRAVEL = 24, CUN_GRAIN = 12, XIN_RUMOR = 3, RUMOR_R = 40, RUMOR_FOUND = 20, RUMOR_KEEP = 24;
+  const FOLK = [['字', 'min'], ['守', 'shou'], ['信', 'xin'], ['炙', 'zhi'], ['析', 'xi'], ['初', 'chu']];   // v0.9.206 炙、析、初（〈二百八十〉：字住進來以後，在那座村裡做一件相關的事，第一次做就寫成）
+  const ZHI_EAT = 1.1, XI_WOOD = 1, CHU_CUT = 0.5;
+  const FOLK_ACT = {   // v0.9.206 炙、析、初：鍵、英文名、寫成那一刻題字的頭一句（單獨讀得懂）、說話時講的好處
+    '炙': { key: 'zhi', en: 'Zhi',
+      born: '村裡的灶上烤了肉，「炙」從字典裡走了出來，住進這座村。往後這座村的灶上烤的吃的，飽多一成。', enBorn: 'You roasted meat on a village stove, and Zhi (<span data-han>炙</span>) walked out of the dictionary into this village. From now on, food roasted on this village’s stoves fills you a tenth more.', jaBorn: '村のかまどで肉をあぶると、「炙」が字典から歩み出てこの村に住んだ。これからこの村のかまどで焼いたものは、一割多く腹が満ちる。',
+      does: '「這座村的灶上烤的吃的，我看著火候，吃下去飽多一成。烤好的那一份，囊裡標著『炙』。」', enDoes: '“Whatever is roasted on a stove in this village, I watch the fire, and it fills you a tenth more. What comes off the stove is marked <span data-han>炙</span> in your bag.”', jaDoes: '「この村のかまどで焼いたものは、わたしが火加減を見るから、食べると一割多く腹が満ちる。焼けたものは袋で『炙』と印がつく」' },
+    '析': { key: 'xi', en: 'Xi',
+      born: '拿斧頭砍倒了村地的樹，「析」從字典裡走了出來，住進這座村。往後這座村村地的樹砍倒了，多劈出一塊木。', enBorn: 'You felled a tree on the village grounds with an axe, and Xi (<span data-han>析</span>) walked out of the dictionary into this village. From now on, every tree felled on these grounds splits into one more log.', jaBorn: '斧で村の土地の木を切り倒すと、「析」が字典から歩み出てこの村に住んだ。これからこの村の土地の木を切り倒すと、木がもう一つ割れる。',
+      does: '「這座村村地的樹，拿斧頭砍倒，我幫你多劈出一塊木。」', enDoes: '“Fell a tree on these village grounds with an axe and I split you one more log.”', jaDoes: '「この村の土地の木を斧で切り倒せば、わたしが木をもう一つ割ってあげる」' },
+    '初': { key: 'chu', en: 'Chu',
+      born: '在村裡的屋裡修補了衣甲，「初」從字典裡走了出來，住進這座村。往後在這座村的屋裡修補衣甲，材料省一半。', enBorn: 'You mended your clothes inside a village house, and Chu (<span data-han>初</span>) walked out of the dictionary into this village. From now on, mending inside this village’s houses takes half the materials.', jaBorn: '村の家の中で衣甲を繕うと、「初」が字典から歩み出てこの村に住んだ。これからこの村の家の中で衣甲を繕えば、材料は半分で済む。',
+      does: '「在這座村的屋裡修補衣甲，我幫你裁，材料省一半。一份的料，這回用一份，下回就不用。」', enDoes: '“Mend clothes or armour inside a house in this village and I do the cutting: half the materials. Where it takes one piece, you pay it this time and nothing the next.”', jaDoes: '「この村の家の中で衣甲を繕えば、わたしが裁つから材料は半分で済む。一つで済む材料なら、今回は一つ、次は要らない」' },
+  };   // v0.9.206 炙：村裡有炙的灶上烤的吃的飽多一成（成色 q 記 'zhi'）；析：村地的樹砍了多一塊木；初：在村裡的屋裡修補衣甲材料省一半（零頭記帳，下回抵）   // 字民的種類與記錄的鍵（c.vil[i][鍵]）
   const WRIT = {   // sw：《說文》原文；how：怎麼寫成；does：寫成了有什麼用；ask：字民提點的話；英文在 enSw（sw 的英譯，原文照留）、enNote、enHow、enDoes、enAsk（v0.9.84，tf() 讀）
     '休': { sw: '息止也。从人依木。', how: '你（人）靠著一棵木站著不動幾息', does: '力回得快一倍，愜意慢慢回', ask: '人靠著木站一會兒，就是「休」。',
       enSw: 'To rest. From a person leaning on a tree.', enHow: 'you (the person) stand still for a few seconds leaning on a tree', enDoes: 'stamina recovers twice as fast, and ease slowly returns', enAsk: 'A person leaning on a tree for a while: that is <span data-han>休</span>, rest.' },
@@ -200,7 +217,10 @@
     '字': { sw: '乳也。从子在宀下，子亦聲。', how: '把偏旁「子」擺進村裡的一間屋（宀，《說文》：「交覆深屋也。」）', does: '第一個字民走出字典', ask: '',
       enSw: 'To nurture. From a child under a roof; the child also gives the sound.', enHow: 'you set the radical <span data-han>子</span> (child) inside a house in the village (<span data-han>宀</span>, a roof; Shuowen: <span data-han>「交覆深屋也。」</span>, “a deep house, roofed over”)', enDoes: 'the first of the Zi folk walks out of the dictionary', enAsk: '' },
     '守': { sw: '守官也。从宀从寸。寺府之事者。从寸。寸，法度也。', how: '把偏旁「寸」擺進村裡的一間屋（宀）', does: '第二個字民走出字典：夜裡魄走近村子，他先喊一聲；村裡的屋子擋魄寬一成', ask: '村門的門楣上空著一格，夜裡去看看。',   // v0.9.195
-      enSw: 'To keep one’s office. From a roof and <span data-han>寸</span>: the roof, for it is the business of courts and offices; <span data-han>寸</span>, for <span data-han>寸</span> is the rule.', enHow: 'you set the radical <span data-han>寸</span> inside a house in the village (<span data-han>宀</span>, a roof)', enDoes: 'the second of the Zi folk walks out of the dictionary: at night he calls out when a wraith comes near the village, and a village house holds wraiths off even a tenth larger', enAsk: 'One space on the village door’s lintel is blank; look at it at night.' }
+      enSw: 'To keep one’s office. From a roof and <span data-han>寸</span>: the roof, for it is the business of courts and offices; <span data-han>寸</span>, for <span data-han>寸</span> is the rule.', enHow: 'you set the radical <span data-han>寸</span> inside a house in the village (<span data-han>宀</span>, a roof)', enDoes: 'the second of the Zi folk walks out of the dictionary: at night he calls out when a wraith comes near the village, and a village house holds wraiths off even a tenth larger', enAsk: 'One space on the village door’s lintel is blank; look at it at night.' },
+    '信': { sw: '誠也。从人从言。會意。', how: '你（人）拿著偏旁「言」站在村井邊', does: '第三個字民走出字典：村裡有事捎話給你，每三天帶回一則遠方的傳聞', ask: '',   // v0.9.204（使用者選乙丙；《說文》卷三言部，維基文庫對過）
+      enSw: 'Sincerity. From a person and speech; a compound of meaning.', enHow: 'you (the person) stand by a village well holding the radical <span data-han>言</span> (speech)', enDoes: 'the third of the Zi folk walks out of the dictionary: he sends you word when something happens in his village, and every three days brings back a rumour from far off', enAsk: '',
+      jaSw: '誠なり。人に従ひ言に従ふ。会意', jaHow: 'あなた（人）が偏旁の「<span data-han>言</span>」を持って村の井戸のそばに立つ', jaDoes: '三人目の字民が字典から歩み出る：村で何かあれば知らせをよこし、三日ごとに遠くのうわさを持ち帰る', jaAsk: '' }
   };
   // 行字（v0.9.122 使用者定：做了就認得的字）：平常就在做的事，照《說文》的會意剛好是那個字——頭一回做到就寫成，只記進見聞錄的字典。
   // 不給任何好處、不加按鍵、不出任務，字典也不列還沒寫成的（免得變成一張要收集的清單）；原文照 Kanripo 的四部叢刊本《說文》（KR1j0018）對過，八個字都是繁簡一體。
@@ -258,7 +278,7 @@
   // 雪域（v0.4.12）：離雪 SNOW_R 格內待超過 SNOW_GRACE 息，暖開始多掉，越待掉越快（起步每息 SNOW_RATE，每多待一息再加 SNOW_RAMP，封頂 SNOW_MAX）；
   // 烤的東西下肚有熱氣：HEAT_PER_MEAL 息內凍不傷命，累積到 HEAT_CAP 為止
   // v0.7 外島的地形：漠白天力不回反掉、夜裡更冷；熔岩一格內燙傷；溫泉泡著回命回愜意；洞窟白天也黑；第一次登上一座外島長膽氣
-  const DESERT_STA = 0.4, DESERT_COLD = 0.8, LAVA_BURN = 1.5, SPRING_HP = 1, SPRING_SAN = 0.3, CAVE_DARK = 0.88, ISLE_COUR = 10;
+  const DESERT_STA = 0.4, SHU_K = 0.5, SHADE_TREES = '林木森竹果棗棠', DESERT_COLD = 0.8, LAVA_BURN = 1.5, SPRING_HP = 1, SPRING_SAN = 0.3, CAVE_DARK = 0.88, ISLE_COUR = 10;
   // v0.8.4 四方地界：第一次到的時候說的話（地方怎麼種見 glyphs.js 的 ZONE_DEFS）
   const ZONE_TEXT = {   // 〔說明, 英文〕（v0.9.84：英文照留原文，後面附英譯）
     '青龍': ['方圓幾十格不見一塊地，水深得發黑。東海青龍就盤在這裡。',
@@ -415,7 +435,7 @@
   const SEA_CLEAR = 7, SHIP_CAP = 4, SHIP_CAP_R = 30, SHIP_CAP_BOSS = 3;
   // v0.8.21 使用者定：傳送。第一次親自踏上一處地界或外島，就在島心附近立一棵（東邊的地界扶桑、西邊的若木，其餘建木；龍淵、洞庭這種全是水的，傳送點在水的正中、沒有樹）；
   // 惜字亭與各處的樹互傳：面向按 E 選一處，耗符紙一、力十、飽八；魔王戰中、試煉中、落水、在船上不能傳；還沒斃的大魔王的地界傳不進去；傳到水上要從船艙選一艘船
-  const GATE_COST = { sta: 10, food: 8 }, GATE_GLYPH = { '扶桑': '桑', '若木': '若', '建木': '建' }, GATE_EAST = ['修蛇', '青龍'], GATE_WEST = ['封豨', '白虎'];
+  const GATE_COST = { sta: 10, food: 8 }, GATE_GLYPH = { '扶桑': '桑', '若木': '若', '建木': '建', '海津': '津' }, GATE_EAST = ['修蛇', '青龍'], GATE_WEST = ['封豨', '白虎'];   // v0.9.203 岸邊的海津也是地上的一個字
   const RENAMED = { '大船': '孤帆', '蜃碎片': '蜃殘體', '橋': '棧', '彤弓素矰': '青冥落羽' };   // v0.4 的大船就是現在的孤帆；v0.8.4 蜃碎片改叫蜃殘體；v0.8.22 橋併進棧；v0.8.31 對空神兵改名
   const renameItems = (list) => { for (const it of list || []) if (it) { if (RENAMED[it.n]) it.n = RENAMED[it.n]; if (it.store) renameItems(it.store); } };   // 櫃與灶裡裝著的也一併改
   const SAIL_FAST = 2.5, SHEN_NEAR = 48;   // v0.9.6 使用者定：船快 2.5 倍；海上浮著一頭蜃（四十八格內，走遠到這麼外蜃就散了）就退回原本的速度；還沒斃的大魔王地界裡也不快（照 DEEP_SAIL 的規矩）
@@ -426,13 +446,21 @@
   const LAND_PACE = 0.9;   // v0.9.59 使用者定：人在陸上走路整體慢一成（船上、水裡、撐竹筏過水不算；快走的一倍半照乘在上面）
   const STEER_FRAC = 0.5;   // v0.9.109 使用者用 PS5 手柄實測：一步走不到一半就換了方向（九十度以內），從出發那一格改朝新方向走（steer()）；走過一半照舊走完
   const WALK_FAST = 1.5, WALK_SAFE_R = 4;   // v0.9.8 使用者定：方圓四格裡沒有敵對生靈、不在還沒斃的大魔王地界裡，走路快五成（石頭樹木這些慢的地上也照乘）
-  const HOLD_MAX = 3, DEEP_SAIL = 1.8, nestHintR = () => G.GEN === 4 ? 160 : Math.round(250 * G.PAPER_NOW);   // v0.9.91：照紙的比例算（第四版照舊 160、第五版 240）   // v0.9.5 紙縮成 1600：遠處指路從二百五十格縮成一百六十格（照紙的比例）
+  const HOLD_MAX = 3, DEEP_SAIL = 1.8, nestHintR = () => G.GEN === 4 ? 160 : Math.round(250 * zoneK());   // v0.9.202 第八版照地界的比例 360   // v0.9.91：照紙的比例算（第四版照舊 160、第五版 240）   // v0.9.5 紙縮成 1600：遠處指路從二百五十格縮成一百六十格（照紙的比例）
     // DEEP_SAIL：深水上、船頭有獸首骨鎮著、不在大魔王地界裡時船快幾倍（v0.8.20）；NEST_HINT_R：離巢穴這麼遠就先說在哪個方位（至少是地界的兩倍遠）
   // v0.8.27 使用者定：荷包一律落在原點附近，重生後 PURSE_DAYS 日內（不算死的那一天）沒取就沒了；第三版的傳送點走到 GATE_LIGHT 格內點亮；
   //   v0.8.28 使用者定：荷包五日內（PURSE_MERGE）又死一回，這回的東西併進那個荷包，一個荷包最多 PURSE_KEEP 回的遺物（多了擠掉最早那回）；每點亮一處傳送點膽氣 GATE_COUR；
   //   v0.8.29 使用者定：五日照死的日期比；大陸塊不再給膽氣，傳送點只給 GATE_COUR=6、廿二重以後也給；地界外那一圈第一個點亮的傳送點就叫那處地界的名字，第二個才挑；
   //   陸塊與傳送點不打字取名，從 glyphs.js 的地名池（namePools）挑——陸塊的池子先放《海內十洲記》的十洲三島（玄洲是玄武的地界，不放）；池子用完了照地貌取「赤島二」這類
   const PURSE_DAYS = 18, PURSE_MERGE = 5, PURSE_KEEP = 3, GATE_COUR = 6, GATE_LIGHT = 3, GATE_NAMES = { '建': '建木', '桑': '扶桑', '若': '若木', '津': '海津' };
+  // v0.9.203 遁門（使用者定「按照建議走」，docs/DAILY.md〈二百八十一〉）：傳送點改叫遁門、動作叫遁；點亮不再問名字（第八版照種子排好、舊存檔取池子裡第一個沒用過的）；
+  //   打開大地圖點一處點亮過的遁門（手柄十字鍵在門與門之間跳、A 確定）就問「遁到某處？」——人在門邊（DUN_NEAR 格內，或惜字亭）照舊符紙一、當下就到；
+  //   離門遠：符紙 DUN_FAR 張、力飽照舊，站定 DUN_TIME 息（身旁一圈進度），走動、挨打、被撲就散了、不耗符紙。
+  //   清單照八門分組（奇門遁甲的八門擺在後天八卦的九宮上，照那處遁門在原點的哪一方：BAMEN），最近遁過的 GATE_RECENT 處排最上面（存檔帶 p.gateRecent）。
+  const DUN_FAR = 2, DUN_TIME = 3, DUN_NEAR = 2, GATE_RECENT = 3;
+  const BAMEN = [['休門', '北', 'Rest Door', 'north'], ['生門', '東北', 'Life Door', 'northeast'], ['傷門', '東', 'Harm Door', 'east'], ['杜門', '東南', 'Block Door', 'southeast'],
+    ['景門', '南', 'View Door', 'south'], ['死門', '西南', 'Death Door', 'southwest'], ['驚門', '西', 'Fright Door', 'west'], ['開門', '西北', 'Open Door', 'northwest']];
+  const bamenOf = (x, y) => (Math.round(Math.atan2(x, -y) / (Math.PI / 4)) % 8 + 8) % 8;   // 在原點的哪一方：0 北（休門）順時針到 7 西北（開門）
   const MASS_KIND_NAME = { '漠': '沙', '火': '赤', '川': '川', '雪': '雪', '青': '青' }, NAME_PICK = 12;   // NAME_PICK：取名框一批給幾個名字（v0.8.28 八個；v0.8.29 使用者要多一些）
   // 寫生的畫幅（v0.9.66）：鍵、名字、畫心寬高比、成品高寬比、存圖的寬
   const XIE_FRAMES = [['leaf', '冊頁', 4 / 5, 1.36, 1500], ['scroll', '手卷', 3, 0.42, 3000], ['fan', '扇面', 1.8, 0.6, 2000], ['hang', '立軸', 1 / 2, 2.15, 1200]];
@@ -490,8 +518,11 @@
   const SHARD_TWO = 0.36, PEARL_SHARDS = 9, PEARL_P = 0.83, PEARL_BRINE = 3, PEARL_FRESH = 1, PEARL_STA = 6;
   // v0.8.5 白虎這一路：鑿齒在西邊的外島（島心在本島以西 TOOTH_WEST 格外）走出來；正面打在盾上只吃 TOOTH_SHIELD；
   // 鑿齒殘體九塊加鐵三、鎢鋼一，在火旺的鼎裡鑄虎符（成不成同蜃珠）；白虎沒見到虎符就嘯，震傷看難度
+  // v0.9.202 第八版（3600 的紙）：地界照 3600 的紙擺，跟地界的距離有關的（鑿齒的西、蠱雕的南、遠處指路）照 WORLD_R／1250＝1.44 放大；
+  //   其餘各版照舊是紙的比例 PAPER_NOW。跟陸塊大小有關的（paperK：鵬找海找陸的範圍）照舊 PAPER_NOW——第八版的地域、陸塊跟第七版一樣大
+  const zoneK = () => G.GEN === 8 ? G.WORLD_R / 1250 : G.PAPER_NOW;
   const paperK = () => (G.PAPER_NOW || 0.64) / 0.64;   // v0.9.91：這張紙是第四版（1600）的幾倍（第五版 1.5）
-  const toothWest = () => G.GEN === 4 ? 190 : Math.round(300 * G.PAPER_NOW);   // v0.9.91：第五版（2400 的紙）照比例 288；第四版照使用者定的 190   // v0.9.5 紙縮成 1600：鑿齒的西邊從三百格外改成一百九十格外（使用者定）
+  const toothWest = () => G.GEN === 4 ? 190 : Math.round(300 * zoneK());   // v0.9.202 第八版 432   // v0.9.91：第五版（2400 的紙）照比例 288；第四版照使用者定的 190   // v0.9.5 紙縮成 1600：鑿齒的西邊從三百格外改成一百九十格外（使用者定）
   const TOOTH_SHIELD = 0.1, TALLY_IRON = 3, TALLY_TUNG = 1, TALLY_STA = 6, TIGER_ROAR = { easy: 4, normal: 6, hard: 8 };
   // v0.8.6 朱雀這一路：蠱雕在南邊（人在本島以南 HARPY_SOUTH 格外）的海上與外島上空；啼一聲是心（愜意掉、懼 HARPY_FEAR 息出不了手）；
   // 鑿石頭 FLINT_P 的機會出燧石；殘體九塊加料在火旺的鼎裡煉信物（TOKENS，成不成同蜃珠）
@@ -581,7 +612,7 @@
     enTitle: 'Beneath the Pillar of Heaven', enText: 'Teacher said: the way of heaven is round, the way of earth is square. I asked: if heaven is round and the paper is square, won’t the four corners be left uncovered? Teacher laughed and said someone once put that very question to Zengzi, and Zengzi answered: 「如誠天圓而地方，則是四角之不揜也。」 — “If heaven were truly round and earth square, the four corners would go uncovered.” (Da Dai Liji, “Heaven Is Round”) So round and square are not about shapes but about principles: the round governs the bright, the square the dark; the bright breathes out and shines outward, like fire, like the sun; the dark holds its breath within, like water, like a bronze mirror. I turned the paper over to look. The front faces heaven: white paper, black characters. The back faces away from heaven: black paper, white characters, like the rubbing Teacher once took from a stele. Once a pillar stood here holding up the sky. The pillar broke, and the paper split along a seam that runs through to the back. I don’t dare go down.',
     jaTitle: '天柱の下', jaText: '先生は言った。天の道は円く、地の道は方形だ、と。わたしは尋ねた。天が円くて紙が四角なら、四つの角は覆いきれないのでは？　先生は笑って、昔もその問いを曾子にした者がいて、曾子は「如し誠に天円にして地方ならば、則ち是れ四角の揜はざるなり」と答えたのだと言った。だから方と円は形のことではなく、道理のことだ。円は明をつかさどり、方は幽をつかさどる。明は気を吐いて外を照らす。火のように、日のように。幽は気を含んで内にしまう。水のように、銅の鏡のように。わたしは紙を裏返して見た。表は天を向いていて、紙は白く字は黒い。裏は天に背いていて、紙は黒く字は白い。先生が碑から拓本に取ったあの一枚のように。ここにはもともと天を支える柱が一本立っていた。柱が折れ、紙に裂け目ができて、裏へと通じている。わたしは下りる勇気がない。' };   // v0.9.87 英文；v0.9.152 自查補日文（原本日文介面退回英文）
   const NTH = '一二三四', GONG_GOD_NAME = { sea: '燭龍焚溟', land: '九閽鳴雷', sky: '青冥落羽' };
-  const harpySouth = () => G.GEN === 4 ? 190 : Math.round(300 * G.PAPER_NOW);   // v0.9.91：同上   // v0.9.5 紙縮成 1600：蠱雕的南邊從三百格外改成一百九十格外（使用者定）
+  const harpySouth = () => G.GEN === 4 ? 190 : Math.round(300 * zoneK());   // v0.9.202 第八版 432   // v0.9.91：同上   // v0.9.5 紙縮成 1600：蠱雕的南邊從三百格外改成一百九十格外（使用者定）
   const HARPY_CRY = { easy: 3, normal: 5, hard: 7 }, HARPY_FEAR = { easy: 1.5, normal: 2.5, hard: 4 }, FLINT_P = 1 / 50;   // v0.8.9 使用者定：啼 3／5／7、懼 1.5／2.5／4 息
   { const JT = (window.G && G.JA_TEXT) || {};   // v0.9.96 日文的說明表（src/ja-data.js 的 G.JA_TEXT）併進來：陣列第幾欄是日文，物件加 ja 開頭的欄
     for (const k in JT.ev || {}) if (EV_TEXT[k]) { EV_TEXT[k][4] = JT.ev[k][0]; EV_TEXT[k][5] = JT.ev[k][1]; }
@@ -727,6 +758,7 @@
         } catch (e) { /* ignore */ }
       }
       if (!save && G.GEN >= 3) this.gatesFill();   // v0.8.27 第三版：原點的傳送點一開始就亮著
+      this.cunSetup(!save);   // v0.9.204 外面兩座村：新局照種子、舊存檔挑沒看過沒改過的地方（記進存檔）
       if (!this.demo()) { this.placeStump(); if (this.player.key2 && this.player.gongStele) this.tearCrack(); }   // v0.9.168 天柱的斷樁開局就在；斃過共工的舊存檔補上地縫
       if (this.moved) this.afterMove(this.moved);
       if (this.test) this.testKit();
@@ -1152,7 +1184,7 @@
         if (E.list.indexOf(o) < 0) continue;
         if (E.rectDist(o, x, y) > 1 || w.smallHouse(o.x, o.y)) continue;   // 天上高處的大風、潛在地裡的搆不到
         if (o.type === '魄') { E.remove(o); ghosts++; this.fx.push({ type: 'write', x: o.x, y: o.y, ch: '滅', color: G.INK.azure, t: 0, dur: 0.7 }); continue; }
-        if (GODS4.indexOf(o.type) >= 0 || o.type === '龍' || o.type === '鮫' || o.type === '字' || o.type === '守') continue;   // 神獸不挨雷；鮫人也不（v0.9.21）；字民也不
+        if (GODS4.indexOf(o.type) >= 0 || o.type === '龍' || o.type === '鮫' || this.isZimin(o.type)) continue;   // 神獸不挨雷；鮫人也不（v0.9.21）；字民也不
         const tier = Math.min(...E.cellsOf(o).map(([cx, cy]) => boltTier(cx - x, cy - y)).filter(t => t >= 0).concat([2]));   // 大身子照最靠近正中的那一格算
         const tough = !!o.shade || !!this.bossGlyph(o.type) || MINI_TYPES.indexOf(o.type) >= 0;
         o.hp = U.r4(o.hp - BOLT_DMG * BOLT_TIER[tier]);
@@ -1356,6 +1388,25 @@
     canRenew(s) { const f = s ? this.leftFrac(s) : null; return f === null || f < RENEW_AT; }   // 用過一半才能翻新（v0.7.1）
     tooNew(s, verb) { const f = this.leftFrac(s); this.message(tr('「' + s.n + '」還新（還剩 ' + Math.round(f * 100) + '%），用過一半才能' + verb + '。', 'Your ' + tn(s.n) + ' is still fairly new (' + Math.round(f * 100) + '% left); you can ' + ({ '修': 'mend', '修補': 'mend', '加固': 'reinforce', '翻新': 'renew', '重磨': 'regrind' }[verb] || verb) + ' it only once it’s half worn.', '「' + tn(s.n) + '」はまだ新しい（残り ' + Math.round(f * 100) + '%）。半分使ってからでないと' + ({ '修': '修理', '修補': '繕い', '加固': '補強', '翻新': '新調', '重磨': '研ぎ直し' }[verb] || verb) + 'できない。')); SFX.fail(); }
     ironCount() { return this.wornList().filter(s => ITEMS[s.n].iron).length; }
+    // v0.9.201 使用者（〈二百七十九〉「衣服穿太厚也會有 debuff」）：暑——大漠的白天在屋外、不在樹蔭，身上每一件厚的（禦寒的內襯 warm、鐵與鎢鋼的甲盔靴 iron）掉力多 SHU_K（一件多一半、兩件多一倍）；
+    //   脫掉、進屋、進鄧林的樹蔭就退；烤鰼鰼魚那一頓（食之不癉）照舊白天不掉力，也不暑
+    shuWear() { return this.wornList().filter(s => ITEMS[s.n].warm || ITEMS[s.n].iron); }
+    dengShade() {   // v0.9.201 站在鄧林的樹蔭底下：在那片林子的範圍裡（G.dengAt），身旁一格（含腳下）還有樹——砍光了就沒蔭
+      const p = this.player, w = this.world; if (!G.dengAt || !G.dengAt(p.x, p.y, this.seed)) return false;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (SHADE_TREES.indexOf(w.get(p.x + dx, p.y + dy)) >= 0) return true;
+      return false;
+    }
+    shuWord(n) { return n <= 1 ? tr('多一半', 'half again', '五割増し') : n === 2 ? tr('多一倍', 'twice', '二倍') : n === 3 ? tr('多一倍半', 'two and a half times', '二倍半') : tr('多兩倍', 'three times', '三倍'); }
+    shuWarn(L) {   // v0.9.201 第一次暑（每回進大漠一次）：指著力那一條，說穿的哪幾件、怎麼退
+      const names = L.map(x => tn(x.n)), n = L.length;
+      this.toast(tr('暑', 'Too hot', '暑い'), tr('大漠的白天穿著' + names.join('、') + '（' + n + ' 件厚的），力掉得' + this.shuWord(n) + '：每件多一半。脫下厚的、進屋，或走進鄧林的樹蔭就退；吃一頓烤鰼鰼魚也不暑。', 'Desert daytime in ' + names.join(', ') + ' (' + EN.pl(n, 'heavy piece') + '): stamina drains ' + this.shuWord(n) + ' as fast — each heavy piece adds half. Take them off, go indoors, or step into the shade of the Deng Grove; a meal of grilled Xixi fish keeps the heat off too.', '大漠の昼に' + names.join('・') + '（厚手 ' + n + ' 枚）を着ていて、力の減りが' + this.shuWord(n) + '：一枚ごとに五割増し。厚手を脱ぐか、家に入るか、鄧林の木陰に入れば治まる。焼き鰼鰼魚を一食とっても暑くならない。'), 0, { bar: 'sta' });
+    }
+    dengEnter(dl) {   // v0.9.201 走進一片鄧林：記下來（大地圖寫名字），頭一回出一張題字（第一句單獨讀得懂）
+      const p = this.player, D = p.deng || (p.deng = {}); if (D[dl.id]) return;
+      const first = !Object.keys(D).length; D[dl.id] = [dl.x, dl.y, this.day()];
+      if (first) this.toast(tr('鄧林', 'The Deng Grove', '鄧林'), tr('大漠深處一片林子，是夸父的杖化成的。〈海外北經〉：「夸父與日逐走，入日。渴，欲得飲，飲於河、渭，河、渭不足，北飲大澤。未至，道渴而死。棄其杖，化為鄧林。」樹蔭底下白天不掉力、也不暑，可以歇腳。每塊大漠都有一片。', 'A grove deep in the desert, grown from the staff of Kuafu. 「夸父與日逐走，入日。渴，欲得飲，飲於河、渭，河、渭不足，北飲大澤。未至，道渴而死。棄其杖，化為鄧林。」 — “Kuafu raced the sun and ran into it. Thirsty, he drank the Yellow River and the Wei; they were not enough, so he went north to drink from the Great Marsh, but died of thirst on the way. He cast down his staff, and it became the Deng Grove.” (Classic of the Regions Beyond the Seas: North) In its shade the desert sun neither drains your stamina nor overheats you: a place to rest. Every desert has one.', '大漠の奥にある林。夸父の杖が化したもの。〈海外北経〉：「夸父與日逐走，入日。渴，欲得飲，飲於河、渭，河、渭不足，北飲大澤。未至，道渴而死。棄其杖，化為鄧林。」木陰では昼でも力が減らず、暑くもならないので、ひと休みできる。大漠ごとに一つある。'), 12000, { k: 'event', at: { x: dl.x, y: dl.y }, seal: '鄧' });
+      else this.message(tr('又一片鄧林：樹蔭底下白天不掉力、也不暑。', 'Another Deng Grove: in its shade the desert sun neither drains your stamina nor overheats you.', 'また鄧林：木陰では昼でも力が減らず、暑くもならない。'));
+    }
     ironFull() { return this.ironCount() === 3; }                                                // 鐵甲鐵盔鐵靴齊：毒不侵
     armorRed() { return this.wornList().reduce((a, s) => a + (ITEMS[s.n].red || 0), 0); }      // 減傷：布五件一成，鐵三件加內襯布褲三成
     ironSpeed() { return 1 - 0.25 * this.ironCount() / 3; }                                      // 三件鐵慢四分之一
@@ -1399,6 +1450,7 @@
     hurt(dmg, kind, src) {   // 一切打在人身上、會掉命的傷害都走這裡（v0.8.5）；src = { name, big }，big 是神獸、魔王、共工
       const p = this.player, d = U.r4(dmg * this.kindMult(kind, src && src.noPlat));
       if (d <= 0) return 0;
+      if (p.dun) this.dunStop('hit');   // v0.9.203 站定遁的時候挨了一下：散了
       this.hitN = (this.hitN || 0) + 1; if (this.qin) this.stopQin(tr('挨了一下，琴聲斷了。', 'You were hit; the music broke off.', '攻撃されて、琴の音が途切れた。'));   // 挨了幾下（觀天時看這個回過神來；餓、凍掉的命不算，v0.9.16）
       if (this.test) { p.lastHit = { kind, by: src ? src.name : '', big: !!(src && src.big), t: this.world.time }; return d; }   // 測試格：只有特效，命與愜意都不掉（v0.8.10）
       if (p.reviveT > 0) return 0;   // 逍遙：站起來那三息不受傷（v0.9.65）
@@ -1464,16 +1516,20 @@
       const p = this.player, s = p.worn[slot]; if (!s || !this.canAct()) return false;
       if (slot === '帽') { if (this.count('蠟燭') < 1) { this.message(tr('續燈帽要一根蠟燭。', 'Refitting the lamp hat takes one candle.', '灯の帽子を継ぐには蝋燭が一本要る。')); SFX.fail(); return false; } this.removeItem('蠟燭', 1); s.fuel = this.hatMax(); this.barSig = ''; this.buildBag(); this.message(this.hatRefitText()); SFX.write(); return true; }
       if (!this.canRenew(s)) { this.tooNew(s, '修補'); return false; }
-      const it = ITEMS[s.n], need = this.fixCost(s) || { '麻布': 1 }, sta = it.tung ? 12 : 4, food = it.tung ? 15 : 0;   // 鎢鋼件修補耗力也耗飽
+      const it = ITEMS[s.n], full = this.fixCost(s) || { '麻布': 1 }, cut = this.chuNeed(full), need = cut || full, sta = it.tung ? 12 : 4, food = it.tung ? 15 : 0;   // 鎢鋼件修補耗力也耗飽；v0.9.206 初在就省一半
       if (!this.hasAll(need)) { this.message(tr('修補「' + s.n + '」' + (s.rg ? '（修過 ' + s.rg + ' 次）' : '') + '要' + this.matText(need) + (food ? '，力 ' + sta + '、飽 ' + food : '') + '。', 'Mending the ' + tn(s.n) + (s.rg ? ' (mended ' + EN.pl(s.rg, 'time') + ' already)' : '') + ' takes ' + this.matText(need) + (food ? ', stamina ' + sta + ', food ' + food : '') + '.', '「' + tn(s.n) + '」の繕い' + (s.rg ? '（これまで ' + s.rg + ' 回）' : '') + 'には' + this.matText(need) + (food ? '、力 ' + sta + '、飽 ' + food : '') + 'が要る。')); SFX.fail(); return false; }
       if (food && p.food < food) { this.message(tr('太餓了，修不動鎢鋼。', 'Too hungry to mend tungsten steel.', '腹が減りすぎて、タングステン鋼を修理できない。')); SFX.fail(); return false; }
       if (!this.spendSta(sta)) return false;
       if (food) p.food -= food;
       for (const n in need) this.removeItem(n, need[n]);
+      if (cut) this.chuNeed(full, true);   // 初的零頭帳：修成了才記
       if (this.metalOf(s.n)) s.rg = (s.rg || 0) + 1;
       s.dur = this.lifeOf(s); s.wm = REPAIR_WM; this.barSig = ''; this.buildBag(); SFX.fuse();
       const next = this.fixCost(s);
-      this.message(tr('「' + s.n + '」修補好了，用了' + this.matText(need) + '：壽命回滿，損耗從 150% 起算。' + (next ? '下次要' + this.matText(next) + '。' : ''), 'Your ' + tn(s.n) + ' is mended, using ' + this.matText(need) + ': its lifespan is full again, and wear restarts at 150%.' + (next ? ' Next time it takes ' + this.matText(next) + '.' : ''), '「' + tn(s.n) + '」を繕った。' + this.matText(need) + 'を使った：寿命は満ちに戻り、損耗は 150% から数え直す。' + (next ? '次は' + this.matText(next) + 'が要る。' : ''))); return true;
+      const usedT = Object.keys(need).length ? this.matText(need) : tr('零份材料', 'no materials', '材料なし');   // v0.9.206 初的零頭帳抵了這一回
+      this.message(tr('「' + s.n + '」修補好了，用了' + usedT + '：壽命回滿，損耗從 150% 起算。' + (next ? '下次要' + this.matText(next) + '。' : ''), 'Your ' + tn(s.n) + ' is mended, using ' + usedT + ': its lifespan is full again, and wear restarts at 150%.' + (next ? ' Next time it takes ' + this.matText(next) + '.' : ''), '「' + tn(s.n) + '」を繕った。' + usedT + 'を使った：寿命は満ちに戻り、損耗は 150% から数え直す。' + (next ? '次は' + this.matText(next) + 'が要る。' : '')) + (cut ? tr('初在村裡幫你裁，材料省了一半' + (Object.keys(need).length ? '' : '（上回多付的半份這回抵了）') + '。', ' Chu did the cutting: half the materials' + (Object.keys(need).length ? '' : ' (last time’s extra half covered this one)') + '.', '初が裁ってくれて、材料は半分で済んだ' + (Object.keys(need).length ? '' : '（前回多く払った半分で今回はまかなえた）') + '。') : ''));   // v0.9.206 初的那一句接在同一則訊息後面
+      if (cut) { /* 初已在 */ } else if (this.world.houseRoom(this.player.x, this.player.y)) this.folkAct('初', this.player.x, this.player.y);   // v0.9.206 在字住的村裡的屋裡修補衣甲，初走出字典成字民
+      return true;
     }
     takeOff(slot) {
       const p = this.player, s = p.worn[slot]; if (!s) return;
@@ -1627,7 +1683,7 @@
       if (!this.under()) { this.wuhouTick(dt); this.jiaoTick(dt); this.kunTick(dt); }   // 物候冊（v0.9.19）；鮫人、鯤（v0.9.21）——紙背（v0.10.0）都沒有
       this.roomTick();   // 屋有其用、匾（v0.9.26）
       this.wakeTick(dt);   // 不寐（v0.9.59）
-      this.xiuTick(dt); if (!this.under()) this.cunTick(dt);   // 字民與村（v0.9.69）：休、明、囷，字民
+      this.xiuTick(dt); if (!this.under()) { if (this.cunLate) { this.cunLate = 0; this.cunDay(); } this.cunTick(dt); }   // 字民與村（v0.9.69）：休、明、囷，字民；v0.10.119 在紙背過的那幾天，回到地上先補吃穀、看屋、報信（cunFolkDay 照 m.day 補，同一天再叫不重複）
       if (!(this.player.cun && this.player.cun.wrote && this.player.cun.wrote['光']) && this.hatLight() > 0 && this.viewDark() > 0.5) this.xing('光');   // 行字（v0.9.122）：火在人上
       if (this.player.sailing) this.offBed();   // 方舟上的床：人不站在床那格（v0.9.59）
       this.updateStats(dt);
@@ -1641,7 +1697,7 @@
       const p = this.player, prevDay = p.lastDay; p.lastDay = this.day();
       this.jarAge(prevDay === undefined ? 1 : Math.max(0, p.lastDay - prevDay));   // 甕（v0.9.21）
       this.kunDay();   // 鯤離了水會乾（v0.9.21）
-      this.cunDay();   // 字民吃穀、看屋（v0.9.69）
+      this.cunDay(); if (this.under()) this.cunLate = 1;   // 字民吃穀、看屋（v0.9.69）；v0.10.119 人在紙背換日：紙背沒有村，這一天回到地上再補（cunVils() 照 this.world 找村，在紙背是空的）
       let fermented = 0;
       for (let i = p.bag.length - 1; i >= 0; i--) {
         const s = p.bag[i];
@@ -1716,20 +1772,24 @@
         if (hat.fuel <= 0) { this.toast(tr('燈帽暗了', 'Lamp hat out', '灯の帽子が消えた'), tr('蠟燭燒完了。選中蠟燭按 V 續上。', 'The candle burned down. Select a candle and press V to refit it.', '蝋燭が燃え尽きた。蝋燭を選んで V で継ごう。'), 0, { el: this.wornSlot('帽') }); this.barSig = ''; } }
       // 力：每兩息回一點；愜意：每十五息掉一點
       if (p.swimming) p.sta = Math.max(0, p.sta - 0.5 * this.swimK() * dt);       // 游泳：力不回，反而每息掉 0.5（水性減半）
-      else if (desert && dark <= 0.5 && !this.indoors() && !this.mealOn('鰼鰼')) {   // 大漠的白天：烈日當頭，力不回反掉（烤鰼鰼魚：食之不癉，v0.9.17）
-        p.sta = Math.max(0, p.sta - DESERT_STA * dt);
+      else if (desert && dark <= 0.5 && !this.indoors() && !this.mealOn('鰼鰼') && !this.dengShade()) {   // 大漠的白天：烈日當頭，力不回反掉（烤鰼鰼魚：食之不癉，v0.9.17；v0.9.201 鄧林的樹蔭底下也不掉）
+        const hot = this.shuWear(); this.shuN = hot.length;   // v0.9.201 暑：每件厚的多掉一半
+        p.sta = Math.max(0, p.sta - DESERT_STA * (1 + SHU_K * hot.length) * dt);
+        if (hot.length && !p.warned.shu) { p.warned.shu = true; this.shuWarn(hot); }
         if (!p.warned.desertDay) { p.warned.desertDay = true; this.toast(tr('烈日當頭', 'Blazing sun', '炎天下'), tr('大漠的白天，力不回反掉（每息 −' + DESERT_STA + '）。找綠洲、走陰涼的岩丘，或趁夜趕路——夜裡又冷。', 'Desert daytime: stamina drains instead of recovering (−' + DESERT_STA + ' per second). Find an oasis, keep to the shade of rocky dunes, or travel by night — though the nights are cold.', '砂漠の昼は、力が戻らずむしろ減る（毎秒 −' + DESERT_STA + '）。オアシスを探すか、岩の砂丘の日陰を歩くか、夜のうちに進もう——夜は夜で寒いが。'), 0, { bar: 'sta' }); }
       }
       else if (snowStill) p.sta = Math.max(0, p.sta - SNOW_STILL_STA * dt);   // 雪天站著不動：力不回反掉（v0.9.15）
       else p.sta = Math.min(p.staMax, p.sta + 0.5 * m * dt * (1 - WAKE_STA * this.wakeK()) * (this.teaOn() ? G.TEA_STA : 1) * (this.xiuOn ? XIU_STA : 1) * (this.diff.staK || 1));   // 逍遙力回快一半（v0.9.79）   // 休：靠著木歇著，力回得快一倍（v0.9.69）   // 不寐：力回得慢（v0.9.59）；茶湯力回快一成（v0.9.66）
-      if (!desert) { p.warned.desertDay = false; p.warned.desertNight = false; }
+      if (!desert) { p.warned.desertDay = false; p.warned.desertNight = false; p.warned.shu = false; }
+      if (!(desert && dark <= 0.5 && !this.indoors() && !this.mealOn('鰼鰼') && !p.swimming && !this.dengShade())) this.shuN = 0;   // v0.9.201 狀態列「暑」只在真的暑時寫
       if (this.diff.god.sta && this.hasGod()) p.sta = Math.max(0, p.sta - this.diff.god.sta * dt);   // 宗師：神兵壓身，力慢慢掉
       if (p.swimming) {
-        p.swimT -= dt * (p.azure ? SWIM_AZURE : 1) * (this.jiaoWorn() ? JIAO_SWIM : 1) * this.mealK('陵魚') * this.mealK('稻');   // 鮫綃：再慢五分之一（v0.9.21）   // 烤陵魚：撐得久四分之一（v0.9.17）   // 青龍教的水性：倒數慢四分之一（v0.8.2）
+        p.swimT -= dt * (p.azure ? SWIM_AZURE : 1) * (this.jiaoWorn() ? JIAO_SWIM : 1) * this.mealK('陵魚') * this.mealK('稻') * (this.mealOn('沙棠') ? 0 : 1);   // v0.9.201 沙棠那一頓：不沉，倒數停著（〈西山經〉食之使人不溺）   // 鮫綃：再慢五分之一（v0.9.21）   // 烤陵魚：撐得久四分之一（v0.9.17）   // 青龍教的水性：倒數慢四分之一（v0.8.2）
         if (p.swimT <= 0 && this.has('木板')) { this.removeItem('木板', 1); p.swimT += PLANK_SWIM; this.buildBag(); this.message(tr('抱住一塊木板，多撐 ' + PLANK_SWIM + ' 息。' + (this.has('木板') ? '還有 ' + this.count('木板') + ' 塊。' : '最後一塊了。'), 'You cling to a plank: ' + PLANK_SWIM + ' more seconds.' + (this.has('木板') ? ' ' + EN.pl(this.count('木板'), 'plank') + ' left.' : ' That was the last one.'), '板にしがみついた。あと ' + PLANK_SWIM + ' 秒もつ。' + (this.has('木板') ? '残り ' + this.count('木板') + ' 枚。' : 'これが最後の一枚だ。'))); }
         this.tickDeploy(dt);
         if (p.swimming && p.swimT <= 0) { p.hp = 0; this.die('溺'); if (!p.dead) this.trialTick(dt); return; }   // 玄武鎖著命時溺不死，但鎖照樣倒數（v0.8.15 自查）
       }
+      this.tickDun(dt);   // v0.9.203 隨處遁：站定的那三息
       if (tile === '沼' && !p.sailing) {           // 陷在沼裡：力不回反掉、身子發冷；力耗光就跟累倒一樣掉命
         p.sta = Math.max(0, p.sta - BOG_STA * dt); p.warm = Math.max(0, p.warm - BOG_WARM * (this.diff.warmK || 1) * dt);
         if (!p.warned.bog) { p.warned.bog = true; this.toast(tr('陷進沼澤', 'Stuck in a marsh', '沼にはまった'), tr('一步一拖，力一直掉、身子發冷，力耗光就要掉命。退出去，或選中棧面向沼按 F 搭上棧（木四成棧二）。', 'Every step drags: stamina keeps falling and you grow cold; once stamina runs out you lose HP. Back out, or select boardwalk, face the marsh and press F to lay it (4 wood make 2 lengths of boardwalk).', '一歩ごとに足を取られ、力が減りつづけ体が冷える。力が尽きると命が削られる。引き返すか、桟道を選んで沼に向き F で桟道を渡そう（木四で桟道二）。'), 0, { bar: 'sta' }); }
@@ -1808,7 +1868,7 @@
       if (!this.under()) { const z = G.zoneAt(p.x, p.y, this.seed), wet = z && (z.type === 'deep' || z.type === 'lake'), onLand = !p.sailing && !p.swimming && td.kind !== 'water';   // v0.8.4 四方地界：水的開進方圓 r 格、陸的登上島就算到了
         if (z && !(p.zones || {})[z.id] && (wet ? Math.hypot(p.x - z.x, p.y - z.y) <= z.r : onLand)) this.enterZone(z);
         if (onLand && !(z && !wet)) {
-          if (G.GEN >= 3) { const m = G.massAt(p.x, p.y, this.seed); if (m && !this.isHome(m) && !p.ashore) p.ashore = 1;   /* v0.9.148：登上本島以外的陸地（孤嶼、小陸塊也算），「下一步」的渡海那條就不再出 */ if (m && m.area > G.MASS_MIN && !this.isHome(m) && !m.zone && !(p.masses || {})[m.id]) this.landMass(m); }   // v0.8.27：第三版是陸塊
+          if (G.GEN >= 3) { const m = G.massAt(p.x, p.y, this.seed); if (m && !this.isHome(m) && !p.ashore) p.ashore = 1;   /* v0.9.148：登上本島以外的陸地（孤嶼、小陸塊也算），「下一步」的渡海那條就不再出 */ if (m && m.area > G.MASS_MIN && !this.isHome(m) && !m.zone && !(p.masses || {})[m.id] && this.massNamed(m)) this.landMass(m); }   // v0.8.27：第三版是陸塊；v0.9.203 第八版只有最大的三十塊問名字
           else { const isl = G.isleOf(p.x, p.y, this.seed); if (isl && !(p.isles || {})[isl.id]) this.landIsle(isl); } }
         if (G.GEN >= 3) this.netGates(); }
       this.purseAcc = (this.purseAcc || 0) + dt; if (this.purseAcc >= 1) { this.purseAcc = 0; this.purseTick(); this.tossTick(); }   // v0.8.27 荷包的期限
@@ -3472,9 +3532,9 @@
         const n = this.shardCount();
         const r = p.redeemed, said = tr(r ? (r.late ? '你在第 ' + r.day + ' 日補許了願，當下就還了：' : '你在第 ' + p.wish.day + ' 日許的願，第 ' + r.day + ' 日還了：') + WISH_TEXT + '紙平了。' : '你在第 ' + p.wish.day + ' 日許過願：' + WISH_TEXT, r ? (r.late ? 'On day ' + r.day + ' you made your vow late and fulfilled it at once: ' : 'You made your vow on day ' + p.wish.day + ' and fulfilled it on day ' + r.day + ': ') + WISH_EN + ' The paper lies flat.' : 'On day ' + p.wish.day + ' you made a vow here: ' + WISH_EN, r ? (r.late ? r.day + '日目に遅れて願をかけ、その場でほどいた：' : p.wish.day + '日目にかけた願を、' + r.day + '日目にほどいた：') + WISH_JA + '紙は平らになった。' : p.wish.day + '日目に願をかけた：' + WISH_JA);
         this.talk(tr('惜字亭', 'Pavilion of Cherished Words', '惜字亭'), [tr('亭裡那爐灰還溫著。' + said, 'The ash in the burner is still warm. ' + said, '香炉の灰はまだ温かい。' + said), r ? '' : tr('還願要等紙平了：斃了共工，再回來。', 'To fulfil the vow, the paper must lie flat: slay Gonggong, then come back.', '願をほどくには紙が平らでなければならない：共工を倒してから戻ってこよう。'), tr('小魔王留下的殘體，也是寫壞了的字。送進亭裡焚化，九塊（哪一種都行，混著也行）換兩塊鎢鋼。囊裡殘體共 ' + n + ' 塊。', 'The remains lesser demons leave behind are words written wrong, too. Burn them in the pavilion: 9 pieces (any kind, mixed is fine) for 2 tungsten steel. You have ' + EN.pl(n, 'piece') + ' of remains in your bag.', '小魔王の残した残骸も、書き損じた字だ。亭で焼けば、九つ（どの種類でも、混ぜてもいい）でタングステン鋼二つになる。袋の残骸は全部で ' + n + ' つ。')].filter(Boolean),
-          [{ label: tr('焚九塊殘體，換兩塊鎢鋼', 'Burn 9 remains for 2 tungsten steel', '残骸九つを焼いてタングステン鋼二つに'), off: n < BURN_SHARDS, fn: () => this.burnAsk() }, { label: tr('寫一個地名（傳送）', 'Write a place name (travel)', '地名を一つ書く（転送）'), fn: () => this.openTele('home') }].concat(r ? [{ label: tr('再讀一遍結語', 'Read the epilogue again', '結びの言葉をもう一度読む'), fn: () => this.showEnding() }] : [], [{ label: tr('好', 'All right', 'わかった'), fn: null }]), this.pavOpt()); return; }
+          [{ label: tr('焚九塊殘體，換兩塊鎢鋼', 'Burn 9 remains for 2 tungsten steel', '残骸九つを焼いてタングステン鋼二つに'), off: n < BURN_SHARDS, fn: () => this.burnAsk() }, { label: tr('寫一個地名（遁）', 'Write a place name (travel)', '地名を一つ書く（遁）'), fn: () => this.openTele('home') }].concat(r ? [{ label: tr('再讀一遍結語', 'Read the epilogue again', '結びの言葉をもう一度読む'), fn: () => this.showEnding() }] : [], [{ label: tr('好', 'All right', 'わかった'), fn: null }]), this.pavOpt()); return; }
       this.talk(tr('惜字亭', 'Pavilion of Cherished Words', '惜字亭'), [tr('一座小小的磚亭，亭裡有一爐灰。寫過字的紙不隨便丟，送到這裡焚化，叫敬惜字紙。', 'A small brick pavilion with a burner of ash inside. Paper that has been written on is never thrown away carelessly; it is brought here and burned. This is called cherishing the written page.', '小さな煉瓦の亭。中に灰の入った香炉が一つ。字を書いた紙はむやみに捨てず、ここへ持ってきて焼く。これを敬惜字紙という。'), tr('玄武要你在這裡許個願。保自己：你也是墨寫的。保那孩子的話：你一路讀過來的。守信：願是你自己許的。', 'The Black Tortoise wants you to make a vow here. Protect yourself: you, too, are written in ink. Protect the child’s words: you have read them all along the way. Keep faith: the vow is your own.', '玄武はここで願をかけよと言った。自分を守ること：あなたも墨で書かれている。あの子の言葉を守ること：あなたが道々読んできたものだ。約束を守ること：願はあなたが自分でかけるのだから。')],
-        [{ label: tr('許願：' + WISH_TEXT, 'Make the vow: ' + WISH_EN, '願をかける：' + WISH_JA), fn: () => this.makeWish() }, { label: tr('寫一個地名（傳送）', 'Write a place name (travel)', '地名を一つ書く（転送）'), fn: () => this.openTele('home') }, { label: tr('先不', 'Not now', '今はやめる'), fn: null }], this.pavOpt());
+        [{ label: tr('許願：' + WISH_TEXT, 'Make the vow: ' + WISH_EN, '願をかける：' + WISH_JA), fn: () => this.makeWish() }, { label: tr('寫一個地名（遁）', 'Write a place name (travel)', '地名を一つ書く（遁）'), fn: () => this.openTele('home') }, { label: tr('先不', 'Not now', '今はやめる'), fn: null }], this.pavOpt());
     }
     shardCount() { return SHARD_KINDS.reduce((a, k) => a + this.count(k), 0); }
     burnPlan() {         // 先燒哪幾塊：求教過那隻神獸的殘體先燒（信物用不著了），再燒多的那種
@@ -3502,7 +3562,7 @@
     // 沒許過願的：亭一定立起來（斃共工時、讀舊存檔時），補許即還，結語少「守信」那一段
     redeemAsk() {
       const p = this.player, w = p.wish;
-      const tele = { label: tr('寫一個地名（傳送）', 'Write a place name (travel)', '地名を一つ書く（転送）'), fn: () => this.openTele('home') };   // v0.9.14 自查：還沒還願時亭照樣傳送得了
+      const tele = { label: tr('寫一個地名（遁）', 'Write a place name (travel)', '地名を一つ書く（遁）'), fn: () => this.openTele('home') };   // v0.9.14 自查：還沒還願時亭照樣傳送得了
       if (w) this.talk(tr('惜字亭', 'Pavilion of Cherished Words', '惜字亭'), [tr('亭裡那爐灰還溫著。你在第 ' + w.day + ' 日在這裡許過願：' + WISH_TEXT, 'The ash in the burner is still warm. On day ' + w.day + ' you made a vow here: ' + WISH_EN, '香炉の灰はまだ温かい。あなたは' + w.day + '日目にここで願をかけた：' + WISH_JA), tr('共工斃了，紙平了。', 'Gonggong is slain, and the paper lies flat.', '共工は倒れ、紙は平らになった。')], [{ label: tr('還願', 'Fulfil the vow', '願ほどき'), fn: () => this.redeem(false) }, { label: tr('焚九塊殘體，換兩塊鎢鋼', 'Burn 9 remains for 2 tungsten steel', '残骸九つを焼いてタングステン鋼二つに'), off: this.shardCount() < BURN_SHARDS, fn: () => this.burnAsk() }, tele, { label: tr('先不', 'Not now', '今はやめる'), fn: null }], this.pavOpt());
       else this.talk(tr('惜字亭', 'Pavilion of Cherished Words', '惜字亭'), [tr('一座小小的磚亭，亭裡有一爐灰。寫過字的紙不隨便丟，送到這裡焚化，叫敬惜字紙。', 'A small brick pavilion with a burner of ash inside. Paper that has been written on is never thrown away carelessly; it is brought here and burned. This is called cherishing the written page.', '小さな煉瓦の亭。中に灰の入った香炉が一つ。字を書いた紙はむやみに捨てず、ここへ持ってきて焼く。これを敬惜字紙という。'), tr((p.xuan ? '玄武叫你在這裡許個願，你一直沒來。' : '你沒在這裡許過願。') + '共工已經斃了，紙平了。', (p.xuan ? 'The Black Tortoise told you to make a vow here, but you never came. ' : 'You never made a vow here. ') + 'Gonggong is already slain, and the paper lies flat.', (p.xuan ? '玄武にここで願をかけよと言われたのに、あなたはずっと来なかった。' : 'あなたはここで願をかけていない。') + '共工はもう倒れ、紙は平らになった。'), tr('補許一個願，當下就還。', 'Make a vow now, and it is fulfilled at once.', 'いま願をかければ、その場でほどける。')],
         [{ label: tr('補許即還：' + WISH_TEXT, 'Vow and fulfil at once: ' + WISH_EN, '願をかけてすぐほどく：' + WISH_JA), fn: () => this.redeem(true) }, tele, { label: tr('先不', 'Not now', '今はやめる'), fn: null }], this.pavOpt());
@@ -3811,9 +3871,9 @@
       if (sink && C2.noSink(s.n)) { this.message(C2.sinkText('keep', s.n)); SFX.fail(); return; }
       if (!sink && !this.tossSpot()) { this.message(tr('腳邊沒地方擱，換個空曠的地方再扔。', 'There’s no room at your feet; find open ground to discard.', '足もとに置く場所がない。開けた所で捨てる。')); return; }
       const whole = this.tossWhole(s), max = whole ? 1 : s.c, groups = whole ? [] : this.tossGroups(s.n);
-      this.toss = { i: p.sel, n: s.n, whole, max, k: max, sink }; this.paused = true; this.keys.clear(); this.action = null; if (this.stopWalk) this.stopWalk();
+      this.toss = { i: p.sel, n: s.n, whole, max, k: max, sink, at: performance.now(), arm: 0 }; this.paused = true; this.keys.clear(); this.action = null; if (this.stopWalk) this.stopWalk();
       if (groups.length > 1) { const t = this.toss; t.groups = groups; t.row = 0; }   // v0.9.145 使用者定：同一樣東西日子、新陳不一的，照種類一種一種挑
-      $('toss-yes').textContent = sink ? C2.sinkText('btn') : tr('扔', 'Discard', '捨てる'); $('toss-no').textContent = tr('不扔', 'Keep', '捨てない');
+      $('toss-no').textContent = tr('不扔', 'Keep', '捨てない');   // 「扔」那顆的字在 tossShow 照確認與否換（黑水裡是「扔進黑水」「確定扔進黑水」）
       this.tossRows();
       const tail = sink ? C2.sinkText('help') : tr('扔的擱在腳邊的小囊，十九日沒撿就散。', 'Discarded things are left in a bag at your feet and scatter after nineteen days.', '捨てた物は足もとの小袋に入り、十九日拾わないと散る。');
       if (this.toss.groups) $('toss-help').innerHTML = tr('↑↓ 換一種、←→ 一個、Home／End 這一種不扔／全扔；手柄右搖桿上下換一種、左右一個 · <kbd>Enter</kbd> 扔 · <kbd>Esc</kbd> 不扔。', '↑↓ change sort, ←→ one, Home/End none/all of this sort; on a gamepad, push the right stick up/down to change sort, left/right for one · <kbd>Enter</kbd> discard · <kbd>Esc</kbd> keep. ', '↑↓ 種類を替える、←→ 一つ、Home／End この種類を捨てない／全部・手柄は右スティックの上下で種類、左右で一つ · <kbd>Enter</kbd> 捨てる · <kbd>Esc</kbd> 捨てない。') + tail;
@@ -3838,7 +3898,7 @@
         if (n === '果') return a >= 1 ? tr(a + ' 夜', EN.pl(a, 'night') + ' old', a + ' 夜') + (a >= FERMENT_NIGHTS - 3 ? tr('（將醉）', ' (turning)', '（発酵間近）') : '') : tr('今天摘的', 'picked today', '今日摘んだ');
         return (a >= 1 ? tr('收了 ' + a + ' 日', 'reaped ' + EN.pl(a, 'day') + ' ago', '刈って ' + a + ' 日') : tr('今天收的', 'reaped today', '今日刈った')) + (a <= GRAIN_NEW ? tr('（新穀）', ' (new grain)', '（新穀）') : a >= GRAIN_OLD ? tr('（陳穀）', ' (aged grain)', '（古米）') : '');
       }
-      return g.q === 'new' ? tr('新穀做的', 'made with new grain', '新穀で作った') : g.q === 'old' ? tr('陳穀做的', 'made with aged grain', '古米で作った') : tr('一般', 'ordinary', 'ふつう');
+      return g.q === 'zhi' ? tr('炙過的', 'roasted in Zhi’s village', '炙のかまどで焼いた') : g.q === 'new' ? tr('新穀做的', 'made with new grain', '新穀で作った') : g.q === 'old' ? tr('陳穀做的', 'made with aged grain', '古米で作った') : tr('一般', 'ordinary', 'ふつう');
     }
     tossRows() {   // 照種類挑的那幾行（開的時候建一次；之後 tossShow 只改數字，手柄選著的鈕才不會丟）
       const t = this.toss, box = $('toss-rows'); if (!box) return; const G = t && t.groups;
@@ -3854,7 +3914,10 @@
         const G = t.groups, sum = this.tossSum(), all = G.reduce((a, g) => a + g.max, 0), by = this.aged(t.n) ? tr('日子', 'age', '日数') : tr('新陳', 'grain', '新古');
         $('toss-text').innerHTML = tr('扔哪些「<b>' + t.n + '</b>」？囊裡 ' + all + ' 個照' + by + '分成 ' + G.length + ' 種，一種一種挑；挑了 <b>' + sum + '</b> 個。', 'Which <b>' + nm + '</b> to discard? Your ' + all + ' come in ' + G.length + ' sorts by ' + by + '; pick from each. Chosen: <b>' + sum + '</b>.', 'どの「<b>' + nm + '</b>」を捨てる？袋の ' + all + ' 個は' + by + 'で ' + G.length + ' 種類。種類ごとに選ぶ。選んだのは <b>' + sum + '</b> 個。');
         document.querySelectorAll('#toss-rows .toss-row').forEach((el, i) => { const g = G[i]; if (!g) return; el.classList.toggle('on', i === t.row); el.classList.toggle('some', g.k > 0); el.querySelector('.tr-num').textContent = g.k + tr('／', ' / ', '／') + g.max; const [mi, pl, al] = el.querySelectorAll('button'); mi.disabled = g.k <= 0; pl.disabled = g.k >= g.max; al.textContent = g.k >= g.max ? tr('不扔', 'none', 'やめる') : tr('全扔', 'all', '全部'); });
-        $('toss-text').innerHTML += this.sinkNote(); $('toss-yes').disabled = sum <= 0;
+        $('toss-yes').disabled = sum <= 0;
+        if (t.arm) $('toss-text').innerHTML = tr('真的扔掉挑好的 <b>' + sum + '</b> 個「<b>' + t.n + '</b>」？', 'Really discard the <b>' + sum + '</b> ' + nm + ' you picked?', '選んだ「<b>' + nm + '</b>」<b>' + sum + '</b> 個を本当に捨てる？');
+        $('toss-text').innerHTML += this.sinkNote();
+        this.tossArmShow();
         const on = document.querySelector('#toss-rows .toss-row.on'); if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest' });
         return;
       }
@@ -3863,17 +3926,24 @@
       $('toss-text').innerHTML += this.sinkNote();
       r.min = 1; r.max = t.max; r.value = t.k; $('toss-num').textContent = t.whole ? tr('整格', 'whole slot', '一マス全部') : t.k + tr('／', ' / ', '／') + t.max;
       for (const id of ['toss-minus', 'toss-plus', 'toss-range']) $(id).disabled = t.whole || t.max <= 1;
+      if (t.arm) $('toss-text').innerHTML = (t.whole ? tr('真的扔掉「<b>' + t.n + '</b>」這一格？', 'Really discard the <b>' + nm + '</b> slot?', '「<b>' + nm + '</b>」の一マスを本当に捨てる？') : tr('真的扔掉 <b>' + t.k + '</b> 個「<b>' + t.n + '</b>」？', 'Really discard <b>' + t.k + '</b> × <b>' + nm + '</b>?', '「<b>' + nm + '</b>」を <b>' + t.k + '</b> 個、本当に捨てる？')) + this.sinkNote();   // 黑水裡按過一下：警告那一行照舊留著
+      this.tossArmShow();
     }
-    tossSet(k) { const t = this.toss; if (!t) return; if (t.groups) { const g = t.groups[t.row]; g.k = Math.max(0, Math.min(g.max, Math.round(k) || 0)); this.tossShow(); return; } t.k = Math.max(1, Math.min(t.max, Math.round(k) || 1)); this.tossShow(); }
+    tossArmShow() { const t = this.toss, y = $('toss-yes'); if (!t || !y) return; y.classList.toggle('arm', !!t.arm); const C2 = t.sink && this.ch2; y.textContent = C2 ? C2.sinkText(t.arm ? 'arm' : 'btn') : t.arm ? tr('確定扔掉', 'Yes, discard', '本当に捨てる') : tr('扔', 'Discard', '捨てる'); }   // v0.10.120 黑水裡的字在 ch2/back.js
+    tossSet(k) { const t = this.toss; if (!t) return; t.arm = 0; if (t.groups) { const g = t.groups[t.row]; g.k = Math.max(0, Math.min(g.max, Math.round(k) || 0)); this.tossShow(); return; } t.k = Math.max(1, Math.min(t.max, Math.round(k) || 1)); this.tossShow(); }
     tossStep(d) { const t = this.toss; if (!t) return;
       if (t.groups) { if (Math.abs(d) >= 10) { const r0 = t.row; this.tossRow(t.row + (d > 0 ? -1 : 1)); if (t.row !== r0) SFX.write(); return; } const g = t.groups[t.row], k0 = g.k; this.tossSet(g.k + d); if (g.k !== k0) SFX.write(); return; }   // 照種類挑：上下換一種、左右一個
       const k0 = t.k; this.tossSet(t.k + d); if (t.k !== k0) SFX.write(); }
     tossEnd(all) { const t = this.toss; if (!t) return; if (t.groups) this.tossSet(all ? t.groups[t.row].max : 0); else this.tossSet(all ? t.max : 1); }   // Home／End
     closeToss() { $('toss').classList.add('hidden'); this.toss = null; this.paused = false; }
     tossNo() { if (!this.toss) return; this.closeToss(); this.message(tr('不扔了。', 'You keep it.', '捨てるのをやめた。')); }
+    // v0.9.205 使用者：「‘扔’其實很常用」「但是扔之前要確認一下」——按「扔」先變成「確定扔掉」、問一句真的扔幾個，再按一次才扔；改了數量就回到挑；
+    // 剛打開、剛按過的 PAGE_GUARD 之內連按不算（連按 A／Enter 不會一路按到扔掉），按住 Enter 自動連發的不算（keydown 那邊擋 ev.repeat）
     tossYes() {
       const t = this.toss; if (!t) return;
       if (t.groups && this.tossSum() <= 0) { SFX.fail(); return; }   // 一種都還沒挑
+      const now = performance.now(); if (now - (t.at || 0) < PAGE_GUARD || (t.arm && now - t.arm < PAGE_GUARD)) return;
+      if (!t.arm) { t.arm = now; this.tossShow(); SFX.write(); return; }
       this.closeToss();
       const p = this.player, w = this.world, s = p.bag[t.i]; if (!s || s.n !== t.n) return;
       const spot = t.sink ? null : this.tossSpot(); if (!spot && !t.sink) { this.message(tr('腳邊沒地方擱。', 'There’s no room at your feet.', '足もとに置く場所がない。')); return; }
@@ -4036,8 +4106,9 @@
       for (const m in ck.extra || {}) if (this.count(m) < ck.extra[m]) { this.message(tr('還要 ' + m + ' ×' + ck.extra[m] + '。', 'You still need ' + tn(m) + ' ×' + ck.extra[m] + '.', 'あと ' + tn(m) + ' ×' + ck.extra[m] + 'が要る。')); SFX.fail(); return false; }
       const snap = JSON.stringify(this.player.bag), sel0 = this.player.sel;   // 先拿掉材料，看烤好的放不放得下；放不下就原樣退回（v0.5.1 前囊滿時烤好的會不見）
       this.removeItem(name, need); for (const m in ck.extra || {}) this.removeItem(m, ck.extra[m]);
-      if (!this.canAdd(ck.out, ck.k || 1)) { this.player.bag = JSON.parse(snap); this.player.sel = sel0; this.barSig = ''; this.message(tr('囊滿了，' + this.stoveVerb(ck) + '好的「' + ck.out + '」放不下。先騰一格。', 'Your bag is full; there’s no room for the ' + tn(ck.out) + '. Clear a slot first.', '袋がいっぱいで、できあがった「' + tn(ck.out) + '」が入らない。一枠あけよう。')); SFX.fail(); return false; }
-      this.addItem(ck.out, ck.k || 1); if (/肉/.test(name)) this.xing('炙');   // 行字（v0.9.122）：肉在火上
+      const zq = this.zhiQ(t.x, t.y, ck.out);   // v0.9.206 炙：村裡有炙的灶上烤的吃的，飽多一成
+      if (!this.canAdd(ck.out, ck.k || 1, zq)) { this.player.bag = JSON.parse(snap); this.player.sel = sel0; this.barSig = ''; this.message(tr('囊滿了，' + this.stoveVerb(ck) + '好的「' + ck.out + '」放不下。先騰一格。', 'Your bag is full; there’s no room for the ' + tn(ck.out) + '. Clear a slot first.', '袋がいっぱいで、できあがった「' + tn(ck.out) + '」が入らない。一枠あけよう。')); SFX.fail(); return false; }
+      this.addItem(ck.out, ck.k || 1, zq); if (/肉/.test(name) && !this.folkAct('炙', t.x, t.y)) this.xing('炙');   // 行字（v0.9.122）：肉在火上；v0.9.206 在字住的村裡的灶上烤，炙走出字典成字民
       this.message(tr((ck.verb || (ck.out === '玻璃瓶' ? '燒成了' : ck.out === '淡水瓶' ? '蒸餾成了' : '烤好了')) + '：' + ck.out + (ck.k > 1 ? ' ×' + ck.k : ''), (ck.verb ? 'Refined' : ck.out === '玻璃瓶' ? 'Fired' : ck.out === '淡水瓶' ? 'Distilled' : 'Grilled') + ': ' + tn(ck.out) + (ck.k > 1 ? ' ×' + ck.k : ''), (ck.verb ? '錬り上がった' : ck.out === '玻璃瓶' ? '焼き上がった' : ck.out === '淡水瓶' ? '蒸留できた' : '焼けた') + '：' + tn(ck.out) + (ck.k > 1 ? ' ×' + ck.k : ''))); SFX.fuse();
       this.fx.push({ type: 'float', x: t.x, y: t.y, text: tr(ck.out, EN.cap(tn(ck.out)), tn(ck.out)), color: G.INK.red, t: 0, dur: 1 });
       this.buildBag(); this.buildStove(); return true;
@@ -4240,12 +4311,13 @@
       this.removeItem('鯤', 1); this.player.kun = { st: 'jar', k: U.key(t.x, t.y), at: this.day() }; this.buildBag();
       this.message(tr('把鯤放進缸裡養著。缸裡有水就不會乾；要放回北冥時，空手面向缸按 F 撈出來。', 'You put the Kun in the vat. As long as there is water, it won’t dry out; when it’s time to take it to the Northern Darkness, face the vat empty-handed and press F to scoop it out.', '鯤を水甕に入れて飼う。水甕に水があれば乾かない。北冥へ帰すときは、手ぶらで水甕に向いて F ですくい上げる。')); SFX.write();
     }
+    dayWorlds() { const f = this.front || this.world, b = this.ch2 && this.ch2.back; return b && b !== f ? [f, b] : [f]; }   // v0.10.119 換日的事兩張紙都算：人在紙背時 this.world 是紙背，地上的甕、缸照樣過日子（同一個鐘）
     kunDay() {
-      const p = this.player, k = p.kun, w = this.world; if (!k) return;
+      const p = this.player, k = p.kun, ws = this.dayWorlds(); if (!k) return;   // v0.10.119 人在紙背換日：原本只看紙背那張，地上缸裡的鯤當成沒有缸、乾了
       if (k.st === 'bag' && this.day() - k.at >= KUN_DRY) {
-        if (this.has('鯤')) this.removeItem('鯤', 1); for (const box of [...w.chests.values(), ...w.bags.values()]) { const i = box.findIndex(s => s.n === '鯤'); if (i >= 0) box.splice(i, 1); }   // 小囊、荷包裡的也乾了（v0.9.21 自查）
+        if (this.has('鯤')) this.removeItem('鯤', 1); for (const w of ws) for (const box of [...w.chests.values(), ...w.bags.values()]) { const i = box.findIndex(s => s.n === '鯤'); if (i >= 0) box.splice(i, 1); }   // 小囊、荷包裡的也乾了（v0.9.21 自查）
         p.kun = { st: 'dry', day: this.day() }; this.message(tr('那粒鯤離了水太久，乾了。北冥的深海裡，也許還釣得到另一粒。', 'The Kun was out of water too long and dried up. Perhaps another can still be caught in the deep sea of the Northern Darkness.', 'その鯤は水から離れていた時間が長すぎて、乾いてしまった。北冥の深い海でなら、また一粒釣れるかもしれない。')); this.buildBag();
-      } else if (k.st === 'jar') { const [x, y] = U.unkey(k.k); if (w.get(x, y) !== '缸' || w.jarWater(x, y) < 1) { p.kun = { st: 'dry', day: this.day() }; this.message(tr('缸裡的水見了底，鯤乾了。', 'The vat ran dry, and the Kun dried up.', '水甕の水が尽きて、鯤が乾いてしまった。')); } }
+      } else if (k.st === 'jar') { const [x, y] = U.unkey(k.k); if (!ws.some(w => w.get(x, y) === '缸' && w.jarWater(x, y) >= 1)) { p.kun = { st: 'dry', day: this.day() }; this.message(tr('缸裡的水見了底，鯤乾了。', 'The vat ran dry, and the Kun dried up.', '水甕の水が尽きて、鯤が乾いてしまった。')); } }
     }
     kunStage(k) { return Math.min(3, Math.floor((this.day() - k.day) / (KUN_GROW / 4))); }
     kunTick(dt) {
@@ -4582,7 +4654,7 @@
       const k = $('keys'); if (!k) return;
       const p = this.player, tools = (p.tools || []).filter(Boolean), all = tools.concat((p.bag || []).filter(Boolean)), under = !!(this.under && this.under());
       const weap = tools.some(s => this.toolGroup(s.n) === 'weapon'), farm = tools.some(s => this.toolGroup(s.n) === 'farm');
-      const ctx = { pet: !this.demo() && this.ents.list.some(e => e.type === '鷹' && (e.tame || U.cheb(e.x, e.y, p.x, p.y) <= 8)), weap, farm, swap: weap && farm, god: this.hasGod(), sling: all.some(s => s.n === '彈弓'), sky: !under, under, hold: !!p.sailing || (p.hold || []).length > 0, sail: !!p.sailing };
+      const ctx = { pet: !this.demo() && this.ents.list.some(e => e.type === '鷹' && (e.tame || U.cheb(e.x, e.y, p.x, p.y) <= 8)), weap, farm, swap: weap && farm, god: this.hasGod(), sling: all.some(s => s.n === '彈弓'), sky: !under, under, hold: !!p.sailing || (p.hold || []).length > 0, sail: !!p.sailing, toss: !!(p.bag && p.bag[p.sel]) && !p.sailing && !p.swimming };   // v0.9.205 囊裡選著東西、在岸上才列「U 扔」、才有觸控的「扔」
       this.keyFlags = ctx;   // v0.9.158 觸控的情境鈕（src/touch.js）照同一組情境露出
       const sig = Object.keys(ctx).filter(n => ctx[n]).join(); if (sig === this.keysSig) return; this.keysSig = sig;
       for (const n in ctx) k.classList.toggle('n-' + n, !!ctx[n]);
@@ -4834,7 +4906,7 @@
       if (this.ch2 && this.ch2.catchAt && this.ch2.catchAt(t, e)) return;   // v0.10.7 第二章：若華旁捉螢（ch2/）
       if (!e) { this.message(tr('面前沒有能捉的。面向水裡的魚按 = 捉。', 'Nothing in front of you to catch. Face a fish in the water and press = to catch it.', '正面に捕まえられるものがない。水の中の魚に向いて = で捕まえる。')); return; }
       if (e.type === '魚') { this.catchFish(e); return; }
-      if (e.type === '字' || e.type === '守') { this.message(tr('他是字民，不是獵物。面向他按 E 說話。', 'He is one of the Zi folk, not prey. Face him and press E to talk.', '彼は字民で、獲物ではない。向いて E で話そう。')); return; }   // v0.9.69
+      if (this.isZimin(e.type)) { this.message(tr('他是字民，不是獵物。面向他按 E 說話。', 'He is one of the Zi folk, not prey. Face him and press E to talk.', '彼は字民で、獲物ではない。向いて E で話そう。')); return; }   // v0.9.69
       if (this.ch2 && (e.type === '噎鳴' || e.type === '黃獸' || (e.type === '后土' && !(this.ch2.flipping && this.ch2.flipping())))) { const nm = this.beastName(e), it = e.type === '黃獸'; this.message(tr('「' + nm + '」不是獵物。面向' + (it ? '牠' : '他') + '按 E 說話。', EN.cap(tn(nm)) + ' is not prey. Face ' + (it ? 'it' : 'him') + ' and press E to talk.', '「' + tn(nm) + '」は獲物ではない。向いて E で話そう。')); return; }   // v0.10.79（總檢查）紙背說得上話的三個：原本說「要打按 E」，可 E 是跟他們說話（翻紙中的后土照舊：E 是打）
       this.message(tr('「' + this.beastName(e) + '」捉不住。' + (e.type === '魄' ? '魄無形，用光。' : '要打按 E。'), EN.cap(tn(this.beastName(e))) + ' can’t be caught. ' + (e.type === '魄' ? 'Wraiths are formless; use light.' : 'Press E to attack.'), '「' + tn(this.beastName(e)) + '」は捕まえられない。' + (e.type === '魄' ? '魄は形がない。光を使おう。' : '戦うなら E。')));
     }
@@ -4915,10 +4987,8 @@
       if (zq && (!e || e === zq)) { this.askPhoenix(); return; }   // v0.8.6：朱雀兩格內，E 是求教
       const jx = this.ents.list.find(o => o.type === '鮫' && U.cheb(o.x, o.y, p.x, p.y) <= 2);
       if (jx && (!e || e === jx)) { this.talkJiao(jx); return; }
-      const zm = this.ents.list.find(o => o.type === '字' && U.cheb(o.x, o.y, p.x, p.y) <= 2);
-      if (zm && (e === zm || (!e && this.idleTile(t.x, t.y)))) { this.talkZi(zm); return; }   // v0.9.73：面前有甕櫃、田、門這些事可做，就照常取，不搶著說話   // 字民（v0.9.69）：兩格內按 E 說話   // v0.9.21：鮫人兩格內，按 E 一律是說話（拿著兵器也是；要動手得在說話裡選、再確認一次）
-      const sm = this.ents.list.find(o => o.type === '守' && U.cheb(o.x, o.y, p.x, p.y) <= 2);
-      if (sm && (e === sm || (!e && this.idleTile(t.x, t.y)))) { this.talkShou(sm); return; }   // v0.9.195 守也一樣：兩格內按 E 說話
+      const zm = e && this.isZimin(e.type) ? e : !e && this.idleTile(t.x, t.y) ? this.ents.list.find(o => this.isZimin(o.type) && U.cheb(o.x, o.y, p.x, p.y) <= 2) : null;   // 字民（v0.9.69；v0.9.195 守、v0.9.204 信）：兩格內按 E 說話；v0.9.73：面前有甕櫃、田、門這些事可做，就照常取，不搶著說話
+      if (zm && U.cheb(zm.x, zm.y, p.x, p.y) <= 2) { this.talkFolk(zm); return; }
       const xw = this.ents.list.find(o => o.type === '玄武' && U.cheb(o.x, o.y, p.x, p.y) <= 2);
       if (xw && (!e || e === xw)) { this.askTortoise(); return; }   // v0.8.8：玄武兩格內，E 是取經
       if (this.heldTool() === '鎚') {
@@ -4956,7 +5026,7 @@
       if (pl) { this.readPlace(pl); return; }
       if (ch === '碑') { this.readStele(t); return; }
       if (ch === '亭') { this.wishAt(); return; }   // 惜字亭：許願（v0.8.8）
-      if (GATE_GLYPH['扶桑'] === ch || GATE_GLYPH['若木'] === ch || GATE_GLYPH['建木'] === ch) { const k = this.gateKeyAt(t.x, t.y) || this.netGateAt(t.x, t.y); if (k && !this.naming) this.openTele(k); return; }   // 建木、扶桑、若木：傳送（v0.8.21；v0.8.27 第三版沒點亮的先點亮）
+      if (GATE_GLYPH['扶桑'] === ch || GATE_GLYPH['若木'] === ch || GATE_GLYPH['建木'] === ch || (GATE_GLYPH['海津'] === ch && G.GEN >= 8)) { const k = this.gateKeyAt(t.x, t.y) || this.netGateAt(t.x, t.y); if (k && !this.naming) this.openTele(k); return; }   /* v0.9.203 岸邊的海津也是 */   // 建木、扶桑、若木：傳送（v0.8.21；v0.8.27 第三版沒點亮的先點亮）
       if (ch === '包') { this.openPurse(t); return; }   // v0.8.29 荷包開介面，每回死亡一檔
       if (ch === '囊') { this.pickBag(t); return; }
       if (ch === '漁') { this.harvestWeir(t); return; }
@@ -5020,7 +5090,7 @@
       if (a.ch === '缸' && p.kun && p.kun.st === 'jar' && p.kun.k === U.key(a.x, a.y)) { this.giveNear('鯤', 1); p.kun = { st: 'bag', at: this.day() }; this.message(tr('缸裡的鯤撈出來帶著了，離了水兩日就乾。', 'You scoop the Kun out of the vat and take it along. Out of water, it dries up in 2 days.', '水甕の鯤をすくい上げて持っていく。水から出して二日で乾く。')); }   // v0.9.21
       if (kilnRec) this.message(this.kilnRefund(kilnRec) + tr('。', '.', '。'));
       if (a.useTool) this.wearTool();
-      if (a.useTool && d.fast === '斧' && d.yield && d.yield['木']) this.xing('析');   // 行字（v0.9.122）：从木从斤
+      if (a.useTool && d.fast === '斧' && d.yield && d.yield['木']) { this.xiWood(a.x, a.y, got); if (!this.folkAct('析', a.x, a.y)) this.xing('析'); }   // 行字（v0.9.122）：从木从斤；v0.9.206 村地有析多一塊木，在字住的村地砍，析走出字典成字民
       p.sta = Math.max(0, p.sta - this.workDrain()); this.stats.gathered++;
       if (d.kind !== 'object') this.addCourage(1);                          // 採天然的才長膽氣，拆回自己放的不算
       if (a.ch === '草' && Math.random() < 0.1) { const sp = this.ents.spawnSpiderNear(a.x, a.y, this.player.x, this.player.y); if (sp) this.message(tr(sp.venom ? (this.ents.peace ? '草裡爬出一隻紅的毒蛛。別惹牠。' : '草裡爬出一隻紅的毒蛛！牠撲過來了。') : '草裡爬出一隻蜘蛛。別惹牠。', sp.venom ? (this.ents.peace ? 'A red venomous spider crawls out of the grass. Leave it be.' : 'A red venomous spider crawls out of the grass! It’s coming for you.') : 'A spider crawls out of the grass. Leave it be.', sp.venom ? (this.ents.peace ? '草むらから赤い毒蜘蛛が這い出てきた。手を出さないように。' : '草むらから赤い毒蜘蛛が這い出てきた！飛びかかってくる。') : '草むらから蜘蛛が這い出てきた。手を出さないように。')); }
@@ -5095,7 +5165,7 @@
       if (e.type === '鮫') { this.jiaoHurt(e); return; }   // v0.9.21：鮫人打不得
       if (this.ch2 && this.ch2.boutHit && e.type === '后土' && this.ch2.flipping && this.ch2.flipping() && !(this.ch2.st().flip.stag > 0)) { const m = this.ch2.boutHit(e); if (m) this.message(m); return; }   // v0.10.45 翻紙中跟后土打（扣握力，ch2/back.js）
       if (this.ch2 && this.ch2.spare) { const m = this.ch2.spare(e); if (m) { this.message(m); return; } }   // v0.10.12 紙背說話的（后土、噎鳴、黃獸）打不得（ch2/）
-      if (e.type === '字' || e.type === '守') { this.message(tr('那是字民，打不得。', 'That’s one of the Zi folk; you can’t strike him.', 'あれは字民だ。打てない。')); return; }   // v0.9.69
+      if (this.isZimin(e.type)) { this.message(tr('那是字民，打不得。', 'That’s one of the Zi folk; you can’t strike him.', 'あれは字民だ。打てない。')); return; }   // v0.9.69
       if (e.tame) { this.message(tr('那是你的' + this.beastName(e) + '，下不了手。', 'That’s your ' + tn(this.beastName(e)) + '; you can’t bring yourself to strike it.', 'あれはあなたの' + tn(this.beastName(e)) + 'だ。手が出せない。')); return; }   // v0.8.21 使用者定：什麼武器都打不中自己的寵物
       const p = this.player, tool = this.heldTool(), base = U.r4(this.heldDmg() * (tool === '斧' ? AXE_K : 1));
       if (!base) { this.message(tr('徒手打不了「' + this.beastName(e) + '」。石子磨石可成刀、劍，放進具欄。', 'You can’t fight ' + this.theBeast(e) + ' bare-handed. Grind pebbles on stone into a saber or a sword and put it in your tool slots.', '素手では「' + tn(this.beastName(e)) + '」と戦えない。小石で石を研げば刀や剣になる。道具欄に入れよう。')); return; }
@@ -5365,7 +5435,7 @@
       const who = this.beastName(e); this.message(tr(r === 'ruined' ? who + '把磚撞成了「墟」，快塌了！' : r === 'cracked' ? who + '撞得「' + ch + '」搖搖欲墜，再一下就碎。' : who + '撞在「' + ch + '」上。', r === 'ruined' ? 'The ' + tn(who) + ' has rammed the brick into a ruin; it’s about to collapse!' : r === 'cracked' ? 'The ' + tn(who) + ' has rammed the ' + tnT(ch) + ' until it totters; one more blow and it breaks.' : 'The ' + tn(who) + ' rams into the ' + tnT(ch) + '.', r === 'ruined' ? tn(who) + 'が煉瓦を突き崩して「墟」にした。今にも崩れる！' : r === 'cracked' ? tn(who) + 'に突かれて' + tnT(ch) + 'がぐらついている。もう一度で砕ける。' : tn(who) + 'が' + tnT(ch) + 'にぶつかった。'));
     }
     wallBroken(e, x, y) {   // 野牛撞碎人造的磚、門、窗：什麼也不剩
-      const w = this.world, ch = w.get(x, y); w.set(x, y, '白'); this.renderer.shake = 0.45; SFX.ram(); SFX.beast('牛');
+      const w = this.world, ch = w.get(x, y); w.set(x, y, '白'); this.renderer.shake = 0.45; SFX.ram(); SFX.beast('牛'); this.xinHouse(x, y);   // v0.9.204 村裡的屋被撞壞：信捎話
       this.fx.push({ type: 'write', x, y, ch: '碎', color: G.INK.red, t: 0, dur: 0.6 });
       this.message(tr(this.beastName(e) + '撞碎了「' + ch + '」！' + (DB[ch] && DB[ch].fence ? '籬開了口子，獸進得了田。' : '屋子開了口子。'), 'The ' + tn(this.beastName(e)) + ' smashes the ' + tnT(ch) + '!' + (DB[ch] && DB[ch].fence ? ' The fence is breached; beasts can get into the field.' : ' The house is breached.'), tn(this.beastName(e)) + 'が' + tnT(ch) + 'を突き砕いた！' + (DB[ch] && DB[ch].fence ? '籬に穴があき、獣が田に入れる。' : '家に穴があいた。')));
     }
@@ -5420,6 +5490,7 @@
       if (this.ch2 && this.ch2.place && this.ch2.place(s, t)) return;   // v0.10.7 第二章：若華放回紙背（ch2/）
       if (name === '子') { this.placeZi(); return; }   // 偏旁「子」擺進村裡的屋（v0.9.69）
       if (name === '寸') { this.placeShou(); return; }   // v0.9.195 偏旁「寸」擺進村裡的屋：守
+      if (name === '言') { this.placeXin(); return; }   // v0.9.204 偏旁「言」：站在村井邊，人言為信
       if (it.seed) { this.sow(t, it.seed); return; }   // 五穀：面向田下種（v0.9.18）
       if (name === '灰' && (base === '田' || bd.crop)) { this.ashField(t); return; }   // 草木灰撒在田裡，地力 +1
       if (name === '阱') { this.digTrap(t); return; }   // 陷阱（v0.9.24）
@@ -5922,7 +5993,7 @@
       if (f.bottle) this.addItem('玻璃瓶', 1);
       if (f.knock) { this.knockOut(f); return; }
       const parts = [];
-      if (f.eat) { p.food = Math.min(100, p.food + f.eat); parts.push(tr('飽 +' + f.eat, 'food +' + f.eat, '飽 +' + f.eat)); }
+      if (f.eat) { const eat = s.q === 'zhi' ? U.r4(f.eat * ZHI_EAT) : f.eat, sh = Math.round(eat); p.food = Math.min(100, U.r4(p.food + eat)); parts.push(tr('飽 +' + sh, 'food +' + sh, '飽 +' + sh)); }   // v0.9.206 炙過的飽多一成
       if (f.hurt) { p.hp = Math.max(1, p.hp - f.hurt); p.hurtT = 3; parts.push(tr('生冷傷身 −' + f.hurt, 'raw and cold, it hurts: HP −' + f.hurt, '生で冷たく体に障る −' + f.hurt)); }
       if (f.heal) { p.hp = Math.min(p.hpMax, p.hp + f.heal); parts.push(tr('命 +' + f.heal, 'HP +' + f.heal, '命 +' + f.heal)); }
       if (f.warm) { p.warm = Math.min(100, p.warm + f.warm); parts.push(tr('暖 +' + f.warm, 'warmth +' + f.warm, '暖 +' + f.warm)); }   // 黍酒（v0.9.19）
@@ -6329,9 +6400,39 @@
 
     // ===== v0.9.69 字民與村（使用者定，docs/DAILY.md〈五十四〉）=====
     cun() { const p = this.player; if (!p.cun || typeof p.cun !== 'object') p.cun = {}; return p.cun; }
-    cunWell() { const pl = this.world.places && this.world.places.find(o => o.id === 'cun'); return pl ? { x: pl.x + 3, y: pl.y + 3, pl } : null; }   // 村井在廢村（七乘七）正中
-    inCun(x, y) { const c = this.cunWell(); return !!c && U.dist(x, y, c.x, c.y) <= CUN_R; }
-    cunDoorAt(x, y) { const c = this.cunWell(); if (!c || !c.pl.template) return false; const row = c.pl.template[y - c.pl.y]; return !!row && Array.from(row)[x - c.pl.x] === '門'; }   // 廢村原本那四扇門
+    // v0.9.204 三座村（使用者定「一種三個」，docs/DAILY.md〈二百八十〉）：本島那座是 0，外面的照 world.cuns 的 idx（1、2）
+    cunVils(W) { const w = W || this.world, out = [], home = w.places && w.places.find(o => o.id === 'cun'); if (home) out.push({ i: 0, pl: home, x: home.x + 3, y: home.y + 3 }); for (const pl of w.cuns || []) out.push({ i: pl.idx, pl, x: pl.x + 3, y: pl.y + 3 }); return out; }
+    cunWell(i) { const v = this.cunVils().find(o => o.i === (i || 0)); return v ? { x: v.x, y: v.y, pl: v.pl, i: v.i } : null; }   // 村井在村（七乘七）正中
+    cunAt(x, y) { for (const v of this.cunVils()) if (U.dist(x, y, v.x, v.y) <= CUN_R) return v.i; return -1; }   // 這一格在哪座村的村地（村井方圓 CUN_R 格），都不在是 -1
+    inCun(x, y, i) { if (i === undefined) return this.cunAt(x, y) >= 0; const c = this.cunWell(i); return !!c && U.dist(x, y, c.x, c.y) <= CUN_R; }
+    cunDoorOf(x, y) { for (const v of this.cunVils()) { const pl = v.pl, row = pl.template && pl.template[y - pl.y]; if (row && Array.from(row)[x - pl.x] === '門') return v.i; } return -1; }   // 哪座村原本的門（模板上的四扇）
+    cunDoorAt(x, y) { return this.cunDoorOf(x, y) >= 0; }
+    vil(i) { const c = this.cun(); if (!Array.isArray(c.vil)) c.vil = []; return c.vil[i || 0] || (c.vil[i || 0] = {}); }   // 那座村的字民與夜裡拓過撈過的記號
+    cunLabel(i, zh) { if (!i) return zh ? '本島的村' : tr('本島的村', 'the home island’s village', '本島の村'); const v = this.cunVils(this.front || this.world).find(o => o.i === i); return !v ? '' : zh ? v.pl.name : tr(v.pl.name, 'the ' + v.pl.en, v.pl.ja); }
+    folks(i) { const v = this.vil(i); return FOLK.filter(([, k]) => v[k]).map(([ch, k]) => [ch, k, v[k]]); }   // 這座村住著的字民：[[字, 鍵, 記錄], …]
+    folkEnt(i, ch) { return this.ents.list.find(o => o.type === ch && (o.vil || 0) === (i || 0)); }
+    fedToday(m) { return !!m && m.fed === this.day(); }   // v0.9.204 沒吃飽只停那一天的效果
+    folkOk(m) { const d = this.day(); return !!m && m.fed === d && m.roof === d; }   // v0.9.206 使用者「跟著你的建議走」：沒屋住也只停那一天的效果（不再連三天沒屋住就回字典）——吃飽、有屋住的日子，那個字的事才做
+    isZimin(type) { return !!(DB[type] && DB[type].zimin); }
+    cunMigrate() {   // v0.9.204 舊存檔：本島那座的字、守（c.min、c.shou）搬進 c.vil[0]；已經住著的從讀進來這天起算 ZI_TRAVEL 日遠遊
+      const c = this.cun(); if (Array.isArray(c.vil)) return;
+      const v = (c.vil = [{}])[0], d = this.day();
+      for (const k of ['min', 'shou']) if (c[k]) { v[k] = c[k]; v[k].since = d; }
+      if (c.ziNight !== undefined) v.ziNight = c.ziNight; if (c.cunNight !== undefined) v.cunNight = c.cunNight;
+      delete c.min; delete c.shou; delete c.ziNight; delete c.cunNight;
+    }
+    // v0.9.204 外面兩座村的位置：記著的照記的（world.restore 已經擺好）；新局照種子取前兩個；舊存檔挑整片沒看過、沒改過的（之後記著不搬）；試玩沒有
+    cunSetup(fresh) {
+      const w = this.world; if (this.demo() || G.GEN < 3 || G.GEN === 6 || w.cunSites) return;
+      const pad = G.CUN_PAD + 1, clean = (c) => { for (let y = c.y - pad; y < c.y + G.CUN_FOOT + pad; y++) for (let x = c.x - pad; x < c.x + G.CUN_FOOT + pad; x++) if (w.isSeen(x, y) || w.diff.has(U.key(x, y))) return false; return true; };
+      const pair = fresh ? G.cunPair(this.seed) : G.cunPair(this.seed, clean);
+      w.setCuns(pair.map(c => c ? [c.x, c.y] : null));
+      for (const pl of w.cuns) this.cunStock(pl);
+    }
+    cunStock(pl) {   // 外面的村先擺一口甕、放 CUN_GRAIN 份穀（使用者「兩條都做」：外面兩座村的甕先放一些穀）
+      const w = this.world, x = pl.x + 1, y = pl.y + 1, k = U.key(x, y); if (w.get(x, y) !== '草' || w.chests.has(k)) return;
+      const d = this.day(); w.set(x, y, '甕'); w.chests.set(k, [{ n: '稷', c: CUN_GRAIN, ds: Array(CUN_GRAIN).fill(d) }]);
+    }
     moonUp() { if (!this.sky) return false; try { const E = this.sky.ephem(this); return E.moon[2] > MOON_ALT && E.illum > MOON_ILLUM; } catch (e) { return false; } }   // 月亮在天上、不是朔前後
     clearNight() { return this.darkness() > 0.5 && !this.wxHere(); }
     nightKey() { const d = Math.floor(this.world.time / DAY); return this.dayT() < this.dawnT() ? d - 1 : d; }   // 這一夜算哪一日的夜（日出前算前一日）
@@ -6341,7 +6442,7 @@
       this.fx.push({ type: 'write', x: x !== undefined ? x : this.player.x, y: y !== undefined ? y : this.player.y, ch, color: '#8f2c20', t: 0, dur: 1.4 });
       if (!c.wrote) c.wrote = {}; if (c.wrote[ch]) return;
       c.wrote[ch] = this.day(); SFX.learn();
-      this.toast(tr('寫成了「' + ch + '」', 'You wrote <span data-han>' + ch + '</span>', '「<span data-han>' + ch + '</span>」を書いた'), tr('《說文》：「' + w.sw + '」' + w.how + '，就寫成了。' + w.does + '。見聞錄記著寫過的字。', ((e) => '「' + w.sw + '」 — “' + e[0] + '” (Shuowen) ' + EN.cap(e[1]) + ', and so it was written. ' + EN.cap(e[2]) + '. Your journal keeps the characters you’ve written.')(({ '休': ['To rest. From a person leaning on a tree.', 'you (the person) stood still for a few seconds leaning on a tree', 'stamina recovers twice as fast, and ease slowly returns'], '明': ['To shine. From the moon and a window.', 'on a clear night with the moon up, you were in a house with a window', 'that night the house doesn’t count as unlit (wraiths nearby cost no ease), and windows help your sleep twice as much'], '囷': ['A round granary. From grain inside an enclosure. Round ones are called qun, square ones jing.', 'a ring of fence with no roof, a storage jar inside, and grain in the jar', 'the grain in that jar no longer ages: new grain stays new and never turns old'], '字': ['To nurture. From a child under a roof; the child also gives the sound.', 'you set the radical <span data-han>子</span> (child) inside a house in the village (<span data-han>宀</span>, a roof)', 'the first of the Zi folk walked out of the dictionary'] })[ch] || ['', w.how, w.does]), '《説文》：「' + w.sw + '」——' + tf(w, 'sw') + '。' + tf(w, 'how') + '、こうして書けた。' + tf(w, 'does') + '。見聞録に書いた字が記されている。'), 10000);
+      this.toast(tr('寫成了「' + ch + '」', 'You wrote <span data-han>' + ch + '</span>', '「<span data-han>' + ch + '</span>」を書いた'), tr('《說文》：「' + w.sw + '」' + w.how + '，就寫成了。' + w.does + '。見聞錄記著寫過的字。', ((e) => '「' + w.sw + '」 — “' + e[0] + '” (Shuowen) ' + EN.cap(e[1]) + ', and so it was written. ' + EN.cap(e[2]) + '. Your journal keeps the characters you’ve written.')(({ '休': ['To rest. From a person leaning on a tree.', 'you (the person) stood still for a few seconds leaning on a tree', 'stamina recovers twice as fast, and ease slowly returns'], '明': ['To shine. From the moon and a window.', 'on a clear night with the moon up, you were in a house with a window', 'that night the house doesn’t count as unlit (wraiths nearby cost no ease), and windows help your sleep twice as much'], '囷': ['A round granary. From grain inside an enclosure. Round ones are called qun, square ones jing.', 'a ring of fence with no roof, a storage jar inside, and grain in the jar', 'the grain in that jar no longer ages: new grain stays new and never turns old'], '字': ['To nurture. From a child under a roof; the child also gives the sound.', 'you set the radical <span data-han>子</span> (child) inside a house in the village (<span data-han>宀</span>, a roof)', 'the first of the Zi folk walked out of the dictionary'] })[ch] || [w.enSw || '', w.enHow || w.how, w.enDoes || w.does]), '《説文》：「' + w.sw + '」——' + tf(w, 'sw') + '。' + tf(w, 'how') + '、こうして書けた。' + tf(w, 'does') + '。見聞録に書いた字が記されている。'), 10000);
     }
     xing(ch) {   // 行字（v0.9.122）：頭一回做到就寫成，記進見聞錄的字典；不給好處，一個字一輩子只說一次
       const w = XING[ch], p = this.player; if (!w) return false;
@@ -6368,28 +6469,33 @@
       for (const ch of sh.values()) if (ch === '窗') return true; return false;
     }
     // 囷：禾在囗中——籬圍一圈、不加頂（不是屋），裡面擺一口甕
-    qunAt(x, y) {
-      const w = this.world; if (w.get(x, y) !== '甕') return false;
+    qunAt(x, y, W) {
+      const w = W || this.world; if (w.get(x, y) !== '甕') return false;
       for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + a, ny = y + b; if (w.walkable(nx, ny) && w.fenced(nx, ny) && !w.roofed(nx, ny)) return true; }
       return false;
     }
     qunGrain(x, y) { const box = this.world.chests.get(U.key(x, y)); return !!box && box.some(s => ZI_GRAINS.indexOf(s.n) >= 0); }
-    cunTick(dt) {   // 每半息：明、囷看一看；字民不在眼前（走遠了被收掉、讀檔）就照存檔放回去
+    cunTick(dt) {   // 每半息：明、囷看一看；字民不在眼前（走遠了被收掉、讀檔）就照存檔放回去；v0.9.204 三座村各管各的、天亮以後遠遊、信捎話
       this.cunAcc = (this.cunAcc || 0) + dt; if (this.cunAcc < 0.5) return; this.cunAcc = 0;
       const p = this.player, w = this.world, c = this.cun();
       const ming = this.mingOn(); if (ming && !this.mingNow) this.ziWrote('明'); this.mingNow = ming;
       if (!(c.wrote && c.wrote['囷'])) { for (const [k] of w.chests) { const [x, y] = U.unkey(k); if (U.cheb(x, y, p.x, p.y) <= 6 && this.qunAt(x, y) && this.qunGrain(x, y)) { this.ziWrote('囷', x, y); break; } } }
-      for (const [type, m] of [['字', c.min], ['守', c.shou]]) {   // v0.9.195 守也一樣：不在眼前就照存檔放回去
-        if (!m) continue;
-        const e = this.ents.list.find(o => o.type === type);
-        if (e) { m.x = e.x; m.y = e.y; }
-        else if (U.cheb(m.x, m.y, p.x, p.y) <= ZI_NEAR && !(m.x === p.x && m.y === p.y)) this.ents.add(type, m.x, m.y, { moveT: 2 });
+      if (!Array.isArray(c.vil)) return;
+      for (const V of this.cunVils()) {
+        for (const [type, , m] of this.folks(V.i)) {   // v0.9.195 守、v0.9.204 信也一樣：不在眼前就照存檔放回去（記著是哪座村的）
+          const e = this.folkEnt(V.i, type);
+          if (e) { m.x = e.x; m.y = e.y; }
+          else if (U.cheb(m.x, m.y, p.x, p.y) <= ZI_NEAR && !(m.x === p.x && m.y === p.y)) this.ents.add(type, m.x, m.y, { moveT: 2, vil: V.i });
+        }
+        const v = c.vil[V.i]; if (!v) continue;
+        if (v.shou && this.folkOk(v.shou)) this.shouWatch(V);   // v0.9.204 沒吃飽那天不守夜；v0.9.206 沒屋住那天也不守
       }
-      if (c.shou) this.shouWatch();
+      this.cunTravel(); this.rumorCheck();
     }
     // v0.9.195 守夜：夜裡魄走到村井 CUN_R＋SHOU_EDGE 格內、你又在村子附近（ZI_NEAR 格內）時，守先敲梆子喊一聲（題字貼著那隻魄）；一隻魄只喊一回，兩回之間至少隔 SHOU_GAP 息
-    shouWatch() {
-      const p = this.player, well = this.cunWell(); if (!well || p.dead || U.dist(p.x, p.y, well.x, well.y) > ZI_NEAR) return;
+    //   v0.9.204 照村：哪座村的守管哪座村（V 是 cunVils() 的一項）
+    shouWatch(V) {
+      const p = this.player, well = V || this.cunWell(0); if (!well || p.dead || U.dist(p.x, p.y, well.x, well.y) > ZI_NEAR) return;
       const now = this.world.time; if (this.shouAt !== undefined && now - this.shouAt < SHOU_GAP && now >= this.shouAt) return;
       const g = this.ents.list.find(o => o.type === '魄' && !o.shade && !o.shouSaw && U.dist(o.x, o.y, well.x, well.y) <= CUN_R + SHOU_EDGE); if (!g) return;
       g.shouSaw = true; this.shouAt = now;
@@ -6397,143 +6503,312 @@
       try { SFX.watch(); } catch (e) { /* 靜音也行 */ }
       this.toast(tr('守喊：魄來了', 'Shou calls: a wraith!', '守が叫ぶ：魄が来た'), tr('「魄從' + dir + '來了！」守在村裡敲著梆子喊。' + (gr > 0 ? '進屋（村裡的屋擋魄寬一成）、點燈。' : '點燈，靠著火。'), '“A wraith, from the ' + dir + '!” Shou calls from the village, beating his clapper. ' + (gr > 0 ? 'Get indoors (a village house holds wraiths off a tenth larger) and light a lamp.' : 'Light a lamp and keep near the fire.'), '「魄が' + dir + 'から来たぞ！」守が拍子木を打ちながら村で叫ぶ。' + (gr > 0 ? '家に入り（村の家は魄を防げる広さが一割広い）、灯をともそう。' : '灯をともし、火のそばにいよう。')), 6000, { k: 'event', at: { x: g.x, y: g.y } });
     }
-    // 子：晴夜月亮出來時，從村井撈起來（井裡有水，水裡有月，月裡有字）
-    cunWellRead() {
-      const c = this.cun();
-      if (c.min) return;
+    // 子：晴夜月亮出來時，從村井撈起來（井裡有水，水裡有月，月裡有字）；v0.9.204 三座村各一口井：那座村已經有字就不給，一夜一回照井算
+    cunWellRead(i) {
+      i = i || 0; const c = this.cun(), v = this.vil(i);
+      if (v.min) return;
       if (this.count('子') > 0) return;
-      if (c.ziNight === this.nightNo()) { this.message(tr('今夜的月亮已經撈過一回了。', 'You’ve already scooped the moon once tonight.', '今夜の月はもう一度すくった。')); return; }   // 一夜一回（v0.9.73）
+      if (v.ziNight === this.nightNo()) { this.message(tr('今夜的月亮已經撈過一回了。', 'You’ve already scooped the moon once tonight.', '今夜の月はもう一度すくった。')); return; }   // 一夜一回（v0.9.73）
       if (this.clearNight() && this.moonUp()) {
-        if (this.addItem('子', 1) === 0) { c.zi = (c.zi || 0) + 1; c.ziNight = this.nightNo(); SFX.learn(); this.toast(tr('月裡有字', 'A character in the moon', '月の中に字がある'), tr('井水裡映著月亮，月亮裡有一個字。撈起來一看，是偏旁「子」。《說文》：「字，乳也。从子在宀下，子亦聲。」拿著它站到村裡的一間屋裡按 F。', 'The moon is mirrored in the well, and in the moon is a character. You scoop it out: the radical <span data-han>子</span> (child). 「字，乳也。从子在宀下，子亦聲。」 — “Zi: to nurture. From a child under a roof; the child also gives the sound.” (Shuowen) Hold it, stand inside a house in the village, and press F.', '井戸の水に月が映り、月の中に字が一つある。すくい上げてみると、偏旁の「子」だった。《説文》：「字は、乳なり。子の宀の下に在るに従ふ、子は亦た声。」それを持って村の家の中に立ち、F を押そう。'), 10000, c.zi === 1 ? { k: 'event', at: this.facing(), seal: '月' } : undefined); }
+        if (this.addItem('子', 1) === 0) { c.zi = (c.zi || 0) + 1; v.ziNight = this.nightNo(); SFX.learn(); this.toast(tr('月裡有字', 'A character in the moon', '月の中に字がある'), tr('井水裡映著月亮，月亮裡有一個字。撈起來一看，是偏旁「子」。《說文》：「字，乳也。从子在宀下，子亦聲。」拿著它站到村裡的一間屋裡按 F。', 'The moon is mirrored in the well, and in the moon is a character. You scoop it out: the radical <span data-han>子</span> (child). 「字，乳也。从子在宀下，子亦聲。」 — “Zi: to nurture. From a child under a roof; the child also gives the sound.” (Shuowen) Hold it, stand inside a house in the village, and press F.', '井戸の水に月が映り、月の中に字が一つある。すくい上げてみると、偏旁の「子」だった。《説文》：「字は、乳なり。子の宀の下に在るに従ふ、子は亦た声。」それを持って村の家の中に立ち、F を押そう。'), 10000, c.zi === 1 ? { k: 'event', at: this.facing(), seal: '月' } : undefined); }
         else this.message(tr('囊滿了，騰一格再來撈。', 'Your bag is full; free a slot and come back to scoop it.', '袋がいっぱいだ。一枠あけてからすくいに来よう。'));
       } else if (!c.hint) { c.hint = 1; this.message(tr('井水裡映著天光。等晴夜月亮出來，再來看看。', 'The well mirrors the sky. Come back on a clear night when the moon is up.', '井戸の水に空の光が映っている。晴れた夜に月が出たら、また見に来よう。')); }
     }
-    // 字：子在宀下——拿著子站在村裡的屋裡按 F，第一個字民走出字典；這一夜天雨粟、鬼夜哭
+    // 字：子在宀下——拿著子站在村裡的屋裡按 F，第一個字民走出字典；這一夜天雨粟、鬼夜哭。v0.9.204 擺在哪座村的屋，字就住哪座村（一座村一個）
     placeZi() {
-      const p = this.player, w = this.world, c = this.cun();
-      if (c.min) { this.message(tr('村裡已經有一個「字」了。', 'The village already has a Zi.', '村にはもう「字」が一人いる。')); return; }
+      const p = this.player, w = this.world, i = this.cunAt(p.x, p.y);
       if (!w.houseRoom(p.x, p.y)) { this.message(tr('「子在宀下」才成字：站到屋裡（四面圍起來的屋子）再擺。', 'Only “a child under a roof” makes the character: stand inside a house (walled on all four sides) and set it down there.', '「子が宀の下に在る」ことで字になる：家（四方を囲った家）の中に立ってから置こう。')); return; }
-      if (!this.inCun(p.x, p.y)) { this.message(tr('字寫得成，可人都在字典裡——只有村裡出得來。到廢村的井邊二十格內的屋裡再擺。', 'The character can be written, but the folk are all in the dictionary — they can only come out in the village. Set it down in a house within 20 tiles of the ruined village’s well.', '字は書けるが、人はみな字典の中にいる——出てこられるのは村だけだ。廃村の井戸から二十マス以内の家の中で置こう。')); return; }
-      this.removeItem('子', 1); this.ziBorn(p.x, p.y);
+      if (i < 0) { this.message(tr('字寫得成，可人都在字典裡——只有村裡出得來。到村井邊二十格內的屋裡再擺。', 'The character can be written, but the folk are all in the dictionary; they can only come out in a village. Set it down in a house within 20 tiles of a village well.', '字は書けるが、人はみな字典の中にいる——出てこられるのは村だけだ。村の井戸から二十マス以内の家の中で置こう。')); return; }
+      if (this.vil(i).min) { this.message(tr('這座村已經有一個「字」了。', 'This village already has a Zi.', 'この村にはもう「字」が一人いる。')); return; }
+      this.removeItem('子', 1); this.ziBorn(p.x, p.y, i);
     }
-    ziBorn(x, y) {
-      const c = this.cun(), w = this.world, p = this.player, r = w.houseRoom(x, y), d = this.day();
-      const cells = (r ? r.cells : []).map(k => U.unkey(k)).filter(([a, b]) => !(a === p.x && b === p.y) && !this.ents.at(a, b));
-      const [sx, sy] = cells.length ? cells[Math.floor(Math.random() * cells.length)] : [x, y];
-      c.min = { x: sx, y: sy, born: d, fed: d, roof: d, day: d };
-      this.ents.add('字', sx, sy, { moveT: 2 });
+    folkCell(x, y) {   // 擺下偏旁的那間屋裡，挑一格空著的給新字民站
+      const w = this.world, p = this.player, r = w.houseRoom(x, y), cells = (r ? r.cells : []).map(k => U.unkey(k)).filter(([a, b]) => !(a === p.x && b === p.y) && !this.ents.at(a, b));
+      return cells.length ? cells[Math.floor(Math.random() * cells.length)] : [x, y];
+    }
+    ziBorn(x, y, i) {
+      i = i || 0; const c = this.cun(), v = this.vil(i), d = this.day(), [sx, sy] = this.folkCell(x, y);
+      v.min = { x: sx, y: sy, born: d, fed: d, roof: d, day: d, since: d };
+      this.ents.add('字', sx, sy, { moveT: 2, vil: i });
       this.ziWrote('字', sx, sy);
+      if (c.cry !== undefined) {   // v0.9.206 使用者「跟著你的建議走」：天雨粟、鬼夜哭一局只有頭一個字寫成時有（有了三座村與遠遊，每寫一個都下穀、魄不出，大約八天就有一個安全夜）
+        this.toast(tr('字住進村裡', 'Zi moves into the village', '字が村に住む'), tr('屋頂底下有了子，字走出字典，住進了這座村（天雨粟、鬼夜哭只在頭一個字寫成時有過一回）。他一天吃一份村裡甕櫃中的穀；面向他按 E 說話。', 'With a child under the roof, Zi walks out of the dictionary and into this village (grain rained and ghosts wept only when the first Zi was written). He eats one portion of grain a day from the village’s jars and chests. Face him and press E to talk.', '屋根の下に子が入り、字が字典から歩み出てこの村に住んだ（天が粟を雨らし鬼が哭いたのは、最初の字が書けた一度きり）。村の甕や櫃の穀物を一日に一つ食べる。向き合って E で話そう。'), 9000, { k: 'event', e: this.folkEnt(i, '字') || null, at: { x: sx, y: sy }, seal: '字民' });
+        return;
+      }
       c.cry = this.nightKey();   // 《淮南子·本經訓》：「昔者蒼頡作書，而天雨粟，鬼夜哭。」
-      for (let i = 0; i < ZI_RAIN; i++) this.giveNear(ZI_GRAINS[Math.floor(Math.random() * ZI_GRAINS.length)], 1);
-      for (let i = 0; i < ZI_RAIN_FX; i++) this.fx.push({ type: 'grain', x: sx + Math.round(Math.random() * 10 - 5), y: sy + Math.round(Math.random() * 6 - 3), h: 6 + Math.random() * 4, s: 0.68 + Math.random() * 0.16, rot: Math.random() * 1.2 - 0.6, ph: Math.random() * 6.3, t: -Math.random() * 1.6, dur: 2.2 + Math.random() * 0.6 });   // v0.9.70：粟從天上落下來（原本是淡淡往上飄的小字）
+      for (let k = 0; k < ZI_RAIN; k++) this.giveNear(ZI_GRAINS[Math.floor(Math.random() * ZI_GRAINS.length)], 1);
+      for (let k = 0; k < ZI_RAIN_FX; k++) this.fx.push({ type: 'grain', x: sx + Math.round(Math.random() * 10 - 5), y: sy + Math.round(Math.random() * 6 - 3), h: 6 + Math.random() * 4, s: 0.68 + Math.random() * 0.16, rot: Math.random() * 1.2 - 0.6, ph: Math.random() * 6.3, t: -Math.random() * 1.6, dur: 2.2 + Math.random() * 0.6 });   // v0.9.70：粟從天上落下來（原本是淡淡往上飄的小字）
       for (const o of this.ents.list) if (o.type === '魄' && !o.shade) o.fade = 0.99;
-      this.toast(tr('天雨粟，鬼夜哭', 'Grain rains from heaven, ghosts weep at night', '天、粟を雨らし、鬼、夜哭す'), tr('屋頂底下有了子，第一個字民走出了字典。《淮南子·本經訓》：「昔者蒼頡作書，而天雨粟，鬼夜哭。」天上落下一陣穀，這一夜魄都不出來。他住在村裡，一天吃一份村裡甕櫃中的穀；面向他按 E 說話。', 'With a child under the roof, the first of the Zi folk walks out of the dictionary. 「昔者蒼頡作書，而天雨粟，鬼夜哭。」 — “Long ago, when Cangjie made writing, grain rained from heaven and ghosts wept at night.” (Huainanzi) A shower of grain falls from the sky, and no wraiths come out tonight. He lives in the village and eats one portion of grain a day from the village’s jars and chests. Face him and press E to talk.', '屋根の下に子が入り、最初の字民が字典から歩み出た。《淮南子・本経訓》：「昔者、蒼頡書を作りて、天、粟を雨らし、鬼、夜哭す。」天から穀物がひとしきり降り、この夜は魄が一体も出ない。彼は村に住み、一日に一つ、村の甕や櫃の穀物を食べる。向いて E で話そう。'), 12000, { k: 'event', e: this.ents.list.find(o => o.type === '字' && o.x === c.min.x && o.y === c.min.y) || null, at: { x: c.min.x, y: c.min.y }, seal: '字民' });
+      this.toast(tr('天雨粟，鬼夜哭', 'Grain rains from heaven, ghosts weep at night', '天、粟を雨らし、鬼、夜哭す'), tr('屋頂底下有了子，第一個字民走出了字典。《淮南子·本經訓》：「昔者蒼頡作書，而天雨粟，鬼夜哭。」天上落下一陣穀，這一夜魄都不出來。他住在村裡，一天吃一份村裡甕櫃中的穀；面向他按 E 說話。', 'With a child under the roof, the first of the Zi folk walks out of the dictionary. 「昔者蒼頡作書，而天雨粟，鬼夜哭。」 — “Long ago, when Cangjie made writing, grain rained from heaven and ghosts wept at night.” (Huainanzi) A shower of grain falls from the sky, and no wraiths come out tonight. He lives in the village and eats one portion of grain a day from the village’s jars and chests. Face him and press E to talk.', '屋根の下に子が入り、最初の字民が字典から歩み出た。《淮南子・本経訓》：「昔者、蒼頡書を作りて、天、粟を雨らし、鬼、夜哭す。」天から穀物がひとしきり降り、この夜は魄が一体も出ない。彼は村に住み、一日に一つ、村の甕や櫃の穀物を食べる。向いて E で話そう。'), 12000, { k: 'event', e: this.folkEnt(i, '字') || null, at: { x: sx, y: sy }, seal: '字民' });
     }
     ziAskEn(k) { return tr(WRIT[k].ask, ({ '休': 'A person (<span data-han>人</span>) standing a while against a tree (<span data-han>木</span>) is <span data-han>休</span>, rest.', '明': 'On a clear night with the moon out, a house with a window is <span data-han>明</span>, bright.', '囷': 'Grain (<span data-han>禾</span>) inside an enclosure (<span data-han>囗</span>) is <span data-han>囷</span>, a granary: a ring of fence with no roof, and a jar of grain inside.' })[k] || WRIT[k].ask, tf(WRIT[k], 'ask') || WRIT[k].ask); }   // v0.9.84 英文：字民提點的話（中文在 WRIT[k].ask）
+    talkFolk(e) { if (e.type === '守') this.talkShou(e); else if (e.type === '信') this.talkXin(e); else if (FOLK_ACT[e.type]) this.talkAct(e); else this.talkZi(e); }   // v0.9.204 字民照種類說話；v0.9.206 炙、析、初
     talkZi(e) {
-      const c = this.cun(), m = c.min || {}, d = this.day();
+      const i = (e && e.vil) || 0, c = this.cun(), v = this.vil(i), m = v.min || {};
+      (v.talk || (v.talk = {}))['字'] = this.day();
       const paras = [tr('「我是字。」他說。「《說文》說我：乳也，从子在宀下。屋頂底下養著一個孩子，就是我。」', '“I am Zi, <span data-han>字</span>,” he says. “The Shuowen says of me: 「乳也，从子在宀下」 — to nurture; a child (<span data-han>子</span>) under a roof (<span data-han>宀</span>). A child raised beneath a roof: that is me.”', '「わたしは字だ」と彼は言う。「《説文》はわたしをこう言う：乳なり、子の宀の下に在るに従ふ。屋根の下で子を育てている、それがわたしだ。」')];
       paras.push(...this.ziNeeds(m));   // v0.9.195 吃、住那兩句跟守共用
       const todo = ['休', '明', '囷'].filter(k => !(c.wrote && c.wrote[k]));
       paras.push(tr(todo.length ? '「字典裡的字，有些你已經寫得出來。」他說。「' + todo.map(k => WRIT[k].ask).join('') + '」' : '「休、明、囷，你都會寫了。別的字還在字典裡，偏旁散在紙上。」', todo.length ? '“Some of the characters in the dictionary you can already write,” he says. “' + todo.map(k => this.ziAskEn(k)).join(' ') + '”' : '“You can write <span data-han>休</span>, <span data-han>明</span> and <span data-han>囷</span> now. The other characters are still in the dictionary, their radicals scattered over the paper.”', todo.length ? '「字典の字のなかには、もう書けるものもある」と彼は言う。「' + todo.map(k => this.ziAskEn(k)).join('') + '」' : '「<span data-han>休</span>、<span data-han>明</span>、<span data-han>囷</span>、どれも書けるようになったね。ほかの字はまだ字典の中、偏旁は紙のあちこちに散らばっている」'));
-      paras.push(tr('<span class="dim">他照看村裡（井邊' + CAL.cn(CUN_R) + '格內）的田：吃得飽的日子，田裡的苗長得快一成（麥照節氣熟，不在此列）。</span>', '<span class="dim">He tends the village fields (within ' + CUN_R + ' tiles of the well): on days he eats his fill, the crops there grow 10% faster (wheat ripens by the solar terms and is not affected).</span>', '<span class="dim">彼は村（井戸から' + CUN_R + 'マス以内）の田の面倒を見る：腹が満ちている日は、田の苗の育ちが一割速い（麦は節気どおりに実るので含まない）。</span>'));
-      if (!c.shou && !this.demo()) paras.push(tr('「村門的門楣上空著一格。夜裡去看看。」', '“One space on the village door’s lintel is blank. Go and look at it at night.”', '「村の門の鴨居に一マス空いたところがある。夜に見に行ってごらん。」'));   // v0.9.195 守的偏旁在門楣上
+      paras.push(tr('<span class="dim">他照看村裡（井邊' + CAL.cn(CUN_R) + '格內）的田：吃得飽、有屋住的日子，田裡的苗長得快一成（麥照節氣熟，不在此列）。</span>', '<span class="dim">He tends the village fields (within ' + CUN_R + ' tiles of the well): on days he eats his fill and has a house, the crops there grow 10% faster (wheat ripens by the solar terms and is not affected).</span>', '<span class="dim">彼は村（井戸から' + CUN_R + 'マス以内）の田の面倒を見る：腹が満ちて家もある日は、田の苗の育ちが一割速い（麦は節気どおりに実るので含まない）。</span>'));
+      if (!v.shou && !this.demo()) paras.push(tr('「村門的門楣上空著一格。夜裡去看看。」', '“One space on the village door’s lintel is blank. Go and look at it at night.”', '「村の門の鴨居に一マス空いたところがある。夜に見に行ってごらん。」'));   // v0.9.195 守的偏旁在門楣上
+      else if (v.shou && !v.xin && !this.demo()) paras.push(this.ziYan(i));   // v0.9.204 信的偏旁「言」（使用者選乙）
       this.talk(tr('字民「字」', 'Zi of the Zi folk', '字民「字」'), paras, [{ label: tr('好', 'All right', 'わかった') }], { who: e });
     }
-    cunDoor(t) {   // 「對著門問，門會指路」：廢村的四扇門
-      const c = this.cun(), todo = (this.demo() ? ['休', '明'] : ['休', '明', '囷']).filter(k => !(c.wrote && c.wrote[k]));   // v0.9.135 試玩沒有甕，不提囷
+    ziYan(i) {   // v0.9.204 言（使用者選乙）：字、守都住在這座村，你也跟守說過話了，字就把「言」說給你（這一回跟字說話也算）
+      const v = this.vil(i);
+      if (this.count('言') > 0) return tr('「言在你囊裡了。拿著它站到村井邊按 F——你就是人，人邊有了言，就是信。」', '“The word is in your bag already. Hold it, stand by the village well and press F: you are the person, and with speech beside a person, it is <span data-han>信</span>.”', '「言はもう袋の中だ。持って村の井戸のそばに立ち F を押しなさい——あなたが人だ。人のそばに言があれば、それが信だ」');
+      if (!(v.talk && v.talk['守'])) return tr('「守也住進來了，你去跟他說說話。說過了再來找我，我有一個字要說給你。」', '“Shou lives here now too. Go and talk with him, then come back to me: I have a word to give you.”', '「守もここに住むようになった。話をしておいで。話したらまたわたしのところへ。渡したい字が一つある」');
+      if (this.addItem('言', 1) !== 0) return tr('「我有一個字要說給你，可你的囊滿了。騰一格再來。」', '“I have a word to give you, but your bag is full. Free a slot and come back.”', '「渡したい字が一つあるが、袋がいっぱいだ。一枠あけてからおいで」');
+      v.yan = (v.yan || 0) + 1; try { SFX.learn(); } catch (err) { /* 靜音也行 */ }
+      return tr('「你跟我、跟守都說過話了。」他說。「這個字給你：言，人說出來的話。拿著它站到村井邊按 F——你自己就是人，人邊有了言，就寫成信。」（偏旁「言」進了囊。）', '“You have talked with me and with Shou,” he says. “Take this character: <span data-han>言</span>, the words a person speaks. Hold it, stand by the village well and press F. You yourself are the person; with speech beside a person, <span data-han>信</span> is written.” (The radical <span data-han>言</span> goes into your bag.)', '「わたしとも守とも話をしたね」と彼は言う。「この字をあげよう：言、人の口から出ることばだ。持って村の井戸のそばに立ち F を押しなさい——あなた自身が人だ。人のそばに言があれば、信と書ける」（偏旁の「<span data-han>言</span>」が袋に入った。）');
+    }
+    cunDoor(t) {   // 「對著門問，門會指路」：村的四扇門；v0.9.204 照是哪座村的門，說那座村的事
+      const i = Math.max(0, this.cunDoorOf(t.x, t.y)), c = this.cun(), v = this.vil(i), todo = (this.demo() ? ['休', '明'] : ['休', '明', '囷']).filter(k => !(c.wrote && c.wrote[k]));   // v0.9.135 試玩沒有甕，不提囷
       const paras = [this.roadLine(t), tr('門楣上刻著幾行小字：', 'A few lines of small characters are carved on the lintel:', '門の上の横木に、小さな字が数行刻まれている：')];   // v0.9.73：村門也指路（原本村門按 E 只走到問路）
-      if (!c.min) paras.push(tr('「子在宀下，是為字。井裡有水，水裡有月——晴夜月亮出來時，到井邊看看。」', '“A child (<span data-han>子</span>) under a roof (<span data-han>宀</span>) makes <span data-han>字</span>. In the well there is water, and in the water the moon: on a clear night when the moon is out, go and look into the well.”', '「子、宀の下に在り、是れ字と為す。井戸に水あり、水に月あり——晴れた夜に月が出たら、井戸のほとりへ見に来よ。」'));
-      else if (!c.shou) paras.push(tr('「字已經在村裡了。別的字還在字典裡。」', '“Zi is already in the village. The other characters are still in the dictionary.”', '「字はもう村にいる。ほかの字はまだ字典の中だ。」'));
-      else paras.push(tr('「字、守都在村裡了。別的字還在字典裡。」', '“Zi and Shou are both in the village. The other characters are still in the dictionary.”', '「字も守ももう村にいる。ほかの字はまだ字典の中だ。」'));
-      if (c.min && !c.shou && !this.demo()) paras.push(this.cunDoorCun());   // v0.9.195 守的偏旁「寸」：字住進村裡以後，夜裡門楣浮出來
+      if (!v.min) paras.push(tr('「子在宀下，是為字。井裡有水，水裡有月——晴夜月亮出來時，到井邊看看。」', '“A child (<span data-han>子</span>) under a roof (<span data-han>宀</span>) makes <span data-han>字</span>. In the well there is water, and in the water the moon: on a clear night when the moon is out, go and look into the well.”', '「子、宀の下に在り、是れ字と為す。井戸に水あり、水に月あり——晴れた夜に月が出たら、井戸のほとりへ見に来よ。」'));
+      else if (!v.shou) paras.push(tr('「字已經在村裡了。別的字還在字典裡。」', '“Zi is already in the village. The other characters are still in the dictionary.”', '「字はもう村にいる。ほかの字はまだ字典の中だ。」'));
+      else if (!v.xin && !this.demo()) paras.push(tr('「字、守都在村裡了。字有一個字要說給你。」', '“Zi and Shou are both in the village. Zi has a word to give you.”', '「字も守ももう村にいる。字があなたに渡したい字を一つ持っている。」'));
+      else paras.push(tr(v.xin ? '「字、守、信都在村裡了。別的字還在字典裡。」' : '「字、守都在村裡了。別的字還在字典裡。」', v.xin ? '“Zi, Shou and Xin are all in the village. The other characters are still in the dictionary.”' : '“Zi and Shou are both in the village. The other characters are still in the dictionary.”', v.xin ? '「字も守も信ももう村にいる。ほかの字はまだ字典の中だ。」' : '「字も守ももう村にいる。ほかの字はまだ字典の中だ。」'));
+      if (v.min && !v.shou && !this.demo()) paras.push(this.cunDoorCun(i));   // v0.9.195 守的偏旁「寸」：字住進村裡以後，夜裡門楣浮出來
+      const far = i === 0 && !this.demo() ? (this.world.cuns || []).filter(pl => !pl.seen) : [];   // v0.9.204 本島的村門：海外另有兩座村
+      if (far.length) paras.push(tr('門楣的角上還刻著一行：「海外另有村子——' + far.map(pl => pl.name).join('、') + '。」', 'One more line is carved in a corner of the lintel: “Over the sea there are other villages: ' + far.map(pl => 'the ' + pl.en).join(' and ') + '.”', '鴨居の隅にもう一行刻まれている：「海の向こうにも村がある——' + far.map(pl => pl.ja).join('、') + '。」'));
       if (todo.length) paras.push(tr('「' + todo.map(k => WRIT[k].ask).join('') + '」', '“' + todo.map(k => this.ziAskEn(k)).join(' ') + '”', '「' + todo.map(k => this.ziAskEn(k)).join('') + '」'));
       this.talk(tr('村門', 'Village door', '村の門'), paras, [{ label: tr('知道了', 'Understood', 'わかった') }, { label: tr('拆下這扇門', 'Take down this door', 'この扉を取り外す'), fn: () => this.askTake(t, '門', () => this.confirmed(() => this.pressGather(false))) }], { obj: t });
     }
-    // v0.9.195 寸：字住進村裡以後，夜裡門楣那幾行小字之間空著的一格浮出「寸」（《說文》守字下：「寸，法度也。」看門的規矩刻在門上）；一夜拓一回
-    cunDoorCun() {
-      const c = this.cun();
+    // v0.9.195 寸：字住進村裡以後，夜裡門楣那幾行小字之間空著的一格浮出「寸」（《說文》守字下：「寸，法度也。」看門的規矩刻在門上）；一夜拓一回（v0.9.204 照村算）
+    cunDoorCun(i) {
+      const c = this.cun(), v = this.vil(i);
       if (this.count('寸') > 0) return tr('（偏旁「寸」在你囊裡：拿著它站到村裡的一間屋裡按 F。）', '(The radical <span data-han>寸</span> is in your bag: hold it, stand in a house in the village and press F.)', '（偏旁の「<span data-han>寸</span>」は袋の中にある：持って村の家の中に立ち F を押そう。）');
       if (this.darkness() <= 0.5) return tr('那幾行小字之間空著一格，白天看不出刻的是什麼。夜裡再來看看。', 'Between those lines one space is blank; by day you can’t make out what was carved there. Come back at night.', 'その数行の間に一マス空いている。昼間は何が刻まれていたのか分からない。夜にまた見に来よう。');
-      if (c.cunNight === this.nightNo()) return tr('今夜的那一格已經拓過一回了。', 'You have already taken a rubbing of that space tonight.', '今夜はもうあの一マスを写し取った。');
+      if (v.cunNight === this.nightNo()) return tr('今夜的那一格已經拓過一回了。', 'You have already taken a rubbing of that space tonight.', '今夜はもうあの一マスを写し取った。');
       if (this.addItem('寸', 1) !== 0) return tr('那一格浮出一個「寸」，可你的囊滿了。騰一格再來拓。', 'A <span data-han>寸</span> floats up in that space, but your bag is full. Free a slot and come back to take a rubbing.', 'あの一マスに「<span data-han>寸</span>」が浮かんだが、袋がいっぱいだ。一枠あけてから写しに来よう。');
-      c.cun = (c.cun || 0) + 1; c.cunNight = this.nightNo(); try { SFX.learn(); } catch (e) { /* 靜音也行 */ }
+      c.cun = (c.cun || 0) + 1; v.cunNight = this.nightNo(); try { SFX.learn(); } catch (e) { /* 靜音也行 */ }
       return tr('夜裡，那幾行小字之間空著的一格浮出一個「寸」。《說文》說守：「寸，法度也。」看門的規矩刻在門上——你把它拓了下來（偏旁「寸」進了囊）。拿著它站到村裡的一間屋裡按 F，屋頂底下有了寸，就寫成「守」。',
         'At night a <span data-han>寸</span> floats up in the blank space between those lines. The Shuowen says, under 守: <span data-han>「寸，法度也。」</span>, “寸 is the rule.” The rule of the gate is carved on the gate; you take a rubbing of it (the radical <span data-han>寸</span> goes into your bag). Hold it, stand in a house in the village and press F: with 寸 under a roof, it is written as <span data-han>守</span>.',
         '夜、あの数行の間の空いた一マスに「<span data-han>寸</span>」が浮かぶ。《説文》は守の字のもとで「寸は、法度なり。」と言う。門の決まりは門に刻まれている——あなたはそれを写し取った（偏旁の「<span data-han>寸</span>」が袋に入った）。持って村の家の中に立ち F を押せば、屋根の下に寸ができて「<span data-han>守</span>」と書ける。');
     }
-    // v0.9.195 守：寸在宀下——拿著寸站在村裡的屋裡按 F，第二個字民走出字典
+    // v0.9.195 守：寸在宀下——拿著寸站在村裡的屋裡按 F，第二個字民走出字典（v0.9.204 擺在哪座村就住哪座村）
     placeShou() {
-      const p = this.player, w = this.world, c = this.cun();
-      if (c.shou) { this.message(tr('村裡已經有一個「守」了。', 'The village already has a Shou.', '村にはもう「守」が一人いる。')); return; }
+      const p = this.player, w = this.world, i = this.cunAt(p.x, p.y);
       if (!w.houseRoom(p.x, p.y)) { this.message(tr('「寸在宀下」才成守：站到屋裡（四面圍起來的屋子）再擺。', 'Only “the rule under a roof” makes 守: stand inside a house (walled on all four sides) and set it down there.', '「寸が宀の下に在る」ことで守になる：家（四方を囲った家）の中に立ってから置こう。')); return; }
-      if (!this.inCun(p.x, p.y)) { this.message(tr('守寫得成，可人都在字典裡——只有村裡出得來。到廢村的井邊二十格內的屋裡再擺。', 'The character can be written, but the folk are all in the dictionary; they can only come out in the village. Set it down in a house within 20 tiles of the ruined village’s well.', '字は書けるが、人はみな字典の中にいる——出てこられるのは村の中だけだ。廃村の井戸から二十マス以内の家の中で置こう。')); return; }
-      this.removeItem('寸', 1); this.shouBorn(p.x, p.y);
+      if (i < 0) { this.message(tr('守寫得成，可人都在字典裡——只有村裡出得來。到村井邊二十格內的屋裡再擺。', 'The character can be written, but the folk are all in the dictionary; they can only come out in a village. Set it down in a house within 20 tiles of a village well.', '字は書けるが、人はみな字典の中にいる——出てこられるのは村の中だけだ。村の井戸から二十マス以内の家の中で置こう。')); return; }
+      if (this.vil(i).shou) { this.message(tr('這座村已經有一個「守」了。', 'This village already has a Shou.', 'この村にはもう「守」が一人いる。')); return; }
+      this.removeItem('寸', 1); this.shouBorn(p.x, p.y, i);
     }
-    shouBorn(x, y) {
-      const c = this.cun(), w = this.world, p = this.player, r = w.houseRoom(x, y), d = this.day();
-      const cells = (r ? r.cells : []).map(k => U.unkey(k)).filter(([a, b]) => !(a === p.x && b === p.y) && !this.ents.at(a, b));
-      const [sx, sy] = cells.length ? cells[Math.floor(Math.random() * cells.length)] : [x, y];
-      c.shou = { x: sx, y: sy, born: d, fed: d, roof: d, day: d };
-      const e = this.ents.add('守', sx, sy, { moveT: 2 });
+    shouBorn(x, y, i) {
+      i = i || 0; const v = this.vil(i), d = this.day(), [sx, sy] = this.folkCell(x, y);
+      v.shou = { x: sx, y: sy, born: d, fed: d, roof: d, day: d, since: d };
+      const e = this.ents.add('守', sx, sy, { moveT: 2, vil: i });
       this.ziWrote('守', sx, sy);
       this.toast(tr('有人守夜', 'A watch in the village', '村に夜番ができた'), tr('屋頂底下有了寸，第二個字民走出了字典。他住在村裡，一天也吃一份村裡甕櫃中的穀；面向他按 E 說話。', 'With 寸 under the roof, the second of the Zi folk walks out of the dictionary. He lives in the village and also eats one portion of grain a day from the village jars and chests. Face him and press E to talk.', '屋根の下に寸ができ、二人目の字民が字典から歩み出た。村に住み、村の甕や櫃の穀物を一日に一人前食べる。向き合って E で話そう。'), 9000, { k: 'event', e, seal: '守' });
     }
-    ziNeeds(m) {   // v0.9.195 字民要吃、要住（字與守共用）
+    ziNeeds(m) {   // v0.9.195 字民要吃、要住（所有字民共用）；v0.9.204 沒吃飽、v0.9.206 沒屋住，都只停那一天的效果，不再回字典
       const d = this.day(), out = [];
-      if (d - (m.fed !== undefined ? m.fed : d) >= 1) out.push(tr('他摸摸肚子：「村裡的甕、櫃空了。我一天吃一份穀，連著餓上' + CAL.cn(ZI_LEAVE) + '天，我就回字典去了。」', 'He rubs his belly. “The village jars and chests are empty. I eat one portion of grain a day; if I go hungry ' + ZI_LEAVE + ' days in a row, I go back to the dictionary.”', '彼はおなかをさする：「村の甕も櫃も空っぽだ。一日に穀物を一つ食べる。' + ZI_LEAVE + '日続けて食べられなければ、字典へ帰る。」'));
-      if (d - (m.roof !== undefined ? m.roof : d) >= 1) out.push(tr('他抬頭看看：「我得有間屋子住，四面圍起來的那種，在村裡。」', 'He looks up. “I need a house to live in, the kind closed in on all four sides, here in the village.”', '彼は見上げる：「住む家が要る。四方を囲った、村の中の家が。」'));
+      if (m.fed !== undefined && m.fed !== d) out.push(tr('他摸摸肚子：「村裡的甕、櫃空了。我一天吃一份穀，沒吃飽的日子，我這個字的事就做不成。」', 'He rubs his belly. “The village jars and chests are empty. I eat one portion of grain a day; on a day I go hungry, my character’s work goes undone.”', '彼はおなかをさする：「村の甕も櫃も空っぽだ。一日に穀物を一つ食べる。食べられない日は、わたしの字の仕事ができない」'));
+      if (d - (m.roof !== undefined ? m.roof : d) >= 1) out.push(tr('他抬頭看看：「我得有間屋子住，四面圍起來的那種，在村裡。沒屋住的日子，我這個字的事也做不成。」', 'He looks up. “I need a house to live in, the kind closed in on all four sides, here in the village. On a day without one, my character’s work goes undone too.”', '彼は見上げる：「住む家が要る。四方を囲った、村の中の家が。家のない日は、わたしの字の仕事もできない」'));
       return out;
     }
     talkShou(e) {
-      const c = this.cun(), m = c.shou || {}, gr = this.diff.ghostRoom || 0;
+      const i = (e && e.vil) || 0, v = this.vil(i), m = v.shou || {}, gr = this.diff.ghostRoom || 0;
+      (v.talk || (v.talk = {}))['守'] = this.day();
       const paras = [tr('「我是守。」他說。「《說文》說我：守官也，从宀从寸；寸，法度也。屋頂底下守著規矩，就是我。」', '“I am Shou, <span data-han>守</span>,” he says. “The Shuowen says of me: <span data-han>「守官也，从宀从寸」</span>, to keep to one’s office, a roof (<span data-han>宀</span>) and <span data-han>寸</span>; and <span data-han>寸</span> is the rule. The rule kept under a roof: that is me.”', '「わたしは守。」と彼は言う。「《説文》はわたしを、官を守るなり、宀に従ひ寸に従ふ、寸は法度なり、と言う。屋根の下で決まりを守る、それがわたしだ。」')].concat(this.ziNeeds(m));
       paras.push(gr > 0 ? tr('「夜裡魄走近村子，我先敲梆子喊一聲。村裡的屋子我守著：一樣的屋，在村裡大一成也擋得住魄。」', '“At night, when a wraith comes near the village, I beat my clapper and call out first. And I keep the village houses: a house here keeps wraiths out even a tenth larger than elsewhere.”', '「夜、魄が村に近づいたら、まず拍子木を打って叫ぶ。村の家はわたしが守る：同じ家でも、村の中なら一割広くても魄を防げる。」')
         : tr('「夜裡魄走近村子，我先敲梆子喊一聲。可這裡的磚擋不住魄，屋子我守不住，只能替你看著。」', '“At night, when a wraith comes near the village, I beat my clapper and call out first. But here bricks don’t stop wraiths; I can’t keep the houses, only watch for you.”', '「夜、魄が村に近づいたら、まず拍子木を打って叫ぶ。だがここでは煉瓦で魄は防げない。家は守れない、見張るだけだ。」'));
-      paras.push(tr('<span class="dim">他跟字一樣住在村裡的屋子，一天吃一份村裡甕櫃中的穀；連著' + CAL.cn(ZI_LEAVE) + '天沒得吃或沒屋住，就回字典。</span>', '<span class="dim">Like Zi, he lives in a village house and eats one portion of grain a day from the village jars and chests; ' + ZI_LEAVE + ' days in a row without food or a house, and he goes back to the dictionary.</span>', '<span class="dim">字と同じく村の家に住み、村の甕や櫃の穀物を一日に一人前食べる。' + ZI_LEAVE + '日続けて食べられないか家がなければ、字典へ帰る。</span>'));
+      if (v.min && !v.xin && !this.demo()) paras.push(tr('「字有一個字要說給你。跟我說過了話，就去找他。」', '“Zi has a word to give you. Now that we have talked, go and find him.”', '「字があなたに渡したい字を一つ持っている。わたしと話したのだから、彼のところへ行きなさい」'));   // v0.9.204 信的偏旁「言」
+      paras.push(tr('<span class="dim">他跟字一樣住在村裡的屋子，一天吃一份村裡甕櫃中的穀；沒吃飽或沒屋住的那天不守夜，屋也不寬一成。</span>', '<span class="dim">Like Zi, he lives in a village house and eats one portion of grain a day from the village jars and chests; on a day he goes hungry or has no house he keeps no watch and the houses are not widened.</span>', '<span class="dim">字と同じく村の家に住み、村の甕や櫃の穀物を一日に一人前食べる。食べられない日や家のない日は夜番をせず、家も広がらない。</span>'));
       this.talk(tr('字民「守」', 'Shou of the Zi folk', '字民「守」'), paras, [{ label: tr('好', 'All right', 'わかった') }], { who: e });
     }
-    // v0.9.195 魄的小屋門檻：守住在村裡時，村裡（村井 CUN_R 格內）的屋擋魄寬一成（SHOU_ROOM）；宗師的磚本來就擋不住魄，乘了還是零
-    ghostLimit(x, y) {
-      const g = this.diff.ghostRoom || 0, c = this.player && this.player.cun;
-      return g > 0 && c && c.shou && x !== undefined && this.cunRoom(x, y, U.r4(g * SHOU_ROOM)) ? U.r4(g * SHOU_ROOM) : g;
+    // v0.9.204 信（使用者選乙丙）：人言為信——拿著偏旁「言」站在村井邊（兩格內）按 F，你自己就是人；信住進那座村字或守住的屋
+    placeXin() {
+      const p = this.player, V = this.cunVils().find(o => U.cheb(o.x, o.y, p.x, p.y) <= 2);
+      if (!V) { this.message(tr('「人言為信」：拿著言站到村井邊（兩格內）再按 F——你自己就是人。', '“A person and speech make 信”: hold the radical, stand by a village well (within two tiles) and press F. You yourself are the person.', '「人の言を信と為す」：言を持って村の井戸のそば（二マス以内）に立ち F を押そう——あなた自身が人だ。')); return; }
+      const v = this.vil(V.i);
+      if (v.xin) { this.message(tr('這座村已經有一個「信」了。', 'This village already has a Xin.', 'この村にはもう「信」が一人いる。')); return; }
+      if (!v.min || !v.shou) { this.message(tr('信要住進字、守都在的村子：這座村還少一個「' + (!v.min ? '字' : '守') + '」。', 'Xin will only live in a village where Zi and Shou both live; this village still lacks ' + (!v.min ? 'Zi' : 'Shou') + '.', '信は字と守のいる村にしか住まない：この村にはまだ「' + (!v.min ? '字' : '守') + '」がいない。')); return; }
+      const at = this.xinSpot(V.i); if (!at) { this.message(tr('信要有一間屋住：字或守住的那間屋得是四面圍好的，還要空著一格。', 'Xin needs a house: the one Zi or Shou lives in must be closed in on all four sides, with a tile free.', '信には住む家が要る：字か守の住む家が四方を囲われていて、一マス空いていること。')); return; }
+      this.removeItem('言', 1); this.xinBorn(at[0], at[1], V.i);
     }
-    cunRoom(x, y, lim) {   // v0.9.195 這一格所在的屋算不算村裡的屋：整間屋一起算，有一格在村地裡就算（橫跨村界的屋不會半間擋魄、半間不擋）；比 lim 大的屋在哪裡都擋不住，不必找
-      if (this.inCun(x, y)) return true;
-      const c = this.cunWell(), w = this.world; if (!c || U.dist(x, y, c.x, c.y) > CUN_R + lim + 1 || !(w.roomSize(x, y) <= lim)) return false;
+    // ---------- v0.9.206 炙、析、初（〈二百八十〉使用者「可以，兩條都做」；〈二百八十三〉照建議：行字照舊在別處頭一回做就記進字典，字住進那座村以後，在村裡做那件事，字才從字典走出來成字民） ----------
+    folkAct(ch, x, y) {   // 在 (x, y) 做了那件事：那座村住著字、還沒有這一種，就寫出這個字民；回傳寫出來沒有（遠遊走了，位子空出來，同一種可以再寫）
+      if (this.demo() || (this.under && this.under())) return false;   // 紙背的座標可能疊到地上的村：地下做的不算
+      const A = FOLK_ACT[ch], i = this.cunAt(x, y); if (!A || i < 0) return false;
+      const v = this.vil(i); if (v[A.key] || !v.min) return false;
+      const [hx, hy] = this.folkHome(i, x, y); this.folkBorn(ch, hx, hy, i); return true;
+    }
+    folkHome(i, x, y) {   // 新字民住哪：字或守住的那間屋裡空著的一格（跟信一樣）；都沒有就在做那件事的地方旁邊找一格空地（沒屋住的那天，他那件事停一天）
+      const p = this.player, w = this.world;
+      return this.xinSpot(i) || this.nearestTile(x, y, (a, b) => w.info(a, b).walk > 0 && !this.ents.at(a, b) && !(a === p.x && b === p.y), 3) || [x, y];
+    }
+    folkBorn(ch, x, y, i) {
+      const A = FOLK_ACT[ch], c = this.cun(), v = this.vil(i), d = this.day();
+      v[A.key] = { x, y, born: d, fed: d, roof: d, day: d, since: d };
+      this.ents.add(ch, x, y, { moveT: 2, vil: i });
+      if (!c.wrote) c.wrote = {}; if (!c.wrote[ch]) c.wrote[ch] = d;   // 行字一起記進字典（這一下只出一張題字，不另說「寫成了」）
+      this.fx.push({ type: 'write', x, y, ch, color: '#8f2c20', t: 0, dur: 1.4 }); try { SFX.learn(); } catch (e) { /* 靜音也行 */ }
+      this.toast(tr(ch + '走出字典', A.en + ' walks out of the dictionary', ch + 'が字典から歩み出る'), tr(A.born + '他一天吃一份村裡甕櫃中的穀；面向他按 E 說話。', A.enBorn + ' He eats one portion of grain a day from the village’s jars and chests. Face him and press E to talk.', A.jaBorn + '村の甕や櫃の穀物を一日に一つ食べる。向き合って E で話そう。'), 10000, { k: 'event', e: this.folkEnt(i, ch) || null, at: { x, y }, seal: '字民' });
+    }
+    folkFor(ch, x, y) { if (this.under && this.under()) return -1; const A = FOLK_ACT[ch], i = this.cunAt(x, y); if (!A || i < 0) return -1; const v = this.vil(i); return v[A.key] && this.folkOk(v[A.key]) ? i : -1; }   // (x, y) 那座村有這個字民、今天吃飽有屋住：回傳村，不然 -1
+    zhiQ(x, y, out) { const it = G.item(out); return it && it.food && this.folkFor('炙', x, y) >= 0 ? { q: 'zhi' } : undefined; }   // 炙：村裡的灶上烤的吃的，成色記 'zhi'（跟新穀陳穀一樣分開疊、跟著進櫃與小囊）
+    xiWood(x, y, got) { if (this.folkFor('析', x, y) < 0) return; const at = this.giveNear('木', XI_WOOD); got.push('木'); if (at) this.message(tr('囊滿了，析多劈的木用小囊包著擱在' + at.where + '。', 'Your bag is full; the extra log Xi split is left in a small bag ' + at.where + '.', '袋がいっぱいで、析が余分に割った木は小袋に包んで' + at.where + 'に置いた。')); }   // 析：村地的樹砍倒了多一塊木
+    chuNeed(need, commit) {   // 初：在村裡的屋裡、那座村的初吃飽有屋住，材料省一半——每樣照一半算，零頭記帳（v.chuOwe），一份的料這回一份、下回零；回傳要用的料（不是在村裡的屋就原樣）
+      const p = this.player, i = this.world.houseRoom(p.x, p.y) ? this.folkFor('初', p.x, p.y) : -1; if (i < 0) return null;
+      const v = this.vil(i), owe = v.chuOwe || {}, out = {}, next = Object.assign({}, owe);
+      for (const n in need) { const half = U.r4(need[n] * CHU_CUT), had = owe[n] || 0, take = Math.max(0, Math.ceil(U.r4(half - had))); next[n] = U.r4(had + take - half); if (take > 0) out[n] = take; }
+      if (commit) v.chuOwe = next; return out;
+    }
+    talkAct(e) {   // v0.9.206 炙、析、初說話：《說文》怎麼說他、吃住、他做的事
+      const ch = e.type, A = FOLK_ACT[ch], X = XING[ch], i = (e && e.vil) || 0, v = this.vil(i), m = v[A.key] || {};
+      (v.talk || (v.talk = {}))[ch] = this.day();
+      const paras = [tr('「我是' + ch + '。」他說。「《說文》說我：' + X.sw + '」', '“I am ' + A.en + ', <span data-han>' + ch + '</span>,” he says. “The Shuowen says of me: <span data-han>「' + X.sw + '」</span> — ' + X.enSw + '”', '「わたしは' + ch + '。」と彼は言う。「《説文》はわたしを、' + X.jaSw + '、と言う」')].concat(this.ziNeeds(m));
+      paras.push(tr(A.does, A.enDoes, A.jaDoes));
+      paras.push(tr('<span class="dim">他跟字一樣住在村裡的屋子，一天吃一份村裡甕櫃中的穀；沒吃飽或沒屋住的那天，這件事就停一天。</span>', '<span class="dim">Like Zi, he lives in a village house and eats one portion of grain a day from the village jars and chests; on a day he goes hungry or has no house, this work stops for the day.</span>', '<span class="dim">字と同じく村の家に住み、村の甕や櫃の穀物を一日に一人前食べる。食べられない日や家のない日は、その働きは一日止まる。</span>'));
+      this.talk(tr('字民「' + ch + '」', A.en + ' of the Zi folk', '字民「' + ch + '」'), paras, [{ label: tr('好', 'All right', 'わかった') }], { who: e });
+    }
+    xinSpot(i) {   // 字或守住的那間屋（在村裡、四面圍好）裡空著的一格
+      const v = this.vil(i), w = this.world, p = this.player;
+      for (const m of [v.min, v.shou]) { if (!m) continue; const r = w.houseRoom(m.x, m.y); if (!r || !this.inCun(m.x, m.y, i)) continue; const cells = r.cells.map(k => U.unkey(k)).filter(([a, b]) => !(a === p.x && b === p.y) && !this.ents.at(a, b)); if (cells.length) return cells[Math.floor(Math.random() * cells.length)]; }
+      return null;
+    }
+    xinBorn(x, y, i) {
+      i = i || 0; const v = this.vil(i), d = this.day();
+      v.xin = { x, y, born: d, fed: d, roof: d, day: d, since: d, rumor: d };
+      const e = this.ents.add('信', x, y, { moveT: 2, vil: i });
+      this.ziWrote('信', x, y);
+      this.toast(tr('人言為信', 'Speech beside a person', '人の言を信と為す'), tr('人邊有了言，第三個字民走出了字典。村裡有事，不管你在紙的哪裡，他都捎話給你；每三天他還帶回一則遠方的傳聞，畫在大地圖上。他也一天吃一份村裡甕櫃中的穀、要有屋住；面向他按 E 說話。', 'Speech beside a person: the third of the Zi folk walks out of the dictionary. When something happens in his village he sends word to you wherever you are on the paper, and every three days he brings back a rumour from far off, marked on the big map. He too eats one portion of grain a day from the village jars and chests and needs a house. Face him and press E to talk.', '人のそばに言ができ、三人目の字民が字典から歩み出た。村で何かあれば、あなたが紙のどこにいても知らせをよこし、三日ごとに遠くのうわさを一つ持ち帰って大地図に描く。彼も村の甕や櫃の穀物を一日に一人前食べ、住む家が要る。向き合って E で話そう。'), 10000, { k: 'event', e, seal: '信' });
+    }
+    talkXin(e) {
+      const i = (e && e.vil) || 0, v = this.vil(i), m = v.xin || {}, last = (this.player.rumors || []).filter(r => r.v === i).slice(-1)[0];
+      (v.talk || (v.talk = {}))['信'] = this.day();
+      const paras = [tr('「我是信。」他說。「《說文》說我：誠也，从人从言。人說的話算數，就是我。」', '“I am Xin, <span data-han>信</span>,” he says. “The Shuowen says of me: <span data-han>「誠也，从人从言」</span>, sincerity; a person and speech. A person whose word holds: that is me.”', '「わたしは信だ」と彼は言う。「《説文》はわたしを、誠なり、人に従ひ言に従ふ、と言う。人の言うことが確かであること、それがわたしだ」')].concat(this.ziNeeds(m));
+      paras.push(tr('「村裡有事，不管你走到紙的哪裡，我都捎話給你：甕裡的穀不夠、有人沒吃飽、田熟了、屋被撞壞。你人在村子附近時就不必了。每三天，我還帶回一則遠方的傳聞，畫在你的大地圖上。」', '“Whatever happens in the village, I send you word wherever you are on the paper: the grain running low, someone going hungry, the fields ripe, a house broken. Not while you are near the village, of course. And every three days I bring back a rumour from far off, marked on your big map.”', '「村で何かあれば、あなたが紙のどこにいても知らせをよこす：穀物が足りない、誰かが食べられなかった、田が実った、家が壊された。あなたが村の近くにいるときは知らせない。三日ごとに、遠くのうわさを一つ持ち帰って大地図に描こう」'));
+      if (last) paras.push(tr('<span class="dim">上一則傳聞：第 ' + last.day + ' 日，' + this.rumorName(last, true) + (last.found ? '（你找到了）' : '') + '。</span>', '<span class="dim">His last rumour: day ' + last.day + ', ' + this.rumorName(last) + (last.found ? ' (you found it)' : '') + '.</span>', '<span class="dim">前のうわさ：' + last.day + '日目、' + this.rumorName(last) + (last.found ? '（見つけた）' : '') + '。</span>'));
+      paras.push(tr('<span class="dim">他一天吃一份村裡甕櫃中的穀；沒吃飽或沒屋住的那天不捎話、不帶傳聞。</span>', '<span class="dim">He eats one portion of grain a day from the village jars and chests; on a day he goes hungry or has no house he sends no word and brings no rumour.</span>', '<span class="dim">村の甕や櫃の穀物を一日に一人前食べる。食べられない日や家のない日は知らせも、うわさもない。</span>'));
+      this.talk(tr('字民「信」', 'Xin of the Zi folk', '字民「信」'), paras, [{ label: tr('好', 'All right', 'わかった') }], { who: e });
+    }
+    // v0.9.195 魄的小屋門檻：守住在村裡時，村裡（村井 CUN_R 格內）的屋擋魄寬一成（SHOU_ROOM）；宗師的磚本來就擋不住魄，乘了還是零
+    //   v0.9.204 照村：那座村的守今天吃飽了，那座村的屋才寬
+    ghostLimit(x, y) {
+      const g = this.diff.ghostRoom || 0, c = this.player && this.player.cun; if (!(g > 0) || !c || !Array.isArray(c.vil) || x === undefined) return g;
+      const big = U.r4(g * SHOU_ROOM);
+      for (let i = 0; i < c.vil.length; i++) { const v = c.vil[i]; if (v && v.shou && this.folkOk(v.shou) && this.cunRoom(x, y, big, i)) return big; }   // v0.9.206 守沒吃飽或沒屋住那天，屋不寬一成
+      return g;
+    }
+    cunRoom(x, y, lim, i) {   // v0.9.195 這一格所在的屋算不算那座村（i）的屋：整間屋一起算，有一格在村地裡就算（橫跨村界的屋不會半間擋魄、半間不擋）；比 lim 大的屋在哪裡都擋不住，不必找
+      i = i || 0; if (this.inCun(x, y, i)) return true;
+      const c = this.cunWell(i), w = this.world; if (!c || U.dist(x, y, c.x, c.y) > CUN_R + lim + 1 || !(w.roomSize(x, y) <= lim)) return false;
       const seen = new Set([U.key(x, y)]), q = [[x, y]];
-      for (let h = 0; h < q.length; h++) { const [cx, cy] = q[h]; if (this.inCun(cx, cy)) return true;
+      for (let h = 0; h < q.length; h++) { const [cx, cy] = q[h]; if (this.inCun(cx, cy, i)) return true;
         for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = cx + dx, ny = cy + dy, k = U.key(nx, ny); if (!seen.has(k) && w.passable(nx, ny)) { seen.add(k); q.push([nx, ny]); } } }
       return false;
     }
-    // 換日：字民吃一份村裡甕櫃中的穀、看有沒有屋住；吃飽的日子村裡的苗長得快一成；連著 ZI_LEAVE 日沒得吃或沒屋住就回字典
+    // 換日：每座村的字民各吃一份那座村甕櫃中的穀、看有沒有屋住（v0.9.204 照村；信先吃——他吃飽了才捎得了話，捎的正是別人沒吃飽）；吃飽的日子字讓那座村的苗長得快一成
+    //   v0.9.204 沒吃飽只停那一天的效果、不再回字典；v0.9.206 沒屋住也一樣只停那一天；信吃飽的日子看村裡有什麼事要捎、每 XIN_RUMOR 日帶回一則傳聞
     cunDay() {
-      const c = this.player.cun; if (!c || (!c.min && !c.shou)) return;
-      const well = this.cunWell(); if (!well) return;
-      if (c.min) this.cunFolkDay(c, 'min', well);   // 字先吃（照看田的是他）
-      if (c.shou) this.cunFolkDay(c, 'shou', well);   // v0.9.195 守也吃一份、也要有屋住
+      const c = this.player.cun; if (!c || !Array.isArray(c.vil)) return;
+      for (const V of this.cunVils()) {
+        const v = c.vil[V.i], keys = ['xin'].concat(FOLK.map(f => f[1]).filter(k => k !== 'xin')); if (!v || !keys.some(k => v[k])) continue;   // 信先吃（吃飽了才捎得了話，捎的正是別人沒吃飽）
+        for (const key of keys) if (v[key]) this.cunFolkDay(V, v, key);
+        if (v.xin) this.xinDay(V, v);
+      }
     }
-    cunFolkDay(c, key, well) {   // v0.9.195 從 cunDay 拆出來：一個字民一天吃一份村裡甕櫃中最陳的穀、看有沒有屋住；連著 ZI_LEAVE 日沒得吃或沒屋住就回字典（字吃飽的日子村裡的苗長得快一成）
-      const w = this.world, m = c[key], d = this.day(), zi = key === 'min', type = zi ? '字' : '守';
+    cunFolkDay(V, v, key) {   // 一個字民一天吃一份那座村甕櫃中最陳的穀（v0.9.73）、看有沒有屋住；v0.9.206 沒屋住也只停那一天，不再回字典
+      const w = this.world, m = v[key], d = this.day(), zi = key === 'min';
       const from = m.day !== undefined ? m.day : d; m.day = d;
       for (let day = Math.max(from + 1, d - 10); day <= d; day++) {
-        if (w.houseRoom(m.x, m.y) && this.inCun(m.x, m.y)) m.roof = day;
-        let ate = false;
-        let best = null;   // 村地所有甕櫃裡，挑最陳的那一份吃（v0.9.73；原本照第一口甕的第一疊）
-        for (const [k, box] of w.chests) { const [x, y] = U.unkey(k); if (U.dist(x, y, well.x, well.y) > CUN_R) continue;
+        if (w.houseRoom(m.x, m.y) && this.inCun(m.x, m.y, V.i)) m.roof = day;
+        let best = null;   // 這座村村地所有甕櫃裡，挑最陳的那一份吃
+        for (const [k, box] of w.chests) { const [x, y] = U.unkey(k); if (U.dist(x, y, V.x, V.y) > CUN_R) continue;
           for (const s of box) { if (ZI_GRAINS.indexOf(s.n) < 0 || !(s.c > 0)) continue; const old = s.inf ? Infinity : Math.min(...this.fruitDays(s)); if (!best || old < best.old) best = { box, s, old }; } }
-        if (best) { const { box, s } = best; if (!s.inf) { const ds = this.fruitDays(s); ds.sort((a, b) => a - b); if (s.c > 1) { s.c--; ds.shift(); } else box.splice(box.indexOf(s), 1); } ate = true; }
-        if (ate) { m.fed = day; if (zi) for (const [k, r] of w.crops) { const [x, y] = U.unkey(k); if (U.dist(x, y, well.x, well.y) <= CUN_R) r.t = U.r4(r.t - DAY * ZI_GROW); } }
+        if (best) { const { box, s } = best; if (!s.inf) { const ds = this.fruitDays(s); ds.sort((a, b) => a - b); if (s.c > 1) { s.c--; ds.shift(); } else box.splice(box.indexOf(s), 1); }
+          m.fed = day; if (zi && m.roof === day) for (const [k, r] of w.crops) { const [x, y] = U.unkey(k); if (U.dist(x, y, V.x, V.y) <= CUN_R) r.t = U.r4(r.t - DAY * ZI_GROW); } }   // v0.9.206 沒屋住那天苗也不快
       }
-      if (d - m.fed >= ZI_LEAVE || d - m.roof >= ZI_LEAVE) {
-        const why = tr(d - m.fed >= ZI_LEAVE ? '連著' + CAL.cn(ZI_LEAVE) + '天沒得吃' : '連著' + CAL.cn(ZI_LEAVE) + '天沒有屋子住', d - m.fed >= ZI_LEAVE ? EN.pl(ZI_LEAVE, 'day') + ' in a row without food' : EN.pl(ZI_LEAVE, 'day') + ' in a row without a house to live in', d - m.fed >= ZI_LEAVE ? ZI_LEAVE + '日続けて食べられなかった' : ZI_LEAVE + '日続けて住む家がなかった');
-        const e = this.ents.list.find(o => o.type === type); if (e) this.ents.remove(e);
-        c[key] = null;
-        if (zi) { c.left = (c.left || 0) + 1;
-          this.toast(tr('字回字典去了', 'Zi went back to the dictionary', '字は字典へ帰った'), tr(why + '，字回字典裡去了。晴夜月亮出來時，再到村井撈一回「子」，就能再寫一次。', why + ', so Zi went back into the dictionary. On a clear night with the moon up, scoop another <span data-han>子</span> from the village well and you can write him again.', why + 'ので、字は字典へ帰っていった。晴れた夜に月が出たら、また村の井戸で「子」をすくえば、もう一度書ける。'), 10000); }
-        else { c.shouLeft = (c.shouLeft || 0) + 1;
-          this.toast(tr('守回字典去了', 'Shou went back to the dictionary', '守は字典へ帰った'), tr(why + '，守回字典裡去了。字還在村裡的話，夜裡再到村門拓一回「寸」，就能再寫一次。', why + ', so Shou went back into the dictionary. While Zi is in the village, take another rubbing of <span data-han>寸</span> from a village door at night and you can write him again.', why + 'ので、守は字典へ帰っていった。字が村にいるなら、夜にまた村の門で「寸」を写し取れば、もう一度書ける。'), 10000); }
+    }
+    cunGrain(i) { const c = this.cunWell(i), w = this.world; let n = 0; if (!c) return 0; for (const [k, box] of w.chests) { const [x, y] = U.unkey(k); if (U.dist(x, y, c.x, c.y) > CUN_R) continue; for (const s of box) if (ZI_GRAINS.indexOf(s.n) >= 0 && s.c > 0) n += s.inf ? 999 : s.c; } return n; }   // 那座村甕櫃裡有幾份穀
+    cunRipe(i) { const c = this.cunWell(i), w = this.world, term = CAL.term(w.dayIdx()).k; let n = 0; if (!c) return 0; for (const [k, r] of w.crops) { const [x, y] = U.unkey(k); if (U.dist(x, y, c.x, c.y) <= CUN_R && w.cropStage(r, term) === 3) n++; } return n; }   // 那座村熟了幾畦
+    // v0.9.204 報信（使用者選丙＝甲＋乙）：信吃飽的日子，換日時看一看自己那座村——甕櫃的穀不夠吃三天、有誰今天沒吃飽、田熟了；每件事只報一次（變了才報）
+    xinDay(V, v) {
+      const m = v.xin, d = this.day(); if (!this.folkOk(m)) return;   // v0.9.206 沒吃飽、沒屋住的那天都不捎話
+      const news = [], fs = this.folks(V.i), have = this.cunGrain(V.i), need = fs.length * 3;
+      if (have < need) { if (!v.low) news.push(tr('甕櫃裡的穀不夠村裡吃三天了（還有 ' + have + ' 份，一天吃 ' + fs.length + ' 份）。', 'The grain in the jars and chests won’t last three days (' + have + ' left; the village eats ' + fs.length + ' a day).', '甕や櫃の穀物が三日分に足りない（残り ' + have + '、一日に ' + fs.length + ' 食べる）。')); v.low = 1; } else v.low = 0;
+      const hungry = fs.filter(([, , f]) => f.fed !== d).map(([ch]) => ch), was = v.hungry || [], newly = hungry.filter(ch => was.indexOf(ch) < 0); v.hungry = hungry;
+      if (newly.length) news.push(tr('「' + newly.join('」「') + '」今天沒吃飽。', newly.join(' and ') + ' went hungry today.', '「' + newly.join('」「') + '」は今日食べられなかった。'));
+      const ripe = this.cunRipe(V.i); if (ripe && !v.ripe) news.push(tr('村裡的田熟了 ' + ripe + ' 畦，可以收了。', EN.pl(ripe, 'plot') + ' in the village fields ' + (ripe === 1 ? 'is' : 'are') + ' ripe for harvest.', '村の田が ' + ripe + ' 区画実った。刈り取れる。')); v.ripe = ripe ? 1 : 0;
+      if (news.length) this.xinSay(V, news);
+      if (d - (m.rumor !== undefined ? m.rumor : m.born) >= XIN_RUMOR) { m.rumor = d; this.xinRumor(V); }
+    }
+    xinSay(V, lines) {   // 信捎話：從你身旁浮起的小紙籤，寫明哪一座村；人在那座村附近（ZI_NEAR 格內）就不報——守本來就會喊，自己也看得見
+      const p = this.player; if (U.dist(p.x, p.y, V.x, V.y) <= ZI_NEAR) return false;
+      this.toast(tr('信捎話：' + this.cunLabel(V.i, true), 'Word from Xin, ' + this.cunLabel(V.i), '信の知らせ：' + this.cunLabel(V.i)), lines.join(''), 8000);
+      return true;
+    }
+    xinHouse(x, y) {   // 報信：村裡的屋被撞壞（wallBroken 叫）；一天報一回
+      const i = this.cunAt(x, y); if (i < 0) return; const v = this.vil(i), d = this.day(); if (!v.xin || !this.folkOk(v.xin) || v.houseDay === d) return;
+      const V = this.cunVils().find(o => o.i === i); if (V && this.xinSay(V, [tr('村裡的屋被撞壞了一處。', 'A village house has been smashed open.', '村の家が一か所壊された。')])) v.houseDay = d;
+    }
+    // v0.9.204 傳聞（使用者選丙）：信每 XIN_RUMOR 日帶回一則——照自己那座村，挑最近的一處你還沒去過的地方（外面的村、地標、鄧林、綠洲溫泉、陸地），大地圖畫一圈虛線（只給大概位置）
+    rumorTargets() {
+      const p = this.player, w = this.world, out = [], seed = this.seed;
+      for (const pl of w.cuns || []) if (!pl.seen) out.push({ k: 'cun:' + pl.id, kind: 'cun', x: pl.x + 3, y: pl.y + 3, name: pl.name, en: 'the ' + pl.en, ja: pl.ja });
+      for (const pl of w.places) if (!pl.seen) out.push({ k: 'pl:' + pl.id, kind: 'place', x: pl.x + (pl.w >> 1), y: pl.y + (pl.h >> 1), name: pl.name, en: EN.a(pl.en || tnT(pl.name)), ja: tf(pl, 'name') });
+      if (G.GEN >= 3 && G.GEN !== 6) {
+        for (const o of G.dengs ? G.dengs(seed) : []) if (o.deng && !(p.deng || {})[o.deng.id]) out.push({ k: 'deng:' + o.deng.id, kind: 'deng', x: o.deng.x, y: o.deng.y, name: '鄧林', en: 'a Deng Grove', ja: '鄧林' });
+        const N = Math.ceil(G.WORLD_R / G.ISLE_CELL);
+        for (let cj = -N; cj < N; cj++) for (let ci = -N; ci < N; ci++) {
+          const st = G.siteAt(ci, cj, seed); if (!st.onLand || (st.kind !== '漠' && st.kind !== '雪')) continue;
+          const wl = G.isleWell(st, seed), t = G.natTile(wl.x, wl.y, seed); if ((t !== '池' && t !== '湯') || w.isSeen(wl.x, wl.y)) continue;
+          out.push(st.kind === '漠' ? { k: 'well:' + st.id, kind: 'oasis', x: wl.x, y: wl.y, name: '綠洲', en: 'an oasis', ja: 'オアシス' } : { k: 'well:' + st.id, kind: 'spring', x: wl.x, y: wl.y, name: '溫泉', en: 'a hot spring', ja: '温泉' });
+        }
+        for (const m of G.masses(seed).list) { if (!(m.area > G.MASS_MIN) || m.home || m.zone || (p.masses || {})[m.id]) continue; const pt = this.massPoint(m); if (!pt) continue; const rg = G.regionAt(pt[0], pt[1], seed);
+          out.push({ k: 'isle:' + m.id, kind: 'isle', x: pt[0], y: pt[1], name: '一片' + rg.name, en: EN.a(tnT(rg.name)), ja: rg.name }); }
       }
+      return out;
+    }
+    massPoint(m) {   // 一塊陸地上的一點（離它的重心最近、中心在陸上的地域中心）
+      const M = this.massPts || (this.massPts = new Map()), mk = this.seed + ':' + G.GEN + ':' + m.id; if (M.has(mk)) return M.get(mk);   // 換了種子、換了版的紙不混用
+      const seed = this.seed, N = Math.ceil(G.WORLD_R / G.ISLE_CELL); let best = null, bd = Infinity;
+      for (let cj = -N; cj < N; cj++) for (let ci = -N; ci < N; ci++) { const st = G.siteAt(ci, cj, seed); if (!st.onLand) continue; const mm = G.massAt(st.cx, st.cy, seed); if (!mm || mm.id !== m.id) continue; const d = Math.hypot(st.cx - m.cx, st.cy - m.cy); if (d < bd) { bd = d; best = [st.cx, st.cy]; } }
+      M.set(mk, best); return best;
+    }
+    rumorName(r, zh) { return zh ? r.name : tr(r.name, r.en, r.ja); }
+    xinRumor(V) {
+      const p = this.player, R = p.rumors || (p.rumors = []), have = new Set(R.map(r => r.k)); let best = null, bd = Infinity;
+      if (V.pl && V.pl.id) have.add('cun:' + V.pl.id);   // 自己住的那座村不算傳聞
+      for (const t of this.rumorTargets()) { if (have.has(t.k)) continue; const d = Math.hypot(t.x - V.x, t.y - V.y); if (d < bd) { bd = d; best = t; } }
+      if (!best) return false;
+      const day = this.day(), a = U.rand2(day, V.i, this.seed + 2063) * Math.PI * 2, off = RUMOR_R * 0.6 * U.rand2(V.i, day, this.seed + 2069);
+      const r = { k: best.k, kind: best.kind, x: best.x, y: best.y, cx: Math.round(best.x + Math.cos(a) * off), cy: Math.round(best.y + Math.sin(a) * off), r: RUMOR_R, name: best.name, en: best.en, ja: best.ja, v: V.i, day };
+      R.push(r); while (R.length > RUMOR_KEEP) { const k = R.findIndex(o => o.found); R.splice(k >= 0 ? k : 0, 1); }
+      const dir = this.dirName(r.cx - p.x, r.cy - p.y), far = Math.max(10, Math.round(Math.hypot(r.cx - p.x, r.cy - p.y) / 50) * 50);
+      this.toast(tr('傳聞：' + r.name + '？', 'A rumour: ' + r.en + '?', 'うわさ：' + r.ja + '？'), tr(this.cunLabel(V.i) + '的信帶回一則傳聞：' + dir + '約 ' + far + ' 步外，聽說有' + r.name + '。大地圖上畫了一圈虛線，只是大概的位置。', 'Xin of ' + this.cunLabel(V.i) + ' brings back a rumour: about ' + far + ' paces to the ' + dir + ', they say, there is ' + r.en + '. A dashed ring marks it on the big map; the place is only roughly known.', this.cunLabel(V.i) + 'の信がうわさを一つ持ち帰った：' + dir + 'へおよそ ' + far + ' 歩、' + r.ja + 'があるらしい。大地図に点線の輪を描いた。だいたいの場所だけだ。'), 9000);
+      return true;
+    }
+    rumorCheck() {   // 傳聞的地方去過了（看見、走進、登上，或走到二十格內）就算找到，大地圖的虛線圈收掉
+      const p = this.player, w = this.world, R = p.rumors; if (!R || !R.length) return;
+      for (const r of R) { if (r.found) continue; const [kind, id] = [r.k.slice(0, r.k.indexOf(':')), r.k.slice(r.k.indexOf(':') + 1)];
+        const done = U.dist(p.x, p.y, r.x, r.y) <= RUMOR_FOUND || (kind === 'cun' ? (w.cuns || []).some(pl => pl.id === id && pl.seen) : kind === 'pl' ? w.places.some(pl => pl.id === id && pl.seen) : kind === 'deng' ? !!(p.deng || {})[id] : kind === 'isle' ? !!(p.masses || {})[id] : w.isSeen(r.x, r.y));
+        if (done) { r.found = this.day(); this.message(tr('傳聞說的那處找到了：' + r.name + '。', 'The place the rumour spoke of: ' + r.en + ', found.', 'うわさの場所を見つけた：' + r.ja + '。')); } }
+    }
+    // v0.9.204 遠遊（使用者定「字民住滿24天遠遊」，不消亡）：住滿 ZI_TRAVEL 日的字民，天亮以後（魔王戰中等打完）道別出門；位子空出來，同一種可以再寫
+    cunTravel() {
+      if (this.demo()) return;   // 試玩沒有遠遊
+      if (this.dayT() < this.dawnT() || this.dayT() >= this.duskT() || (this.inBossFight && this.inBossFight())) return;
+      const d = this.day();
+      for (const V of this.cunVils()) for (const [ch, key, m] of this.folks(V.i)) if (d - (m.since !== undefined ? m.since : m.born) >= ZI_TRAVEL) this.ziTravel(V, ch, key, m);
+    }
+    ziTravel(V, ch, key, m) {
+      const v = this.vil(V.i), c = this.cun(), p = this.player, d = this.day(), e = this.folkEnt(V.i, ch), at = e ? { x: e.x, y: e.y } : { x: m.x, y: m.y };
+      if (e) { this.fx.push({ type: 'write', x: e.x, y: e.y, ch: '遊', color: '#8f2c20', t: 0, dur: 1.4 }); this.ents.remove(e); }
+      v[key] = null; if (v.talk) delete v.talk[ch];
+      (c.gone || (c.gone = [])).push({ ch, v: V.i, day: d, born: m.born }); while (c.gone.length > 30) c.gone.shift();
+      const again = { '字': tr('晴夜月亮出來時，到那座村的井邊再撈一回「子」，就能再寫一個字。', 'On a clear night with the moon up, scoop another <span data-han>子</span> from that village’s well and you can write another Zi.', '晴れた夜に月が出たら、その村の井戸でまた「子」をすくえば、もう一人の字を書ける。'), '守': tr('字還在村裡的話，夜裡到村門再拓一回「寸」，就能再寫一個守。', 'While Zi is in the village, take another rubbing of <span data-han>寸</span> from a village door at night and you can write another Shou.', '字が村にいるなら、夜に村の門でまた「寸」を写し取れば、もう一人の守を書ける。'), '信': tr('字、守都在的話，跟守、跟字說說話，字會再給你一個「言」。', 'While Zi and Shou are there, talk with Shou and then Zi, and Zi will give you another <span data-han>言</span>.', '字と守がいるなら、守と字に話しかければ、字がまた「言」をくれる。'),
+        '炙': tr('字還在村裡的話，在那座村的灶上再烤一回肉，就能再寫一個炙。', 'While Zi is in the village, roast meat on one of its stoves again and you can write another Zhi.', '字が村にいるなら、その村のかまどでまた肉をあぶれば、もう一人の炙を書ける。'),   // v0.9.206
+        '析': tr('字還在村裡的話，在那座村的村地再拿斧頭砍倒一棵樹，就能再寫一個析。', 'While Zi is in the village, fell another tree on its grounds with an axe and you can write another Xi.', '字が村にいるなら、その村の土地でまた斧で木を切り倒せば、もう一人の析を書ける。'),
+        '初': tr('字還在村裡的話，在那座村的屋裡再修補一回衣甲，就能再寫一個初。', 'While Zi is in the village, mend clothes inside one of its houses again and you can write another Chu.', '字が村にいるなら、その村の家の中でまた衣甲を繕えば、もう一人の初を書ける。') }[ch];
+      const near = U.dist(p.x, p.y, V.x, V.y) <= ZI_NEAR;
+      const FN = { '字': 'Zi', '守': 'Shou', '信': 'Xin', '炙': 'Zhi', '析': 'Xi', '初': 'Chu' }, title = tr('「' + ch + '」遠遊去了', FN[ch] + ' sets off on a journey', '「' + ch + '」は旅に出た');
+      const body = tr('「' + ch + '」在' + this.cunLabel(V.i) + '住滿' + CAL.cn(ZI_TRAVEL) + '天，背起行囊，出門遠遊去了（他不是死了，是走了）。' + again, FN[ch] + ' has lived ' + ZI_TRAVEL + ' days in ' + this.cunLabel(V.i) + ', and now shoulders a pack and sets off on a long journey (he has not died; he has gone). ' + again, '「' + ch + '」は' + this.cunLabel(V.i) + 'に' + ZI_TRAVEL + '日住み、荷を背負って遠くへ旅立った（死んだのではない、出て行ったのだ）。' + again);
+      if (near) this.toast(title, body, 10000, { k: 'event', at, seal: '遊' }); else this.toast(title, body, 9000);   // 人不在附近：小紙籤，見聞錄的字典記著
     }
     // ---------- 寫生（v0.9.66）：停住畫面，把眼前這一幅裱成冊頁、手卷、扇面或立軸，題一句古詩、蓋一方印，存成圖 ----------
     openXie() {
@@ -6860,9 +7135,9 @@
     }
     // 甕（v0.9.21）：每過一日，甕裡的果的日子跟著往後挪一日（不醉），穀挪半日（變陳慢一半）——日子記在每一顆上，拿出來照挪過的算
     jarAge(n) {
-      if (!(n > 0)) return; const w = this.world;
-      for (const [k, box] of w.chests) { const [x, y] = U.unkey(k), ch = w.get(x, y); if (ch !== '甕' && !(ch === '櫃' && w.roomBy(x, y, '倉'))) continue;   // 倉裡的櫃（v0.9.26）跟甕一樣
-        const qun = ch === '甕' && this.qunAt(x, y);   // 囷（v0.9.69）：穀不變陳
+      if (!(n > 0)) return;
+      for (const w of this.dayWorlds()) for (const [k, box] of w.chests) { const [x, y] = U.unkey(k), ch = w.get(x, y); if (ch !== '甕' && !(ch === '櫃' && w.roomBy(x, y, '倉'))) continue;   // 倉裡的櫃（v0.9.26）跟甕一樣；v0.10.119 兩張紙都算（原本人在紙背換日時只算紙背那張，地上甕裡的果照常變陳）
+        const qun = ch === '甕' && this.qunAt(x, y, w);   // 囷（v0.9.69）：穀不變陳
         for (const s of box) { if (!this.aged(s.n) || s.inf) continue; const ds = this.fruitDays(s);
           if (s.n === '果') { for (let i = 0; i < ds.length; i++) ds[i] += n; }
           else if (qun) { for (let i = 0; i < ds.length; i++) ds[i] += n; }
@@ -6975,6 +7250,7 @@
     }
     // ---------- v0.8.27 第三版：陸塊與取名（使用者定：一千二百格以上的陸地才有名字、膽氣、傳送點，名字盡量讓玩家取） ----------
     isHome(m) { return !!m && (m.home || m.id === this.homeMass); }   // v0.9.164：本島（認不出時是出生點那一塊，見建構式）
+    massNamed(m) { return !!m && (G.GEN < 8 || G.massTop(this.seed).has(m.id)); }   // v0.9.203 使用者定：第八版只有最大的 G.MASS_TOP 塊陸地有名字（登上問、狀態列與大地圖寫）；其餘的陸地沒名字，那裡的遁門帶自己的名字
     landMass(m) {        // 第一次登上一塊陸地：記下來、請玩家挑個名字（v0.8.28 使用者定：不打字，從系統給的地名裡挑；v0.8.29 不再長膽氣）
       const p = this.player; p.masses = p.masses || {}; p.masses[m.id] = 1; p.massOrder = p.massOrder || []; if (p.massOrder.indexOf(m.id) < 0) p.massOrder.push(m.id);   // massOrder：發現的先後（物件的數字鍵會照大小排）
       const n = p.massOrder.length, rg = G.regionAt(p.x, p.y, this.seed);   // v0.8.29 使用者定：大陸塊不給膽氣（膽氣在傳送點）
@@ -7017,13 +7293,13 @@
       let what = '';
       if (t.kind === 'mass') { p.massNames = p.massNames || {}; p.massNames[t.id] = nm; what = tr('這塊陸地叫「' + nm + '」', 'This land is now called <span data-han>' + nm + '</span>', 'この陸地の名は「<span data-han>' + nm + '</span>」'); }
       else { const g = (p.gates || {})[t.key]; if (g) g.nm = nm; what = tr((t.kind === 'sea' ? '這處海津叫「' : '這棵' + (g ? g.name : '建木') + '叫「') + nm + '」', (t.kind === 'sea' ? 'This sea ford' : 'This ' + tn(g ? g.name : '建木')) + ' is now called <span data-han>' + nm + '</span>', (t.kind === 'sea' ? 'この海の渡しの名は「' : 'この' + tn(g ? g.name : '建木') + 'の名は「') + '<span data-han>' + nm + '</span>」'); }
-      this.toast(what, tr(t.kind === 'mass' ? '狀態列、大地圖都寫這個名字。' : '傳送的清單裡寫這個名字。', t.kind === 'mass' ? 'The status bar and the big map use this name.' : 'The waypoint list uses this name.', t.kind === 'mass' ? '状態欄と大地図にこの名前が書かれる。' : '転送の一覧にこの名前が書かれる。'), 5000);
+      this.toast(what, tr(t.kind === 'mass' ? '狀態列、大地圖都寫這個名字。' : '遁門的清單裡寫這個名字。', t.kind === 'mass' ? 'The status bar and the big map use this name.' : 'The waygate list uses this name.', t.kind === 'mass' ? '状態欄と大地図にこの名前が書かれる。' : '遁門の一覧にこの名前が書かれる。'), 5000);
       this.nextName(); this.save();
     }
     nameResume() {       // 讀檔：挑名字挑到一半關掉的，再問一次
       const p = this.player;
       for (const id of p.massOrder || []) if (!(p.massNames || {})[id]) { const m = G.masses(this.seed).list[id]; if (m) this.askName({ kind: 'mass', id, title: tr('這塊陸地還沒有名字', 'This land has no name yet', 'この陸地にはまだ名前がない'), text: tr('約 ' + this.areaText(m.area) + '。給它挑個名字：', 'About ' + (Math.round(m.area / (m.area >= 1e4 ? 1000 : 100)) * (m.area >= 1e4 ? 1000 : 100)).toLocaleString('en-US') + ' tiles. Pick a name for it:', 'およそ ' + this.areaText(m.area) + '。名前を選んでやろう：') }); }
-      for (const [k, g] of Object.entries(p.gates || {})) if (g.net !== undefined && !g.nm && g.place !== '原點') this.askName({ kind: g.water ? 'sea' : 'land', key: k, title: tr('這處傳送點還沒有名字', 'This waypoint has no name yet', 'この転送点にはまだ名前がない'), text: tr((g.water ? '海上的一處海津' : '一棵' + g.name) + '（' + this.gateHint(g) + '）。給它挑個名字：', (g.water ? 'A sea ford' : EN.cap(EN.a(tn(g.name)))) + ' (' + this.gateHint(g) + '). Pick a name for it:', (g.water ? '海の上の渡し' : tn(g.name) + 'が一本') + '（' + this.gateHint(g) + '）。名前を選んでやろう：') });
+      for (const g of Object.values(p.gates || {})) if (g.net !== undefined && !g.nm && g.place !== '原點') { const ng = G.gateNet(this.seed).list.find(o => o.id === g.net); g.nm = this.gateAutoName(ng || { id: g.net, type: g.water ? 'sea' : 'land' }); }   // v0.9.203 使用者定：遁門不再問名字，挑到一半關掉的（舊存檔）也自己取
     }
     // 傳送點網：生成時就擺好（glyphs.js 的 gateNet），走近點亮；海上的要選一艘船才傳得過去
     netGates() {
@@ -7032,26 +7308,37 @@
     }
     lightGate(g, say) {
       const p = this.player, k = 'n:' + g.id; p.gates = p.gates || {}; if (p.gates[k]) return k;
-      const z = g.home ? null : G.zones(this.seed).find(o => { const d = Math.hypot(g.x - o.x, g.y - o.y), T = G.zoneTerr(o); return d >= T && d <= T + G.GATE_RING; }) || null, sea = g.type === 'sea';   // 地界外那一圈（照距離，一圈一到兩個）
-      const place = g.home ? '原點' : z ? z.name + (sea ? '外的海上' : '外') : sea ? '海上，原點' + this.dirName(g.x, g.y, true) + '約 ' + Math.max(10, Math.round(Math.hypot(g.x, g.y) / 10) * 10) + ' 格' : '';
-      const fixed = z && !Object.values(p.gates).some(t => t.ring === z.id);   // v0.8.29 使用者定：地界外那一圈第一個點亮的就叫地界的名字，第二個才挑
-      p.gates[k] = { x: g.x, y: g.y, name: GATE_NAMES[g.glyph] || '建木', place, water: sea || undefined, mass: !sea && !g.home && !z && g.mass !== null ? g.mass : undefined, net: g.id, ring: z ? z.id : undefined, nm: fixed ? z.name : undefined };
-      if (say && !g.home) {   // v0.8.28 使用者定：每點亮一處（原點那處不算）長膽氣（v0.8.29 改 +6、廿二重後也給），再請你給它挑個名字
+      const z = g.home ? null : G.zones(this.seed).find(o => { const d = Math.hypot(g.x - o.x, g.y - o.y), T = G.zoneTerr(o); return d >= T && d <= T + G.GATE_RING; }) || null, sea = g.type === 'sea', shore = g.type === 'shore';   // 地界外那一圈（照距離，一圈一到兩個）
+      const ml = g.mass !== null && g.mass !== undefined ? G.masses(this.seed).list[g.mass] : null, named = !sea && !g.home && !z && ml && this.massNamed(ml);   // v0.9.203 第八版沒名字的陸地不寫陸塊名
+      const place = g.home ? '原點' : z ? z.name + (sea ? '外的海上' : '外') : sea ? '海上，原點' + this.dirName(g.x, g.y, true) + '約 ' + Math.max(10, Math.round(Math.hypot(g.x, g.y) / 10) * 10) + ' 格' : shore ? '岸邊' : G.GEN >= 8 ? (G.regionAt(g.x, g.y, this.seed) || {}).name || '' : '';
+      const fixed = z && !Object.values(p.gates).some(t => t.ring === z.id);   // v0.8.29 使用者定：地界外那一圈第一個點亮的就叫地界的名字
+      p.gates[k] = { x: g.x, y: g.y, name: GATE_NAMES[g.glyph] || '建木', place, water: sea || undefined, shore: shore || undefined, mass: named ? g.mass : undefined, net: g.id, ring: z ? z.id : undefined, nm: fixed ? z.name : undefined };
+      if (!g.home && !p.gates[k].nm) p.gates[k].nm = this.gateAutoName(g);   // v0.9.203 使用者定：不再問名字
+      if (say && !g.home) {   // v0.8.28 使用者定：每點亮一處（原點那處不算）長膽氣（v0.8.29 改 +6、廿二重後也給）
         const t = p.gates[k], credit = (p.gateCredit || 0) > 0, gain = credit ? 0 : this.addCourage(GATE_COUR, 'gate');   // v0.9.5：搬到新紙以前點亮過的那幾處，重點不再給膽氣
         if (credit) p.gateCredit--;
-        if (fixed) { this.toast(tr('點亮了一處傳送點：' + z.name, 'Waypoint lit: ' + tn(z.name), '転送点を一つ灯した：' + tn(z.name)), tr((sea ? '海上的一處海津' : '一棵' + t.name) + '，在' + z.name + '外，就叫「' + z.name + '」。', (sea ? 'A sea ford' : EN.cap(EN.a(tn(t.name)))) + ' outside ' + tn(z.name) + ', named after it. ', (sea ? '海の上の渡し' : tn(t.name) + 'が一本') + '、' + tn(z.name) + 'の外にあるので、「' + tn(z.name) + '」と呼ぶ。') + (gain > 0 ? tr('膽氣 +', 'Courage +', '胆力 +') + fmt(this.shown('gate', gain)) + tr('。', '. ', '。') : '') + tr('往後在惜字亭或建木、扶桑、若木前按 E，寫「' + z.name + '」就傳得到' + (sea ? '——要撐一艘船過去' : '') + '。', 'From now on, press E at the Pavilion of Cherished Words or at a Jianmu, Fusang or Ruomu tree and write its name to travel here' + (sea ? ' — you’ll need to bring a boat' : '') + '.', 'これからは惜字亭か建木・扶桑・若木の前で E を押し、「' + tn(z.name) + '」と書けば転送できる' + (sea ? '——船を一艘出して渡ること' : '') + '。'), 8000, { k: 'meet', at: { x: g.x, y: g.y } }); SFX.learn(); return k; }
-        this.askName({ kind: sea ? 'sea' : 'land', key: k, title: tr('點亮了一處傳送點', 'Waypoint lit', '転送点を一つ灯した'), text: () => tr((sea ? '海上的一處海津' : '一棵' + t.name) + '（' + this.gateHint(t) + '）。', (sea ? 'A sea ford' : EN.cap(EN.a(tn(t.name)))) + ' (' + this.gateHint(t) + '). ', (sea ? '海の上の渡し' : tn(t.name) + 'が一本') + '（' + this.gateHint(t) + '）。') + (gain > 0 ? tr('膽氣 +', 'Courage +', '胆力 +') + fmt(this.shown('gate', gain)) + tr('。', '. ', '。') : '') + tr('往後在惜字亭或建木、扶桑、若木前按 E，寫這個地名就傳得到' + (sea ? '——傳到海上要撐一艘船過去' : '') + '。給這裡挑個名字：', 'From now on, press E at the Pavilion of Cherished Words or at a Jianmu, Fusang or Ruomu tree and write this name to travel here' + (sea ? ' — to travel onto the sea you’ll need to bring a boat' : '') + '. Pick a name for this place:', 'これからは惜字亭か建木・扶桑・若木の前で E を押し、この地名を書けば転送できる' + (sea ? '——海の上へ転送するには船を一艘出して渡ること' : '') + '。ここに名前を選んでやろう：') });
+        const what = sea ? tr('海上的一處海津', 'A sea ford out on the water', '海の上の渡し') : tr('一處' + t.name, EN.cap(EN.a(tn(t.name))), tn(t.name) + 'が一つ'), hint = this.gateHint(t);
+        this.toast(tr('點亮了一處遁門：' + t.nm, 'Waygate lit: ' + tn(t.nm), '遁門を一つ灯した：' + tn(t.nm)),
+          tr(what + (hint ? '，在' + hint : '') + (fixed ? '，就叫「' + z.name + '」' : '，叫「' + t.nm + '」') + '。', what + (hint ? ' (' + tn(hint) + ')' : '') + ', called ' + tn(t.nm) + '. ', what + (hint ? '（' + tn(hint) + '）' : '') + '、名は「' + tn(t.nm) + '」。')
+          + (gain > 0 ? tr('膽氣 +', 'Courage +', '胆力 +') + fmt(this.shown('gate', gain)) + tr('。', '. ', '。') : '')
+          + tr('往後打開大地圖點它，就遁得過去' + (sea ? '——要撐一艘船' : '') + '。', 'From now on, open the big map and pick it to travel here' + (sea ? ' — you’ll need a boat' : '') + '.', 'これからは大地図を開いてここを選べば、遁で来られる' + (sea ? '——船が一艘要る' : '') + '。'),
+          8000, { k: 'event', at: { x: g.x, y: g.y }, seal: '遁' });
         SFX.learn();
       }
       return k;
     }
-    netGateAt(x, y) { if (G.GEN < 3) return null; const g = G.gateNet(this.seed).list.find(o => o.type === 'land' && o.x === x && o.y === y); return g ? this.lightGate(g, true) : null; }
+    gateAutoName(g) {   // v0.9.203：第八版照種子排好的名字；舊存檔（第五、七版）取池子裡第一個沒用過的（陸上、海上各一池）
+      const used = this.namesUsed(), pre = G.GEN >= 8 ? G.gateNames(this.seed)[g.id] : null; if (pre && !used.has(pre)) return pre;
+      const kind = g.type === 'land' ? 'land' : 'sea', free = (G.namePools(this.seed)[kind] || []).find(n => !used.has(n)); if (free) return free;
+      const base = kind === 'sea' ? '海津' : '建木'; for (let i = 2; ; i++) { const nm = base + ('二三四五六七八九十'.charAt(i - 2) || String(i)); if (!used.has(nm)) return nm; }
+    }
+    netGateAt(x, y) { if (G.GEN < 3) return null; const g = G.gateNet(this.seed).list.find(o => (o.type === 'land' || o.type === 'shore') && o.x === x && o.y === y); return g ? this.lightGate(g, true) : null; }
     gatePlace(t) { return !t ? '' : t.nm || (t.mass !== undefined ? this.massName(t.mass) : t.place); }   // v0.8.28：挑過名字的寫名字
     waterWord(t) { const z = t && t.zid ? G.zones(this.seed).find(o => o.id === t.zid) : null; return z && z.type === 'lake' ? '湖上' : '海上'; }   // 洞庭是湖
     gateLabel(t) { if (EN.ja) { const h = !t.nm ? '' : t.ring && t.place && t.place.indexOf(t.nm) === 0 ? '地界' + t.place.slice(t.nm.length) : this.gateHint(t); return t.water ? tn(this.gatePlace(t)) + '（' + (h && h !== '海上' ? tn(h) + '、' : (this.waterWord(t) === '湖上' ? '湖の上、' : '海の上、')) + '船が要る）' : tn(this.gatePlace(t)) + 'の' + tn(t.name) + (h ? '（' + tn(h) + '）' : ''); }   // v0.9.98 日文
       if (EN.on) { const h = !t.nm ? '' : t.ring && t.place && t.place.indexOf(t.nm) === 0 ? '地界' + t.place.slice(t.nm.length) : this.gateHint(t), pl = EN.cap(tn(this.gatePlace(t))); return t.water ? pl + ' (' + (h && h !== '海上' ? tn(h) + ', ' : (this.waterWord(t) === '湖上' ? 'on the lake, ' : 'at sea, ')) + 'needs a boat)' : pl + ' · ' + tn(t.name) + (h ? ' (' + tn(h) + ')' : ''); }   // v0.9.84 英文
       const h = !t.nm ? '' : t.ring && t.place && t.place.indexOf(t.nm) === 0 ? '地界' + t.place.slice(t.nm.length) : this.gateHint(t); return t.water ? this.gatePlace(t) + '（' + (h && h !== '海上' ? h + '，' : this.waterWord(t) + '，') + '要撐船）' : this.gatePlace(t) + '的' + t.name + (h ? '（' + h + '）' : ''); }   // 傳送清單上的一列（v0.8.28）；地界外那一圈第一個叫地界的名字，括號裡就不再寫一次（v0.8.29）
-    gateHint(t) { return !t ? '' : t.mass !== undefined ? this.massName(t.mass) + '上' : t.place || (t.water ? '海上' : ''); }   // 在哪裡：陸塊、地界外、海上
+    gateHint(t) { return !t ? '' : t.mass !== undefined ? this.massName(t.mass) + (t.shore ? '岸邊' : '上') : t.place || (t.water ? '海上' : ''); }   // 在哪裡：陸塊、地界外、海上
     // ---------- 傳送（v0.8.21 使用者定） ----------
     gateName(zid) { return GATE_EAST.indexOf(zid) >= 0 ? '扶桑' : GATE_WEST.indexOf(zid) >= 0 ? '若木' : '建木'; }
     gateSpot(cx, cy, maxR) {   // 島心附近一格平地：自己與四周八格都走得過、不是水；離島心至少四格（神獸站在島心）
@@ -7067,49 +7354,127 @@
     }
     zoneGate(z) { return this.placeGate('z:' + z.id, this.gateName(z.id), z.name, z.x, z.y, z.solid || z.r, z.type === 'deep' || z.type === 'lake', z.id); }
     isleGate(isl) { return this.placeGate('i:' + isl.id, '建木', isl.name, isl.cx, isl.cy, Math.ceil(isl.R)); }
-    gateNews(g) { return !g ? '' : tr(g.water ? '<br>這裡全是水：往後在惜字亭或建木、扶桑、若木前按 E，寫「' + g.place + '」就傳得到這片水的正中（要從船艙選一艘船，符紙一、力十、飽八）。' : '<br>島心附近立起了一棵' + g.name + '：往後在惜字亭或任何一棵前按 E，寫一個到過的地名就傳得過去（符紙一、力十、飽八）。', g.water ? '<br>All water here: from now on, press E at the Pavilion of Cherished Words or at a Jianmu, Fusang or Ruomu tree and write ' + tn(g.place) + ' to travel to the middle of this water (choose a boat from your hold; 1 talisman paper, stamina 10, food 8).' : '<br>' + EN.cap(EN.a(tn(g.name))) + ' has risen near the heart of the island: from now on, press E at the Pavilion of Cherished Words or at any such tree and write a place you’ve been to travel there (1 talisman paper, stamina 10, food 8).', g.water ? '<br>ここは一面の水：これからは惜字亭か建木・扶桑・若木の前で E を押し、「' + tn(g.place) + '」と書けば、この水の真ん中へ転送できる（船倉から船を一艘選ぶ。符紙一、力十、飽八）。' : '<br>島の真ん中あたりに' + tn(g.name) + 'が一本立った：これからは惜字亭かどの木の前でも E を押し、行ったことのある地名を書けばそこへ転送できる（符紙一、力十、飽八）。'); }
+    gateNews(g) { return !g ? '' : tr(g.water ? '<br>這裡全是水：往後在惜字亭或建木、扶桑、若木前按 E，寫「' + g.place + '」就遁得到這片水的正中（要從船艙選一艘船，符紙一、力十、飽八）。' : '<br>島心附近立起了一棵' + g.name + '：往後在惜字亭或任何一棵前按 E，寫一個到過的地名就遁得過去（符紙一、力十、飽八）。', g.water ? '<br>All water here: from now on, press E at the Pavilion of Cherished Words or at a Jianmu, Fusang or Ruomu tree and write ' + tn(g.place) + ' to travel to the middle of this water (choose a boat from your hold; 1 talisman paper, stamina 10, food 8).' : '<br>' + EN.cap(EN.a(tn(g.name))) + ' has risen near the heart of the island: from now on, press E at the Pavilion of Cherished Words or at any such tree and write a place you’ve been to travel there (1 talisman paper, stamina 10, food 8).', g.water ? '<br>ここは一面の水：これからは惜字亭か建木・扶桑・若木の前で E を押し、「' + tn(g.place) + '」と書けば、この水の真ん中へ遁で行ける（船倉から船を一艘選ぶ。符紙一、力十、飽八）。' : '<br>島の真ん中あたりに' + tn(g.name) + 'が一本立った：これからは惜字亭かどの木の前でも E を押し、行ったことのある地名を書けばそこへ遁で行ける（符紙一、力十、飽八）。'); }
     gateKeyAt(x, y) { const g = this.player.gates || {}; return Object.keys(g).find(k => !g[k].water && g[k].x === x && g[k].y === y) || null; }
-    gateShut(g) { return g.zid && BOSSES[g.zid] && !((this.player.bosses || {})[g.zid]) ? tr('還沒斃' + BOSSES[g.zid].zone + '，傳不進牠的地界', 'You haven’t slain ' + tn(BOSSES[g.zid].zone) + ', so you can’t travel into its territory', tn(BOSSES[g.zid].zone) + 'をまだ倒していないので、その地界には転送できない') : ''; }   // 還沒斃的大魔王的地界傳不進去
-    gateBlock() {   // 現在傳不傳得了
-      const p = this.player;
-      if (p.fight && !p.fight.away) return tr('魔王戰中，傳不了。', 'You can’t travel during a demon fight.', '魔王との戦いの最中は転送できない。');
-      if (p.trial) return tr('試煉中，傳不了。', 'You can’t travel during a trial.', '試練の最中は転送できない。');
-      if (p.swimming) return tr('人在水裡，傳不了。', 'You can’t travel from the water.', '水の中からは転送できない。');
-      if (p.sailing) return tr('在船上傳不了，先上岸。', 'You can’t travel from a boat; go ashore first.', '船の上からは転送できない。まず岸に上がろう。');
-      if (!this.test && this.count('符紙') < 1) return tr('沒有符紙。竹二、麻布一、煤一、花一做得出兩張（製作欄「材料」）。', 'No talisman paper. Two bamboo, one hemp cloth, one coal and one flower make two sheets (Materials in the crafting panel).', '符紙がない。竹二、麻布一、石炭一、花一で二枚作れる（製作欄の「材料」）。');
-      if (!this.test && (p.sta < GATE_COST.sta || p.food < GATE_COST.food)) return tr('力氣或飽不夠：傳一次要力 ' + GATE_COST.sta + '、飽 ' + GATE_COST.food + '。', 'Not enough stamina or food: each trip takes stamina ' + GATE_COST.sta + ' and food ' + GATE_COST.food + '.', '力か飽が足りない：一回の転送に力 ' + GATE_COST.sta + '、飽 ' + GATE_COST.food + 'が要る。');
+    gateShut(g) { return g.zid && BOSSES[g.zid] && !((this.player.bosses || {})[g.zid]) ? tr('還沒斃' + BOSSES[g.zid].zone + '，遁不進牠的地界', 'You haven’t slain ' + tn(BOSSES[g.zid].zone) + ', so you can’t travel into its territory', tn(BOSSES[g.zid].zone) + 'をまだ倒していないので、その地界には遁で行けない') : ''; }   // 還沒斃的大魔王的地界傳不進去
+    gateBlock(n) {   // 現在遁不遁得了；n：要幾張符紙（v0.9.203 離遁門遠是 DUN_FAR 張）
+      const p = this.player; n = n || 1;
+      if (p.fight && !p.fight.away) return tr('魔王戰中，遁不了。', 'You can’t travel during a demon fight.', '魔王との戦いの最中は遁門を使えない。');
+      if (p.trial) return tr('試煉中，遁不了。', 'You can’t travel during a trial.', '試練の最中は遁門を使えない。');
+      if (p.swimming) return tr('人在水裡，遁不了。', 'You can’t travel from the water.', '水の中からは遁門を使えない。');
+      if (p.sailing) return tr('在船上遁不了，先上岸。', 'You can’t travel from a boat; go ashore first.', '船の上からは遁門を使えない。まず岸に上がろう。');
+      if (!this.test && this.count('符紙') < n) return n > 1 ? tr('符紙不夠：離遁門遠，一趟要 ' + n + ' 張（囊裡 ' + num(this.count('符紙')) + ' 張）。走到遁門邊只要一張。竹二、麻布一、煤一、花一做得出兩張。', 'Not enough talisman paper: away from a waygate a trip takes ' + n + ' sheets (you have ' + num(this.count('符紙')) + '). At a waygate it takes one. Two bamboo, one hemp cloth, one coal and one flower make two.', '符紙が足りない：遁門から離れていると一回に ' + n + ' 枚要る（袋に ' + num(this.count('符紙')) + ' 枚）。遁門のそばなら一枚。竹二、麻布一、石炭一、花一で二枚作れる。')
+        : tr('沒有符紙。竹二、麻布一、煤一、花一做得出兩張（製作欄「材料」）。', 'No talisman paper. Two bamboo, one hemp cloth, one coal and one flower make two sheets (Materials in the crafting panel).', '符紙がない。竹二、麻布一、石炭一、花一で二枚作れる（製作欄の「材料」）。');
+      if (!this.test && (p.sta < GATE_COST.sta || p.food < GATE_COST.food)) return tr('力氣或飽不夠：遁一次要力 ' + GATE_COST.sta + '、飽 ' + GATE_COST.food + '。', 'Not enough stamina or food: each trip takes stamina ' + GATE_COST.sta + ' and food ' + GATE_COST.food + '.', '力か飽が足りない：一回の遁に力 ' + GATE_COST.sta + '、飽 ' + GATE_COST.food + 'が要る。');
       return '';
     }
-    openTele(from) {     // from：'home'（惜字亭）或某棵樹的 key
+    dunNear() {   // v0.9.203 人在遁門邊（DUN_NEAR 格內，海上的不算）或惜字亭邊：回那一處的 key，不在回 null
+      const p = this.player, near = (x, y) => U.cheb(x, y, p.x, p.y) <= DUN_NEAR;
+      if (p.pavilion && near(p.pavilion.x, p.pavilion.y)) return 'home';
+      for (const [k, t] of Object.entries(p.gates || {})) if (!t.water && near(t.x, t.y)) return k;
+      return null;
+    }
+    gateRows(skip) {   // 遁得過去的地方：惜字亭（家）與點亮過的遁門；sec 是八門（-1 是中宮：亭與原點）
+      const p = this.player, g = p.gates || {}, rows = [];
+      if (skip !== 'home' && p.pavilion) rows.push({ key: 'home', label: tr('惜字亭（家）', 'Pavilion of Cherished Words (home)', '惜字亭（家）'), x: p.pavilion.x, y: p.pavilion.y, sec: -1 });
+      for (const k of Object.keys(g)) { if (k === skip) continue; const t = g[k]; rows.push({ key: k, label: this.gateLabel(t), x: t.x, y: t.y, shut: this.gateShut(t), sec: t.place === '原點' ? -1 : bamenOf(t.x, t.y) }); }
+      for (const r of rows) r.d = Math.hypot(r.x - p.x, r.y - p.y);
+      return rows;
+    }
+    openTele(from) {     // from：'home'（惜字亭）或某處遁門的 key
       if (this.under() && this.ch2 && this.ch2.openRoots && this.ch2.openRoots()) return;   // v0.10.9 紙背是根路（ch2/）
       if (this.under()) { this.message(tr('紙背傳不出去：若木的路都在地上。', 'Nothing carries you from the back of the paper: the Ruomu roads are all above.', '紙の裏からは渡れない：若木の道はみな表にある。')); return; }   // v0.10.0
-      const p = this.player, g = p.gates || {}, here = { x: p.x, y: p.y };
-      const rows = [];
-      if (from !== 'home' && p.pavilion) rows.push({ key: 'home', label: tr('惜字亭（家）', 'Pavilion of Cherished Words (home)', '惜字亭（家）'), d: Math.hypot(p.pavilion.x - here.x, p.pavilion.y - here.y) });
-      for (const k of Object.keys(g)) { if (k === from) continue; const t = g[k]; rows.push({ key: k, label: this.gateLabel(t), d: Math.hypot(t.x - here.x, t.y - here.y), shut: this.gateShut(t), zone: k[0] === 'z' }); }
-      rows.sort((a, b) => (a.key === 'home' ? -1 : 0) - (b.key === 'home' ? -1 : 0) || (b.zone ? 1 : 0) - (a.zone ? 1 : 0) || a.d - b.d);
+      const p = this.player, rows = this.gateRows(from), recent = (p.gateRecent || []).filter(k => rows.some(r => r.key === k));
+      // v0.9.203 使用者定：照八門分組（遁門在原點的哪一方），最近遁過的三處排最上面
+      const groups = [{ h: tr('最近遁過', 'Recent', '最近'), rows: recent.map(k => rows.find(r => r.key === k)) }, { h: tr('中宮 · 原點與亭', 'Centre · origin and pavilion', '中宮 · 原点と亭'), rows: rows.filter(r => r.sec === -1 && recent.indexOf(r.key) < 0) }]
+        .concat(BAMEN.map((b, i) => ({ h: tr(b[0] + ' · ' + b[1], EN.cap(b[3]) + ' · ' + b[2], b[0] + ' · ' + b[1]), rows: rows.filter(r => r.sec === i && recent.indexOf(r.key) < 0).sort((u, v) => u.d - v.d) })));
       const block = this.gateBlock();
-      $('tele-note').textContent = block || tr('寫一個到過的地名，紙一摺就到了那裡：符紙一張、力 ' + GATE_COST.sta + '、飽 ' + GATE_COST.food + '（囊裡符紙 ' + num(this.count('符紙')) + ' 張）。', 'Write the name of a place you’ve been, and with one fold of the paper you’re there: one sheet of talisman paper, stamina ' + GATE_COST.sta + ', food ' + GATE_COST.food + ' (talisman paper in your bag: ' + num(this.count('符紙')) + ').', '行ったことのある地名を書けば、紙をひと折りしてそこへ着く：符紙一枚、力 ' + GATE_COST.sta + '、飽 ' + GATE_COST.food + '（袋の符紙 ' + num(this.count('符紙')) + ' 枚）。');
-      $('tele-list').innerHTML = rows.length ? rows.map(r => '<button data-k="' + r.key + '"' + (block || r.shut ? ' disabled' : '') + '><span class="ch">' + r.label + '</span> <small>' + (r.shut || tr('約 ' + Math.max(10, Math.round(r.d / 10) * 10) + ' 格', 'about ' + Math.max(10, Math.round(r.d / 10) * 10) + ' tiles', '約 ' + Math.max(10, Math.round(r.d / 10) * 10) + ' マス')) + '</small></button>').join('') : '<span class="shelfslot empty">' + tr('還沒有別的傳送點：傳送點一開始就立在各處，走到三格內就點亮。', 'No other waypoints yet: waypoints stand all over the paper from the start and light up when you come within 3 tiles.', 'ほかの転送点はまだない：転送点は最初からあちこちに立っていて、三マス以内に行けば灯る。') + '</span>';
+      $('tele-note').textContent = block || tr('寫一個到過的地名，紙一摺就到了那裡：符紙一張、力 ' + GATE_COST.sta + '、飽 ' + GATE_COST.food + '（囊裡符紙 ' + num(this.count('符紙')) + ' 張）。照遁門在原點的哪一方分八門。', 'Write the name of a place you’ve been, and with one fold of the paper you’re there: one sheet of talisman paper, stamina ' + GATE_COST.sta + ', food ' + GATE_COST.food + ' (talisman paper in your bag: ' + num(this.count('符紙')) + '). Grouped into the Eight Doors by which way each waygate lies from the origin.', '行ったことのある地名を書けば、紙をひと折りしてそこへ着く：符紙一枚、力 ' + GATE_COST.sta + '、飽 ' + GATE_COST.food + '（袋の符紙 ' + num(this.count('符紙')) + ' 枚）。遁門が原点のどの方角にあるかで八門に分けてある。');
+      const btn = (r) => '<button data-k="' + r.key + '"' + (block || r.shut ? ' disabled' : '') + '><span class="ch">' + r.label + '</span> <small>' + (r.shut || tr('約 ' + Math.max(10, Math.round(r.d / 10) * 10) + ' 格', 'about ' + Math.max(10, Math.round(r.d / 10) * 10) + ' tiles', '約 ' + Math.max(10, Math.round(r.d / 10) * 10) + ' マス')) + '</small></button>';
+      $('tele-list').innerHTML = rows.length ? groups.filter(gr => gr.rows.length).map(gr => '<div class="telehead">' + gr.h + '</div>' + gr.rows.map(btn).join('')).join('') : '<span class="shelfslot empty">' + tr('還沒有別的遁門：遁門一開始就立在各處，走到三格內就點亮。', 'No other waygates yet: waygates stand all over the paper from the start and light up when you come within 3 tiles.', 'ほかの遁門はまだない：遁門は最初からあちこちに立っていて、三マス以内に行けば灯る。') + '</span>';
       $('tele-list').querySelectorAll('button[data-k]').forEach(b => b.addEventListener('click', () => this.teleTo(b.dataset.k)));
       this.teleOpen = true; $('tele').classList.remove('hidden'); this.keys.clear(); this.action = null; if (this.stopWalk) this.stopWalk();
     }
     closeTele() { $('tele').classList.add('hidden'); this.teleOpen = false; }
-    teleTo(key) {
+    teleTo(key, far) {   // far（v0.9.203）：大地圖上點的、人不在遁門邊——符紙 DUN_FAR 張，站定 DUN_TIME 息才遁（dunStart）
       const p = this.player, g = key === 'home' ? (p.pavilion ? { x: p.pavilion.x, y: p.pavilion.y, place: '惜字亭' } : null) : (p.gates || {})[key];
-      if (!g) return; const block = this.gateBlock() || (key !== 'home' && this.gateShut(g)); if (block) { this.message(block); SFX.fail(); return; }
+      if (!g) return; const block = this.gateBlock(far ? DUN_FAR : 1) || (key !== 'home' && this.gateShut(g)); if (block) { this.message(block); SFX.fail(); return; }
       if (g.mass !== undefined) g.place = this.gatePlace(g);   // v0.8.27：陸塊改過名，地名跟著改
-      if (g.water) {   // 傳到水上：先選船，不選就不傳（使用者定）
+      const go = (st) => far ? this.dunStart(key, st) : this.doTele(key, g, st);
+      if (g.water) {   // 傳到水上（舊存檔的海津在海的正中）：先選船，不選就不遁（使用者定）
         const h = p.hold || []; this.closeTele();
-        if (!h.length) { this.toast(tr('沒帶船，傳不到' + this.waterWord(g), 'No boat, so you can’t travel onto the water', '船がないので' + this.waterWord(g) + 'には転送できない'), tr('「' + g.place + '」在水上：船艙裡沒有船，這一趟沒傳（符紙、力、飽都沒耗）。', EN.cap(tn(g.place)) + ' is on the water and your hold has no boat, so you didn’t go (no talisman paper, stamina or food used).', '「' + tn(g.place) + '」は水の上だ：船倉に船がないので、今回は転送しなかった（符紙も力も飽も使っていない）。'), 7000); SFX.fail(); return; }   // v0.8.28 使用者定：沒帶船直接橫幅說傳不了
-        this.talk(tr('撐不撐船？', 'Take a boat?', '船を出す？'), [tr('「' + g.place + '」在水上，傳過去是水的正中，得撐一艘船：選船艙裡的一艘，到了就放下水、你站在船上。不撐就不傳。', EN.cap(tn(g.place)) + ' is on the water, and you would arrive in the middle of it, so you need a boat: choose one from your hold, and on arrival it goes into the water with you standing on it. No boat, no travel.', tn(g.place) + 'は水の上にあり、飛べば水のまんなかに着くので、船が要る：船倉から一艘選べば、着いたときに水へ下ろし、あなたはその上に立つ。船がなければ飛ばない。')], h.map(st => ({ label: tr('撐' + st.n + '（命 ' + Math.round(st.ship && st.ship.hp !== undefined ? st.ship.hp : G.SHIPS[st.n].hp) + '）', 'Take the ' + tn(st.n) + ' (HP ' + Math.round(st.ship && st.ship.hp !== undefined ? st.ship.hp : G.SHIPS[st.n].hp) + ')', tn(st.n) + 'を出す（命 ' + Math.round(st.ship && st.ship.hp !== undefined ? st.ship.hp : G.SHIPS[st.n].hp) + '）'), fn: () => this.doTele(key, g, st) })).concat([{ label: tr('不撐，不傳', 'No boat, don’t go', '出さない、飛ばない'), fn: null }]), { obj: { x: p.x, y: p.y } });
+        if (!h.length) { this.toast(tr('沒帶船，遁不到' + this.waterWord(g), 'No boat, so you can’t travel onto the water', '船がないので' + this.waterWord(g) + 'へは遁で行けない'), tr('「' + g.place + '」在水上：船艙裡沒有船，這一趟沒遁（符紙、力、飽都沒耗）。', EN.cap(tn(g.place)) + ' is on the water and your hold has no boat, so you didn’t go (no talisman paper, stamina or food used).', '「' + tn(g.place) + '」は水の上だ：船倉に船がないので、今回は行かなかった（符紙も力も飽も使っていない）。'), 7000); SFX.fail(); return; }   // v0.8.28 使用者定：沒帶船直接橫幅說傳不了
+        this.talk(tr('撐不撐船？', 'Take a boat?', '船を出す？'), [tr('「' + g.place + '」在水上，遁過去是水的正中，得撐一艘船：選船艙裡的一艘，到了就放下水、你站在船上。不撐就不遁。', EN.cap(tn(g.place)) + ' is on the water, and you would arrive in the middle of it, so you need a boat: choose one from your hold, and on arrival it goes into the water with you standing on it. No boat, no travel.', tn(g.place) + 'は水の上にあり、飛べば水のまんなかに着くので、船が要る：船倉から一艘選べば、着いたときに水へ下ろし、あなたはその上に立つ。船がなければ飛ばない。')], h.map(st => ({ label: tr('撐' + st.n + '（命 ' + Math.round(st.ship && st.ship.hp !== undefined ? st.ship.hp : G.SHIPS[st.n].hp) + '）', 'Take the ' + tn(st.n) + ' (HP ' + Math.round(st.ship && st.ship.hp !== undefined ? st.ship.hp : G.SHIPS[st.n].hp) + ')', tn(st.n) + 'を出す（命 ' + Math.round(st.ship && st.ship.hp !== undefined ? st.ship.hp : G.SHIPS[st.n].hp) + '）'), fn: () => go(st) })).concat([{ label: tr('不撐，不遁', 'No boat, don’t go', '出さない、飛ばない'), fn: null }]), { obj: { x: p.x, y: p.y } });
         return;
       }
-      this.closeTele(); this.doTele(key, g, null);
+      this.closeTele(); go(null);
     }
-    doTele(key, g, st) {
-      const p = this.player, w = this.world, block = this.gateBlock(); if (block) { this.message(block); SFX.fail(); return; }
-      let at = null, r = null;
+    // ---------- v0.9.203 隨處遁：大地圖上點一處點亮過的遁門 ----------
+    dunAsk(key) {        // 大地圖上挑了一處：問「遁到某處？」（圖上圈起來、底下一行；再點一次或按「遁」就走）
+      if (this.under && this.under()) { this.mapPick = null; this.dunRow(); return; }   // v0.10.118 紙背的大地圖是紙背自己的座標，地上的遁門不畫、也點不得（紙背走根路）
+      const p = this.player, g = key === 'home' ? (p.pavilion ? { x: p.pavilion.x, y: p.pavilion.y } : null) : (p.gates || {})[key]; if (!g) { this.mapPick = null; this.dunRow(); return; }
+      this.mapPick = key; this.dunRow(); this.renderer.drawBigMap(this, $('bigmap'));
+    }
+    dunLabel(key) { const p = this.player; return key === 'home' ? tr('惜字亭', 'the Pavilion of Cherished Words', '惜字亭') : this.gateLabel((p.gates || {})[key]); }
+    dunRow() {           // 大地圖底下那一行：遁到哪裡、要多少
+      const row = $('map-dun'), key = this.mapPick, p = this.player; if (!row) return;
+      if (!key || !(key === 'home' ? p.pavilion : (p.gates || {})[key])) { row.classList.add('hidden'); return; }
+      const near = this.dunNear(), same = near === key, block = this.gateBlock(near ? 1 : DUN_FAR) || (key !== 'home' && this.gateShut((p.gates || {})[key]));
+      $('map-dun-q').innerHTML = tr('遁到「' + this.dunLabel(key) + '」？', 'Travel to ' + this.dunLabel(key) + '?', '「' + this.dunLabel(key) + '」へ遁する？') + ' <small>' + (same ? tr('你就在這裡。', 'You are already here.', 'もうここにいる。') : block ? block : near ? tr('人在遁門邊：符紙一、力 ' + GATE_COST.sta + '、飽 ' + GATE_COST.food + '，當下就到。', 'At a waygate: 1 talisman paper, stamina ' + GATE_COST.sta + ', food ' + GATE_COST.food + '; you go at once.', '遁門のそば：符紙一、力 ' + GATE_COST.sta + '、飽 ' + GATE_COST.food + '、すぐ着く。') : tr('離遁門遠：符紙 ' + DUN_FAR + ' 張、力 ' + GATE_COST.sta + '、飽 ' + GATE_COST.food + '，站定 ' + DUN_TIME + ' 息，一動、一挨打就散。', 'Away from a waygate: ' + DUN_FAR + ' talisman papers, stamina ' + GATE_COST.sta + ', food ' + GATE_COST.food + ', and ' + DUN_TIME + ' seconds standing still; moving or being hit breaks it.', '遁門から遠い：符紙 ' + DUN_FAR + ' 枚、力 ' + GATE_COST.sta + '、飽 ' + GATE_COST.food + '、' + DUN_TIME + ' 秒じっと立つ。動くか攻撃されると崩れる。')) + '</small>';
+      $('map-dun-go').disabled = !!(same || block); row.classList.remove('hidden');
+    }
+    dunGo() {            // 「遁」：在遁門邊照舊當下就到（符紙一）；不在，就站定 DUN_TIME 息（符紙 DUN_FAR）
+      const key = this.mapPick, p = this.player; if (!key) return;
+      const near = this.dunNear(); if (near === key) return;
+      this.mapPick = null; $('map').classList.add('hidden'); this.dunRow(); this.keys.clear();
+      if (near) this.teleTo(key); else this.teleTo(key, true);
+    }
+    dunFrac() { const d = this.player.dun; return d ? Math.min(1, d.t / DUN_TIME) : 0; }   // 站定遁的進度（render.js 畫那一圈）
+    mapPickClear() { this.mapPick = null; this.dunRow(); if (!$('map').classList.contains('hidden')) this.renderer.drawBigMap(this, $('bigmap')); }
+    mapGateAt(cx, cy) {  // 大地圖畫布上這一點最近的一處（遁門或惜字亭，半徑二十二點內）
+      if (this.under && this.under()) return null;   // v0.10.118 紙背不點遁門
+      const v = this.renderer.mapView; if (!v) return null; let best = null, bd = Math.max(22, v.px * 3);
+      for (const r of this.gateRows(null)) { const d = Math.hypot((r.x + 0.5 - v.ox) * v.px - cx, (r.y + 0.5 - v.oy) * v.px - cy); if (d <= bd) { bd = d; best = r.key; } }
+      return best;
+    }
+    mapClick(q) {        // 滑鼠、手指點了大地圖（不是拖）：點到一處就問遁不遁，點空的地方就收起來
+      const cv = $('bigmap'), r = viewRect(cv); if (!r.width) return; const k = cv.width / r.width, key = this.mapGateAt((q.x - r.left) * k, (q.y - r.top) * k);
+      if (key) this.dunAsk(key); else if (this.mapPick) this.mapPickClear();
+    }
+    mapPickStep(dx, dy) {   // 手柄十字鍵：往那個方向跳到最近的一處（從選著的那處起，沒選就從你這裡）；放大著就把圖挪過去
+      if (this.under && this.under()) return false;   // v0.10.118 紙背的大地圖不跳遁門（照舊是十字鍵移焦點）
+      const rows = this.gateRows(null), p = this.player; if (!rows.length || (!dx && !dy)) return false;
+      const cur = this.mapPick && rows.find(r => r.key === this.mapPick), ox = cur ? cur.x : p.x, oy = cur ? cur.y : p.y, n = Math.hypot(dx, dy);
+      let best = null, bs = Infinity;
+      for (const r of rows) { if (cur && r.key === cur.key) continue; const vx = r.x - ox, vy = r.y - oy, d = Math.hypot(vx, vy); if (!d) continue; const c = (vx * dx + vy * dy) / n / d; if (c < 0.38) continue; const sc = d * (2.2 - c); if (sc < bs) { bs = sc; best = r; } }   // 那個方向左右六十七度以內，越正越近越先
+      if (!best) return false;
+      if (this.mapZoom) this.mapPan = { x: best.x - p.x, y: best.y - p.y };
+      this.dunAsk(best.key); return true;
+    }
+    dunStart(key, st) {  // 站定：身旁一圈進度（render.js 畫），DUN_TIME 息後遁
+      const p = this.player; this.stopWalk(); this.keys.clear(); this.action = null;
+      p.dun = { key, st: st || null, t: 0, x: p.x, y: p.y };
+      this.message(tr('站定，在紙上寫「' + this.dunLabel(key) + '」：' + DUN_TIME + ' 息後遁過去（符紙 ' + DUN_FAR + ' 張）；一走動、一挨打就散了。', 'Stand still and write ' + this.dunLabel(key) + ' on the paper: you go in ' + EN.pl(DUN_TIME, 'second') + ' (' + DUN_FAR + ' talisman papers). Moving or being hit breaks it.', 'じっと立って紙に「' + this.dunLabel(key) + '」と書く：' + DUN_TIME + ' 秒で遁する（符紙 ' + DUN_FAR + ' 枚）。動くか攻撃されると崩れる。')); SFX.write();
+    }
+    dunStop(why) {       // 散了：不耗符紙
+      const p = this.player; if (!p.dun) return; p.dun = null;
+      const t = why === 'hit' ? tr('挨了一下，紙上的字散了，沒遁成（符紙沒耗）。', 'You were hit and the writing scattered; you didn’t go (no talisman paper used).', '攻撃されて紙の字が崩れ、遁できなかった（符紙は使っていない）。')
+        : why === 'pounce' ? tr('獸撲上來，紙上的字散了，沒遁成（符紙沒耗）。', 'A beast lunged at you and the writing scattered; you didn’t go (no talisman paper used).', '獣が飛びかかってきて紙の字が崩れ、遁できなかった（符紙は使っていない）。')
+        : why === 'move' ? tr('一走動，紙上的字就散了，沒遁成（符紙沒耗）。', 'You moved and the writing scattered; you didn’t go (no talisman paper used).', '動いたので紙の字が崩れ、遁できなかった（符紙は使っていない）。') : why;
+      this.message(t); SFX.fail();
+    }
+    tickDun(dt) {
+      const p = this.player, d = p.dun; if (!d) return;
+      const g = d.key === 'home' ? (p.pavilion ? { x: p.pavilion.x, y: p.pavilion.y, place: '惜字亭' } : null) : (p.gates || {})[d.key];
+      if (!g || p.dead || p.knock > 0) { p.dun = null; return; }
+      if (p.x !== d.x || p.y !== d.y || this.path || this.follow) { this.dunStop('move'); return; }
+      const block = this.gateBlock(DUN_FAR) || (d.key !== 'home' && this.gateShut(g)); if (block) { this.dunStop(block); return; }
+      d.t = U.r4(d.t + dt); if (d.t < DUN_TIME) return;
+      p.dun = null; this.doTele(d.key, g, d.st, true);
+    }
+    doTele(key, g, st, far) {   // far：v0.9.203 隨處遁，符紙 DUN_FAR 張
+      const p = this.player, w = this.world, cost = far ? DUN_FAR : 1, block = this.gateBlock(cost); if (block) { this.message(block); SFX.fail(); return; }
+      let at = null, r = null, face = null;
       if (g.water) {   // 水的正中找放得下船身的地方
         if (!st || !(p.hold || []).includes(st)) return;
         for (let rr = 0; rr <= 40 && !r; rr++) for (const dir of ['h', 'v']) { const spot = this.nearestTile(g.x, g.y, (x, y) => Math.max(Math.abs(x - g.x), Math.abs(y - g.y)) <= rr && w.shipFits(st.n, x, y, (a, b) => this.shipWater(a, b), dir), rr); if (spot && !r) r = { dir, x0: spot[0], y0: spot[1] }; }
@@ -7117,19 +7482,23 @@
         const cap = this.shipCapNote(r.x0, r.y0); if (cap) this.toast(tr('船太多了', 'Too many boats', '船が多すぎる'), cap, 8000);
       } else {
         const free = (x, y) => { const d = w.info(x, y); return d.walk > 0 && d.kind !== 'water' && d.kind !== 'object' && d.kind !== 'place' && !d.bog && !this.ents.at(x, y); };
-        at = this.nearestTile(g.x, g.y, (x, y) => (x !== g.x || y !== g.y) && free(x, y), 6); if (!at) { this.message(tr('那裡沒有站的地方。', 'There’s nowhere to stand there.', 'そこには立つ場所がない。')); SFX.fail(); return; }
+        const ng = g.shore && g.net !== undefined ? G.gateNet(this.seed).list.find(o => o.id === g.net) : null;   // v0.9.203 岸邊的海津：站在岸上那一格、面向海（自己放船）
+        if (ng && ng.stand && free(ng.stand[0], ng.stand[1])) { at = ng.stand.slice(); face = ng.face; }
+        else at = this.nearestTile(g.x, g.y, (x, y) => (x !== g.x || y !== g.y) && free(x, y), 6);
+        if (!at) { this.message(tr('那裡沒有站的地方。', 'There’s nowhere to stand there.', 'そこには立つ場所がない。')); SFX.fail(); return; }
       }
-      if (!this.test) { this.removeItem('符紙', 1); p.sta = Math.max(0, p.sta - GATE_COST.sta); p.food = Math.max(0, p.food - GATE_COST.food); }
-      const from = { x: p.x, y: p.y }; this.stopWalk(); this.closeShipUI && this.shipUIOpen && this.closeShipUI();
+      if (!this.test) { this.removeItem('符紙', cost); p.sta = Math.max(0, p.sta - GATE_COST.sta); p.food = Math.max(0, p.food - GATE_COST.food); }
+      const from = { x: p.x, y: p.y }, said = key === 'home' ? g.place : this.gatePlace(g); this.stopWalk(); this.closeShipUI && this.shipUIOpen && this.closeShipUI(); p.dun = null;
       if (r) {
         this.shipCap(r.x0, r.y0); this.takeStack(st); p.holdSel = -1;
         p.sailing = true; p.swimming = false; p.ship = Object.assign(this.newShipFrom(st, st.n), r, { t: U.r4(w.time) }); p.shipMove = false;
         at = [r.x0, r.y0];
       }
       p.x = p.rx = p.fromX = at[0]; p.y = p.ry = p.fromY = at[1]; p.moveT = 0; this.ents.px = p.x; this.ents.py = p.y;
-      if (!r) { p.fx = Math.sign(g.x - p.x); p.fy = Math.sign(g.y - p.y); }
+      if (face) { p.fx = face[0]; p.fy = face[1]; } else if (!r) { p.fx = Math.sign(g.x - p.x); p.fy = Math.sign(g.y - p.y); }
+      if (key) p.gateRecent = [key].concat((p.gateRecent || []).filter(k => k !== key)).slice(0, GATE_RECENT);   // v0.9.203 最近遁過的排清單最上面
       this.renderer.shake = 0.3; SFX.learn(); this.barSig = ''; this.buildBag(); this.holdSig = ''; this.gatherCompanions();   // 馴鷹跟著到（v0.9.29 自查）
-      this.toast(tr('寫「' + g.place + '」', 'You write: ' + tn(g.place), '「' + tn(g.place) + '」と書く'), tr('紙一摺，你從約 ' + Math.round(Math.hypot(from.x - p.x, from.y - p.y)) + ' 格外到了' + g.place + (r ? '，' + st.n + '放下了水，你站在船上' : '') + '。' + (this.test ? '（測試格不耗符紙與力飽）' : '符紙 −1、力 −' + GATE_COST.sta + '、飽 −' + GATE_COST.food + '。'), 'The paper folds, and you cross about ' + Math.round(Math.hypot(from.x - p.x, from.y - p.y)) + ' tiles to ' + tn(g.place) + (r ? '; your ' + tn(st.n) + ' is on the water and you stand on deck' : '') + '. ' + (this.test ? '(The test slot uses no talisman paper, stamina or food.)' : 'Talisman paper −1, stamina −' + GATE_COST.sta + ', food −' + GATE_COST.food + '.'), '紙がひと折れして、約 ' + Math.round(Math.hypot(from.x - p.x, from.y - p.y)) + ' マス先の' + tn(g.place) + 'に着いた' + (r ? '。' + tn(st.n) + 'を水に下ろし、あなたは船の上に立っている' : '') + '。' + (this.test ? '（テスト用スロットは符紙も力も腹も減らない）' : '符紙 −1、力 −' + GATE_COST.sta + '、腹 −' + GATE_COST.food + '。')), 7000);
+      this.toast(tr('寫「' + said + '」', 'You write: ' + tn(said), '「' + tn(said) + '」と書く'), tr('紙一摺，你從約 ' + Math.round(Math.hypot(from.x - p.x, from.y - p.y)) + ' 格外遁到了' + said + (r ? '，' + st.n + '放下了水，你站在船上' : face ? '，站在岸上、面向海（要出海就放船）' : '') + '。' + (this.test ? '（測試格不耗符紙與力飽）' : '符紙 −' + cost + '、力 −' + GATE_COST.sta + '、飽 −' + GATE_COST.food + '。'), 'The paper folds, and you cross about ' + Math.round(Math.hypot(from.x - p.x, from.y - p.y)) + ' tiles to ' + tn(said) + (r ? '; your ' + tn(st.n) + ' is on the water and you stand on deck' : face ? ', standing on the shore facing the sea (launch a boat to put out)' : '') + '. ' + (this.test ? '(The test slot uses no talisman paper, stamina or food.)' : 'Talisman paper −' + cost + ', stamina −' + GATE_COST.sta + ', food −' + GATE_COST.food + '.'), '紙がひと折れして、約 ' + Math.round(Math.hypot(from.x - p.x, from.y - p.y)) + ' マス先の' + tn(said) + 'に着いた' + (r ? '。' + tn(st.n) + 'を水に下ろし、あなたは船の上に立っている' : face ? '。岸に立って海に向いている（海へ出るなら船を下ろそう）' : '') + '。' + (this.test ? '（テスト用スロットは符紙も力も腹も減らない）' : '符紙 −' + cost + '、力 −' + GATE_COST.sta + '、腹 −' + GATE_COST.food + '。')), 7000);
       this.save();
     }
     gatesFill() {   // 舊存檔：到過的地界與外島，讀檔時補立傳送點（v0.8.21）；v0.8.27 第三版：原點那一處一開始就亮著
@@ -7151,12 +7520,13 @@
     zoneName() { const z = G.zoneAt(this.player.x, this.player.y, this.seed); return z ? z.name : ''; }
     placeName() {   // v0.8.26 孤嶼；v0.8.27 第三版：陸塊（一千二百格以上）寫名字，再寫地域
       if (this.under()) return tr('幽都', 'Youdu', '幽都') + ' · ' + tr('極夜', 'polar night', '極夜');   // v0.10.0 紙背
-      const p = this.player, z = G.zoneAt(p.x, p.y, this.seed), ch0 = this.world.get(p.x, p.y), bio = EN.ja ? EN.kanji(G.biomeName(ch0)) : EN.on ? G.biomeNameEn(ch0) : G.biomeName(ch0);   // v0.9.82 英文
+      const p = this.player, z = G.zoneAt(p.x, p.y, this.seed), ch0 = this.world.get(p.x, p.y); let bio = EN.ja ? EN.kanji(G.biomeName(ch0)) : EN.on ? G.biomeNameEn(ch0) : G.biomeName(ch0);   // v0.9.82 英文
       if (z) return tn(z.name) + ' · ' + bio;
-      if (this.inCun(p.x, p.y)) return tn('村') + ' · ' + bio;   // v0.9.69 村地（村井方圓二十格）
+      { const ci = this.cunAt(p.x, p.y); if (ci >= 0) return (ci ? tf(this.cunWell(ci).pl, 'name') : tn('村')) + ' · ' + bio; }   // v0.9.69 村地（村井方圓二十格）；v0.9.204 外面的村寫它的名字
       if (this.northSea(p.x, p.y) && DB[this.world.get(p.x, p.y)].kind === 'water') return tn('北冥') + ' · ' + bio;   // v0.9.21
       if (this.southSea(p.x, p.y) && DB[this.world.get(p.x, p.y)].kind === 'water') return tn('南冥') + ' · ' + bio;   // v0.9.26
-      if (G.GEN >= 3) { const m = G.massAt(p.x, p.y, this.seed), rg = G.isleOf(p.x, p.y, this.seed); if (m && m.area > G.MASS_MIN && !this.isHome(m) && !m.zone) return tn(this.massName(m.id)) + ' · ' + (rg ? tn(rg.name) + ' · ' : '') + bio; return (G.skerryOf(p.x, p.y, this.seed) ? tn('孤嶼') + ' · ' : '') + bio; }
+      if (G.GEN >= 7 && G.dengAt && G.dengAt(p.x, p.y, this.seed)) bio = tn('鄧林');   // v0.9.201
+      if (G.GEN >= 3) { const m = G.massAt(p.x, p.y, this.seed), rg = G.isleOf(p.x, p.y, this.seed); if (m && m.area > G.MASS_MIN && !this.isHome(m) && !m.zone && this.massNamed(m)) return tn(this.massName(m.id)) + ' · ' + (rg ? tn(rg.name) + ' · ' : '') + bio; if (rg && m && m.area > G.MASS_MIN && !this.isHome(m) && !m.zone) return tn(rg.name) + ' · ' + bio;   /* v0.9.203 沒名字的陸地寫地域 */ return (G.skerryOf(p.x, p.y, this.seed) ? tn('孤嶼') + ' · ' : '') + bio; }
       const isl = G.isleOf(p.x, p.y, this.seed), sk = isl ? null : G.skerryOf(p.x, p.y, this.seed); return (isl ? tn(isl.name) + ' · ' : sk ? tn('孤嶼') + ' · ' : '') + bio;
     }
     discover(pl) {
@@ -7173,7 +7543,7 @@
       this.readBox(tr(pl.name, EN.cap(tf(pl, 'name')), tf(pl, 'name')), this.placeText(pl), pl);
       this.rainRead();   // 晴耕雨讀（v0.9.19）
       if (pl.effect === 'well' && pl.drank !== this.day()) { pl.drank = this.day(); p.hp = Math.min(p.hpMax, p.hp + 15); this.message(tr('井水清冽，命 +15。', 'The well water is cool and clear. HP +15.', '井戸の水は冷たく澄んでいる。命 +15。')); }
-      if (pl.effect === 'well') this.cunWellRead();   // 井裡有水，水裡有月，月裡有字（v0.9.69）
+      if (pl.effect === 'well') this.cunWellRead(pl.idx || 0);   // 井裡有水，水裡有月，月裡有字（v0.9.69；v0.9.204 三座村各一口井）
       if (pl.effect === 'raft' && !p.raftTaken) { if (this.addItem('竹筏', 1) === 0) { p.raftTaken = true; this.toast(tr('船裡有一隻竹筏', 'A bamboo raft in the boat', '船の中に竹の筏が一つ'), tr('囊中有筏，可行於淺水。', 'With a raft in your bag you can cross shallow water.', '袋に筏があれば、浅い水を渡れる。')); } else this.message(tr('囊滿了，筏子先留在船裡。', 'Your bag is full; the raft stays in the boat for now.', '袋がいっぱいなので、筏はひとまず船に残しておく。')); }
       if (pl.effect === 'scale' && !p.scaleTaken && !p.azure && !this.demo()) {   // v0.8：龍不在洞裡了，留一片青鱗指向東海
         p.scaleTaken = true; const at = this.stashItem('青鱗', 1);
@@ -7389,15 +7759,24 @@
       const xs = Object.keys(XING).filter(k => wr[k]), xl = xs.length ? tr('<p class="small">日常裡寫成的字：</p>', '<p class="small">Characters written in daily life:</p>', '<p class="small">暮らしの中で書けた字：</p>') + '<ul>' + xs.map(k => { const x = XING[k];   // 行字（v0.9.122）：只列寫成了的，不列還沒寫的
         return tr('<li><b>' + k + '</b>　《說文》：「' + x.sw + '」<br><span class="dim small">第 ' + wr[k] + ' 日寫成：' + x.how + '。</span></li>', '<li><b data-han>' + k + '</b> — Shuowen: <span data-han>「' + x.sw + '」</span> “' + x.enSw + '”<br><span class="dim small">Written on day ' + wr[k] + ': ' + x.enHow + '.</span></li>', '<li><b data-han>' + k + '</b>　《説文》：<span data-han>「' + x.sw + '」</span>——' + x.jaSw + '<br><span class="dim small">' + wr[k] + '日目に書けた：' + x.jaHow + '。</span></li>'); }).join('') + '</ul>' : '';
       if (!Object.keys(WRIT).some(k => wr[k]) && !c.zi && !c.left) return h + tr('<p class="dim">還沒寫成過字。本島的廢村裡沒有人，碑上說人都在字典裡；對著村門問，門會指路。</p>', '<p class="dim">No characters written yet. The ruined village on the home island is empty; the stele says its people are all in the dictionary. Ask the village doors, and they will point the way.</p>', '<p class="dim">まだ字を書きあげたことがない。本島の廃村には人がいない。碑によれば、人はみな字典の中にいるという。村の扉に訊けば、扉が道を教えてくれる。</p>') + xl;
-      h += '<ul>' + Object.keys(WRIT).filter(k => !(k === '守' && this.demo() && !wr[k])).map(k => { const x = WRIT[k];   // v0.9.195 試玩拿不到寸，字典不列守
+      h += '<ul>' + Object.keys(WRIT).filter(k => !((k === '守' || k === '信') && this.demo() && !wr[k])).map(k => { const x = WRIT[k];   // v0.9.195 試玩拿不到寸，字典不列守；v0.9.204 信也是
         return tr(wr[k] ? '<li><b>' + k + '</b>　《說文》：「' + x.sw + '」' + (x.note ? '<span class="dim small">' + x.note + '</span>' : '') + '<br><span class="dim small">第 ' + wr[k] + ' 日寫成。' + x.how + '，就寫成了：' + x.does + '。</span></li>'
           : '<li class="dim">？　' + (x.ask || '偏旁散在紙上。') + '</li>', wr[k] ? '<li><b data-han>' + k + '</b> — Shuowen: <span data-han>「' + x.sw + '」</span> “' + tf(x, 'sw') + '”' + (x.note ? ' <span class="dim small">' + tf(x, 'note') + '</span>' : '') + '<br><span class="dim small">Written on day ' + wr[k] + '. ' + EN.cap(tf(x, 'how')) + ', and it is written: ' + tf(x, 'does') + '.</span></li>'
           : '<li class="dim">? — ' + (tf(x, 'ask') || 'Its radicals are scattered across the paper.') + '</li>', wr[k] ? '<li><b data-han>' + k + '</b>　《説文》：<span data-han>「' + x.sw + '」</span>——' + tf(x, 'sw') + (x.note ? '<span class="dim small">' + tf(x, 'note') + '</span>' : '') + '<br><span class="dim small">' + wr[k] + '日目に書けた。' + tf(x, 'how') + '、こうして書けた：' + tf(x, 'does') + '。</span></li>'
           : '<li class="dim">？　' + (tf(x, 'ask') || '偏旁は紙のあちこちに散らばっている。') + '</li>'); }).join('') + '</ul>' + xl;
-      if (c.min) h += tr('<p class="small">字民「字」第 ' + c.min.born + ' 日走出字典，住在村裡；一天吃一份村裡甕櫃中的穀。' + (this.day() - c.min.fed >= 1 ? '<b>這幾天沒得吃。</b>' : '') + '</p>', '<p class="small">Zi (<span data-han>字</span>), of the Zi folk, walked out of the dictionary on day ' + c.min.born + ' and lives in the village, eating one portion of grain a day from the village’s jars and chests.' + (this.day() - c.min.fed >= 1 ? ' <b>He has had nothing to eat these past days.</b>' : '') + '</p>', '<p class="small">字民「<span data-han>字</span>」は ' + c.min.born + '日目に字典から歩み出て、村に住んでいる。一日に一つ、村の甕や櫃の穀物を食べる。' + (this.day() - c.min.fed >= 1 ? '<b>このところ食べるものがない。</b>' : '') + '</p>');
-      if (c.shou) h += tr('<p class="small">字民「守」第 ' + c.shou.born + ' 日走出字典，住在村裡守夜；一天也吃一份村裡甕櫃中的穀。' + (this.day() - c.shou.fed >= 1 ? '<b>這幾天沒得吃。</b>' : '') + '</p>', '<p class="small">Shou (<span data-han>守</span>) walked out of the dictionary on day ' + c.shou.born + ' and keeps the night watch in the village; he too eats one portion of grain a day from the village jars and chests.' + (this.day() - c.shou.fed >= 1 ? ' <b>He has gone hungry these days.</b>' : '') + '</p>', '<p class="small">字民「守」は ' + c.shou.born + ' 日目に字典から歩み出て、村で夜番をしている。村の甕や櫃の穀物を一日に一人前食べる。' + (this.day() - c.shou.fed >= 1 ? '<b>このところ食べていない。</b>' : '') + '</p>');   // v0.9.195
+      // v0.9.204 照村列：哪座村住著誰、第幾日來的、還有幾天遠遊、今天吃飽沒、有沒有屋；遠遊與回字典的紀錄；信帶回的傳聞
+      const d = this.day(), FN = { '字': 'Zi', '守': 'Shou', '信': 'Xin', '炙': 'Zhi', '析': 'Xi', '初': 'Chu' };   // v0.9.206 炙析初
+      for (const V of this.cunVils(this.front || this.world)) { const fs = this.folks(V.i); if (!fs.length) continue;   // v0.10.119 在紙背翻見聞錄也照地上的村列（cunVils() 照 this.world 找，在紙背是空的）
+        const lines = fs.map(([ch, , m]) => { const left = this.demo() ? -1 : Math.max(0, ZI_TRAVEL - (d - (m.since !== undefined ? m.since : m.born))), hungry = m.fed !== d, roofless = d - (m.roof !== undefined ? m.roof : d) >= 1;   // 試玩沒有遠遊（left = -1 不寫）
+          const tl = left < 0 ? ['', '', ''] : left ? ['，再 ' + left + ' 天遠遊', ', ' + EN.pl(left, 'day') + ' before his journey', '、あと ' + left + ' 日で旅立つ'] : ['，今天天亮就遠遊', ', leaves on his journey at dawn', '、今日の夜明けに旅立つ'];
+          return tr('「' + ch + '」第 ' + m.born + ' 日走出字典' + tl[0] + (hungry ? '，<b>今天沒吃飽</b>' : '') + (roofless ? '，<b>沒屋住</b>' : ''), FN[ch] + ' (<span data-han>' + ch + '</span>) came out on day ' + m.born + tl[1] + (hungry ? ', <b>hungry today</b>' : '') + (roofless ? ', <b>no house</b>' : ''), '「' + ch + '」' + m.born + '日目に字典から出た' + tl[2] + (hungry ? '、<b>今日は食べていない</b>' : '') + (roofless ? '、<b>家がない</b>' : '')); });
+        h += tr('<p class="small"><b>' + this.cunLabel(V.i) + '</b>：', '<p class="small"><b>' + EN.cap(this.cunLabel(V.i)) + '</b>: ', '<p class="small"><b>' + this.cunLabel(V.i) + '</b>：') + lines.join(tr('；', '; ', '；')) + tr('。一天各吃一份那座村甕櫃中的穀。</p>', '. Each eats one portion of grain a day from that village’s jars and chests.</p>', '。それぞれ一日に一人前、その村の甕や櫃の穀物を食べる。</p>'); }
+      if ((c.gone || []).length) h += tr('<p class="dim small">遠遊：', '<p class="dim small">Gone on their journeys: ', '<p class="dim small">旅立ち：') + c.gone.map(g => tr('第 ' + g.day + ' 日「' + g.ch + '」（' + this.cunLabel(g.v) + '）', FN[g.ch] + ' (' + this.cunLabel(g.v) + ', day ' + g.day + ')', g.day + '日目「' + g.ch + '」（' + this.cunLabel(g.v) + '）')).join(tr('、', ', ', '、')) + tr('。位子空出來了，同一種可以再寫。</p>', '. Their places are free; the same character can be written again.</p>', '。空いた席には同じ字をまた書ける。</p>');
       if (c.shouLeft) h += tr('<p class="dim small">守回過字典 ' + c.shouLeft + ' 回。字在村裡的話，夜裡村門還拓得到「寸」。</p>', '<p class="dim small">Shou has gone back to the dictionary ' + EN.pl(c.shouLeft, 'time') + '. While Zi is in the village, a village door still gives a rubbing of <span data-han>寸</span> at night.</p>', '<p class="dim small">守は ' + c.shouLeft + ' 回字典へ帰った。字が村にいれば、夜に村の門でまた「寸」を写し取れる。</p>');
       if (c.left) h += tr('<p class="dim small">字回過字典 ' + c.left + ' 回。晴夜月亮出來時，村井裡還撈得到「子」。</p>', '<p class="dim small">Zi has gone back to the dictionary ' + EN.pl(c.left, 'time') + '. On a clear night with the moon up, you can still scoop a <span data-han>子</span> from the village well.</p>', '<p class="dim small">字は字典へ ' + c.left + ' 回戻った。晴れた夜に月が出ていれば、村の井戸からまだ「<span data-han>子</span>」をすくえる。</p>');
+      if (c.xinLeft) h += tr('<p class="dim small">信回過字典 ' + c.xinLeft + ' 回。</p>', '<p class="dim small">Xin has gone back to the dictionary ' + EN.pl(c.xinLeft, 'time') + '.</p>', '<p class="dim small">信は ' + c.xinLeft + ' 回字典へ帰った。</p>');
+      const R = this.player.rumors || [];
+      if (R.length) h += tr('<p class="small">信帶回的傳聞：</p><ul>', '<p class="small">Rumours brought back by Xin:</p><ul>', '<p class="small">信が持ち帰ったうわさ：</p><ul>') + R.slice().reverse().map(r => '<li' + (r.found ? ' class="dim"' : '') + '>' + tr('第 ' + r.day + ' 日 · ' + this.cunLabel(r.v) + '的信：聽說有' + r.name + (r.found ? '（第 ' + r.found + ' 日找到了）' : '（大地圖上的虛線圈）'), 'Day ' + r.day + ' · from ' + this.cunLabel(r.v) + ': they say there is ' + r.en + (r.found ? ' (found on day ' + r.found + ')' : ' (the dashed ring on the big map)'), r.day + '日目 · ' + this.cunLabel(r.v) + 'の信：' + r.ja + 'があるらしい' + (r.found ? '（' + r.found + '日目に見つけた）' : '（大地図の点線の輪）')) + '</li>').join('') + '</ul>';
       return h + tr('<p class="dim small">字民不做買賣、不收錢、不婚嫁，也不會老死——只做他那個字的事。別的字還在字典裡，偏旁散在紙上。</p>', '<p class="dim small">The Zi folk don’t trade, take no money, don’t marry, and never grow old and die: each does only what his character means. The other characters are still in the dictionary, their radicals scattered across the paper.</p>', '<p class="dim small">字民は売り買いをせず、お金を受け取らず、嫁ぎも娶りもせず、老いて死ぬこともない——ただ自分のその字のことだけをする。ほかの字はまだ字典の中、偏旁は紙のあちこちに散らばっている。</p>');
     }
     season(d) { return SEASONS[Math.floor(CAL.term(d === undefined ? this.world.dayIdx() : d).k / 6)]; }   // 立春起每六節一季
@@ -7438,12 +7817,15 @@
     }
     panMap(dx, dy) { if (!this.mapZoom) return; const v = this.renderer.mapView || { N: 48 }, pan = this.mapPan || (this.mapPan = { x: 0, y: 0 }); pan.x = Math.round(pan.x + dx * v.N / 6); pan.y = Math.round(pan.y + dy * v.N / 6); this.renderer.drawBigMap(this, $('bigmap')); }   // 方向鍵一下挪六分之一張圖
     mapInfo() { const p = this.player, w = this.world, seen = w.places.filter(x => x.seen).length, read = w.places.filter(x => p.places[x.id] === 2).length, z = this.mapZoom || 0;
-      $('mapinfo').textContent = tr('第 ' + this.day() + ' 日 · ' + w.tideName() + ' · 已見 ' + seen + '/' + w.places.length + ' 處 · 已讀 ' + read + ' 處', 'Day ' + this.day() + ' · ' + w.tideName() + ' · seen ' + seen + '/' + w.places.length + ' landmarks · read ' + read, this.day() + '日目 · ' + w.tideName() + ' · 見た場所 ' + seen + '/' + w.places.length + ' · 読んだ ' + read); $('map-zoom').textContent = z ? '×' + Math.pow(2, z) : tr('全圖', 'whole map', '全図'); $('map-out').disabled = !z; $('map-in').disabled = z >= this.mapZoomMax(); }
+      $('mapinfo').textContent = tr('第 ' + this.day() + ' 日 · ' + w.tideName() + ' · 已見 ' + seen + '/' + w.places.length + ' 處 · 已讀 ' + read + ' 處', 'Day ' + this.day() + ' · ' + w.tideName() + ' · seen ' + seen + '/' + w.places.length + ' landmarks · read ' + read, this.day() + '日目 · ' + w.tideName() + ' · 見た場所 ' + seen + '/' + w.places.length + ' · 読んだ ' + read)
+        + (Object.keys(p.gates || {}).length ? tr(' · 點遁門就遁', ' · click a waygate to travel', ' · 遁門を選べば遁') : '');   // v0.9.203
+      $('map-zoom').textContent = z ? '×' + Math.pow(2, z) : tr('全圖', 'whole map', '全図'); $('map-out').disabled = !z; $('map-in').disabled = z >= this.mapZoomMax(); }
     toggleMap() {
       const el = $('map'), p = this.player, w = this.world;
       el.classList.toggle('hidden'); this.keys.clear();
       if (el.classList.contains('hidden')) return;
       this.mapPan = { x: 0, y: 0 };   // 每次打開，放大的圖都從你這裡看起
+      this.mapPick = null; this.dunRow();   // v0.9.203 選著的遁門每次打開都清掉
       this.renderer.drawBigMap(this, $('bigmap')); this.mapInfo(); this.buildGuide();
     }
     // 主動指路（v0.9.8 使用者要的）：大地圖上按「指路」（G），列出聽說過（v0.8.19 的指路）或到過的巢穴；點一處（或按數字鍵），寫出從你這裡往哪個方位、多遠，圖上圈起來、拉一條虛線
@@ -7559,9 +7941,9 @@
       const dist = (id) => { const z = zs.find(o => o.id === id); return z ? Math.hypot(z.x - p.x, z.y - p.y) : 9e9; };
       const lit = Object.keys(p.gates || {}).filter(k => p.gates[k] && p.gates[k].place !== '原點').length;
       if (s.L < SHIP_LEVEL && !s.ship) return;   // 還沒出海：先別講四方的事
-      if (lit < 3 && (s.ship || s.isle)) add({ id: 'gates', cat: 'main', w: 30, help: '傳送',   // v0.9.148（審查⑩）有船或登過別的陸地才建議：本島只有原點一處，又不算：本島只有原點一處，又不算
-        t: tr('點亮傳送點（已點亮 ' + lit + ' 處）', 'Light waypoints (' + lit + ' lit)', '転送点をともす（' + lit + ' か所）'),
-        d: tr('陸上的建木、扶桑、若木，海上的「津」：走到三格內就點亮，每處膽氣 +6，之後在樹前' + (p.pavilion ? '或惜字亭' : '') + '寫地名就傳過去（耗符紙）。', 'Jianmu, Fusang and Ruomu trees on land, fords (津) at sea: come within three tiles to light one — +6 courage each — and later you can travel to it from a tree' + (p.pavilion ? ' or the pavilion' : '') + ' by writing its name (costs talisman paper).', '陸の建木・扶桑・若木、海の「津」：三マス以内に行けばともり、一か所ごとに胆力 +6。あとで木の前' + (p.pavilion ? 'や惜字亭' : '') + 'で地名を書けば転送できる（符紙を使う）。') });
+      if (lit < 3 && (s.ship || s.isle)) add({ id: 'gates', cat: 'main', w: 30, help: '遁門',   // v0.9.148（審查⑩）有船或登過別的陸地才建議：本島只有原點一處，又不算：本島只有原點一處，又不算
+        t: tr('點亮遁門（已點亮 ' + lit + ' 處）', 'Light waygates (' + lit + ' lit)', '遁門をともす（' + lit + ' か所）'),
+        d: tr('建木、扶桑、若木與海邊的「津」：走到三格內就點亮，每處膽氣 +6，之後打開大地圖點它就遁過去（耗符紙）。', 'Jianmu, Fusang and Ruomu trees and the fords (津) by the sea: come within three tiles to light one — +6 courage each — and later open the big map and pick it to travel there (costs talisman paper).', '建木・扶桑・若木と海辺の「津」：三マス以内に行けばともり、一か所ごとに胆力 +6。あとで大地図を開いて選べば遁で行ける（符紙を使う）。') });
       const ding = tr('（鼎：鐵三、石四、鎢鋼一、精煤二。）', ' (A cauldron: three iron, four stone, one tungsten steel, two refined coal.)', '（鼎：鉄三・石四・タングステン鋼一・精炭二。）');
       if (!p.xuan && !bs['共工']) add({ id: 'xuan', cat: 'main', w: 42, help: '玄武', at: at('玄武'),
         t: tr('去北海的玄洲見玄武', 'Visit the Black Tortoise on Xuan Isle in the north sea', '北海の玄洲で玄武に会う'),
@@ -7589,9 +7971,22 @@
         t: tr('回惜字亭還願', 'Fulfil your vow at the pavilion', '惜字亭で願をほどく'),
         d: tr('回到出生的地方，面向惜字亭按 E 還願：一頁結語與這一局的回顧，之後照常玩。', 'Go back to where you were born and press E facing the Pavilion of Cherished Words: a closing page and a look back at this game, and then you play on as before.', '生まれた場所に戻り、惜字亭に向いて E で願をほどく。結びの一頁とこの一局の振り返りのあと、いつもどおり遊べる。') });
     }
+    folkActHint(o) {   // v0.9.206 下一步：那座村的字在，還缺的炙、析、初各怎麼寫
+      const L = this.cunLabel(o.V.i), H = {
+        zhi: tr('在村裡的灶上烤肉，寫出「炙」（村裡灶上烤的吃的飽多一成）', 'roast meat on a village stove for Zhi (food roasted there fills you a tenth more)', '村のかまどで肉をあぶって「炙」を（そこで焼いたものは一割多く腹が満ちる）'),
+        xi: tr('拿斧頭砍倒村地的樹，寫出「析」（村地的樹多劈一塊木）', 'fell a tree on the village grounds with an axe for Xi (one more log per tree there)', '斧で村の土地の木を切り倒して「析」を（そこの木は一本につき木が一つ多い）'),
+        chu: tr('在村裡的屋裡修補衣甲，寫出「初」（材料省一半）', 'mend clothes inside a village house for Chu (half the materials)', '村の家の中で衣甲を繕って「初」を（材料は半分）') };
+      return tr(L + '的字在：', 'Zi lives in ' + L + ': ', L + 'には字がいる：') + ['zhi', 'xi', 'chu'].filter(k => !o.v[k]).map(k => H[k]).join(tr('；', '; ', '；')) + tr('。', '.', '。');
+    }
     nextSideLate() {   // v0.9.147 試玩以外才有的走走看看（試玩打包時整段剪掉）
       const p = this.player, fish = ACH_FISH.filter(f => p.fishLog && p.fishLog[f]).length;
+      const far = (this.world.cuns || []).filter(pl => !pl.seen), yan = this.cunVils().find(V => { const v = (p.cun && Array.isArray(p.cun.vil) && p.cun.vil[V.i]) || {}; return v.min && v.shou && !v.xin; });   // v0.9.204 外面的村、信
+      const act = this.cunVils().map(V => ({ V, v: (p.cun && Array.isArray(p.cun.vil) && p.cun.vil[V.i]) || {} })).find(o => o.v.min && ['zhi', 'xi', 'chu'].some(k => !o.v[k]));   // v0.9.206 炙析初：字在、還缺哪幾個
       return [
+        { id: 'cun-far', help: '字民與村', ok: far.length > 0 && this.level() >= SHIP_LEVEL, t: tr('到海外找另外的村子', 'Find the villages over the sea', '海の向こうの村を探す'), d: tr('本島村門的門楣角上刻著：海外另有村子（' + far.map(pl => pl.name).join('、') + '）。那裡一樣寫得出字民，甕裡還放著穀；一座村每種字民一個。', 'A line in the corner of the home village’s lintel says there are other villages over the sea (' + far.map(pl => 'the ' + pl.en).join(', ') + '). Zi folk can be written there too, and grain is waiting in the jar; each village takes one of each kind.', '本島の村の門の鴨居の隅に、海の向こうにも村がある（' + far.map(pl => pl.ja).join('、') + '）と刻まれている。そこでも字民が書け、甕には穀物も置いてある。一つの村に各種一人ずつ。') },
+        { id: 'xin', help: '字民與村', ok: !!yan, t: tr('請「信」走出字典', 'Bring Xin out of the dictionary', '「信」を字典から呼び出す'), d: tr((yan ? this.cunLabel(yan.i) + '的' : '') + '字、守都在：跟守說過話，再跟字說話，他給你偏旁「言」；拿著它站到那座村的村井邊按 F。', 'Zi and Shou both live in ' + (yan ? this.cunLabel(yan.i) : 'a village') + ': talk with Shou, then with Zi, and Zi gives you the radical <span data-han>言</span>. Hold it, stand by that village’s well and press F.', (yan ? this.cunLabel(yan.i) + 'に' : '') + '字と守がいる：守と話してから字と話せば、偏旁の「言」をくれる。それを持ってその村の井戸のそばで F。') },
+        { id: 'folk-act', help: '字民與村', ok: !!act, t: tr('在村裡寫出炙、析、初', 'Write Zhi, Xi and Chu in a village', '村で炙・析・初を書く'), d: act ? this.folkActHint(act) : '' },   // v0.9.206
+        { id: 'deng', help: '群島', ok: G.GEN >= 7 && !(p.deng && Object.keys(p.deng).length) && this.level() >= SHIP_LEVEL, t: tr('到大漠找鄧林', 'Find the Deng Grove in a desert', '大漠で鄧林を探す'), d: tr('每塊大漠深處有一片鄧林，樹蔭底下白天不掉力；綠洲池邊的沙棠吃了，落水不沉。大漠的白天別穿太厚。', 'Deep in every desert stands a Deng Grove whose shade keeps the sun off your stamina; a shatang from beside an oasis pool keeps you from sinking when overboard. Don’t wear heavy clothes in the desert by day.', '大漠の奥にはそれぞれ鄧林があり、木陰では昼でも力が減らない。オアシスの池のほとりの沙棠を食べれば水に落ちても沈まない。大漠の昼は厚着をしないこと。') },   // v0.9.201
         { id: 'fishlog', help: '垂釣', ok: !!this.count('釣竿') && fish < ACH_FISH.length, t: tr('釣《山海經》的奇魚（' + fish + '／' + ACH_FISH.length + '）', 'Catch the strange fish of the Shanhaijing (' + fish + '/' + ACH_FISH.length + ')', '『山海経』の奇魚を釣る（' + fish + '／' + ACH_FISH.length + '）'), d: tr('何羅、鰼鰼、冉遺、鯥、赤鱬、文鰩、陵魚，各在不同的水裡；見聞錄記著釣過哪幾種。', 'Heluo, xixi, ranyi, lu, red ru, wenyao and lingyu each keep to different waters; the journal records which you have caught.', '何羅・鰼鰼・冉遺・鯥・赤鱬・文鰩・陵魚はそれぞれ別の水にいる。見聞録に釣ったものが記される。') },
         { id: 'farm', help: '五穀', ok: !(this.world.crops && this.world.crops.size), t: tr('種一畦五穀', 'Sow a field of grain', '五穀を一畝まく'), d: tr('拿鋤面向土或草按 E 鋤成田，選中種子按 F 種下；農書（K）寫著什麼節氣種什麼。', 'With a hoe, press E facing earth or grass to make a field, then select seed and press F to sow; the Almanac (K) says what to sow in each season.', '鍬を持って土か草に向いて E で田にし、種を選んで F でまく。農書（K）に、どの節気に何をまくかがある。') },
         { id: 'eagle', help: '鷹', ok: !this.ents.tamed().some(e => e.type === '鷹'), t: tr('馴一隻鷹', 'Tame an eagle', '鷹を一羽なつける'), d: tr('山間有鷹。手持魚面向牠按 F 投魚，馴了就跟著你、替你啄敵對的獸。', 'Eagles live in the hills. Hold a fish, face one and press F to toss it; once tamed it follows you and pecks hostile beasts for you.', '山には鷹がいる。魚を持って向き合い F で投げる。なつけばついてきて、敵の獣をつついてくれる。') }
@@ -7805,6 +8200,7 @@
       const f = p.firsts || (p.firsts = {}), wx = this.wxHere(), day = this.day(), first = (k, n2) => { if (!f[k]) { f[k] = day; this.message(tr('物候冊記下了：' + n2 + '。', 'Noted in your book of seasonal signs: ' + n2 + '.', '物候帳に記した：' + n2 + '。')); } };
       // 五方（v0.9.131 審查報告第 6 項）：只記大陸上的地域——isleOf() 在本島、孤嶼、海上回空；原本用 regionAt()，整張紙都回「最近的地域」，人還站在本島草原就記了雪原、川原
       if (G.GEN >= 3 && DB[w.get(p.x, p.y)].kind !== 'water' && !G.zoneAt(p.x, p.y, this.seed)) { const rg = G.isleOf(p.x, p.y, this.seed), R0 = p.regions || (p.regions = {}); if (rg && rg.name && !R0[rg.name]) { R0[rg.name] = { day, at: this.placeName() }; this.message(tr('見聞錄記下了：頭一回走進' + rg.name + '。', 'Noted in your journal: your first time in ' + tn(rg.name).replace(/^(?!the )/, 'the ') + '.', '見聞録に記した：はじめて' + tn(rg.name) + 'に足を踏み入れた。')); } }   // 到過的地域（v0.9.21）
+      if (G.GEN >= 7 && G.dengAt) { const dl = G.dengAt(p.x, p.y, this.seed); if (dl) this.dengEnter(dl); }   // v0.9.201 走進鄧林
       if (this.northSea(p.x, p.y) && DB[w.get(p.x, p.y)].kind === 'water') { const R0 = p.regions || (p.regions = {}); if (!R0['北冥']) { R0['北冥'] = { day, at: '北冥' }; this.message(tr('見聞錄記下了：到了北冥。', 'Noted in your journal: you reached the Northern Darkness.', '見聞録に記した：北冥に着いた。')); } }
       if (this.southSea(p.x, p.y) && DB[w.get(p.x, p.y)].kind === 'water') { const R0 = p.regions || (p.regions = {}); if (!R0['南冥']) { R0['南冥'] = { day, at: '南冥' }; this.message(tr('見聞錄記下了：到了南冥。', 'Noted in your journal: you reached the Southern Darkness.', '見聞録に記した：南冥に着いた。')); } }   // v0.9.26
       if (wx === 'snow') first('snow', tr('初雪', 'first snow', '初雪')); if (wx === 'thunder' || wx === 'dry') first('thunder', tr('初雷', 'first thunder', '初雷'));
@@ -7990,7 +8386,7 @@
         if (this.toss) {   // v0.9.141 扔：←→ 一個、↑↓ 十個、Home／End 一個與全部，Enter／Y 扔、Esc／N 不扔
           const c = ev.code, st = { ArrowLeft: -1, KeyA: -1, ArrowRight: 1, KeyD: 1, ArrowUp: 10, KeyW: 10, ArrowDown: -10, KeyS: -10 }[c];
           if (st) this.tossStep(st); else if (c === 'Home') this.tossEnd(false); else if (c === 'End') this.tossEnd(true);   // v0.9.145 照種類挑時：↑↓ 換一種，Home／End 這一種不扔／全扔
-          else if (c === 'Enter' || c === 'NumpadEnter' || c === 'KeyY' || c === 'Space') this.tossYes(); else if (c === 'Escape' || c === 'KeyN') this.tossNo();
+          else if (c === 'Enter' || c === 'NumpadEnter' || c === 'KeyY' || c === 'Space') { if (!ev.repeat) this.tossYes(); } else if (c === 'Escape' || c === 'KeyN') this.tossNo();   // v0.9.205 扔要按兩次：按住自動連發的不算
           ev.preventDefault(); return;
         }
         if (this.takeAsk) { if (this.askKey('takeask', ev.code)) { /* 翻頁 */ } else if (ev.code === 'KeyY' || ev.code === 'Enter') { if (!this.pageGuard()) this.takeYes(); } else if (ev.code === 'KeyN' || ev.code === 'Escape') this.takeNo(); ev.preventDefault(); return; }
@@ -8027,6 +8423,7 @@
           if (ev.code !== 'Tab') ev.preventDefault(); return; }
         if (ev.code === 'KeyK') { this.toggleNong(); ev.preventDefault(); return; }   // 農書（v0.9.19）
         if (this.srcOpen && ev.code === 'Escape') { this.srcClose(); ev.preventDefault(); return; }   // v0.9.130 製作欄的小窗先收
+        if (ev.code === 'Escape' && this.mapPick && !$('map').classList.contains('hidden')) { this.mapPickClear(); ev.preventDefault(); return; }   // v0.9.203 選著遁門：Esc 先不遁
         if (ev.code === 'Escape') {
           const open = ['help', 'map', 'journal', 'craft'].filter(id => !$(id).classList.contains('hidden'));
           if (open.length) open.forEach(id => $(id).classList.add('hidden')); else this.togglePause();
@@ -8046,6 +8443,7 @@
           if (ev.code === 'Equal' || ev.code === 'NumpadAdd') { this.zoomMap(1); ev.preventDefault(); } else if (ev.code === 'Minus' || ev.code === 'NumpadSubtract') { this.zoomMap(-1); ev.preventDefault(); }
           else if (DIRS[ev.code]) { const [dx, dy] = DIRS[ev.code]; this.panMap(dx, dy); ev.preventDefault(); }
           else if (ev.code === 'KeyG') { this.toggleGuide(); ev.preventDefault(); }   // 指路（v0.9.8）
+          else if ((ev.code === 'Enter' || ev.code === 'NumpadEnter') && this.mapPick) { this.dunGo(); ev.preventDefault(); }   // v0.9.203 選了一處遁門：Enter 遁
           else if (this.guideOn && /^Digit[1-9]$/.test(ev.code)) { const z = this.nestKnown()[+ev.code[5] - 1]; if (z) this.guideTo(z.id); ev.preventDefault(); }
           return;
         }
@@ -8055,6 +8453,7 @@
         if (SHIP_KEYS[ev.code]) { if (p.sailing) { this.keys.add(ev.code); this.stopWalk(); } ev.preventDefault(); return; }
         if (ev.code === 'Digit7' || ev.code === 'Digit8' || ev.code === 'Digit9') { this.drawGodN(+ev.code[5] - 7); ev.preventDefault(); return; }   // v0.8.19 使用者定：7、8、9 各拿一件神兵（L、P 照舊）
         if (ev.code === 'Backspace' && ev.ctrlKey && ev.shiftKey) { if (!ev.repeat) this.openToss(); ev.preventDefault(); return; }   // v0.9.141 使用者定：扔要三鍵一起按（鍵盤 Ctrl＋Shift＋Backspace；手柄按住 L1 R1 再按 Y）
+        if ((ev.code === 'KeyU' || ev.code === 'Delete') && !ev.ctrlKey && !ev.metaKey && !ev.altKey) { if (!ev.repeat) this.openToss(); ev.preventDefault(); return; }   // v0.9.205 使用者：「請設置一個『扔掉』鍵，觸控和鍵盤和手柄都要有」——U（改得了鍵），Delete 也行；手柄十字鍵 ↓（pad.js）、觸控「扔」鈕（touch.js）都送 U；照舊先問扔多少
         if (ev.code === 'KeyB') { this.cycleHold(); ev.preventDefault(); return; }   // B：船艙換一艘（v0.8.19）   // v0.8.17 使用者定：數字鍵不再選囊；在船上 1 左 2 上 3 下 4 右開船
         switch (ev.code) {
           case 'KeyE': case 'Space': this.keys.add(ev.code); this.pressGather(); break;
@@ -8116,10 +8515,13 @@
       { const cv = $('bigmap'); let drag = null;
         cv.addEventListener('wheel', (ev) => { ev.preventDefault(); this.zoomMap(ev.deltaY < 0 ? 1 : -1); }, { passive: false });
         const P = (ev) => (window.XIEYI_ROT ? XIEYI_ROT.toView(ev.clientX, ev.clientY) : { x: ev.clientX, y: ev.clientY });   // v0.9.131 手機直拿轉成橫向：照畫面的座標拖
-        cv.addEventListener('pointerdown', (ev) => { if (this.mapZoom) { drag = P(ev); cv.setPointerCapture(ev.pointerId); } });
+        let down = null;   // v0.9.203 點（不是拖）一處遁門：問遁不遁
+        cv.addEventListener('pointerdown', (ev) => { down = P(ev); if (this.mapZoom) { drag = P(ev); cv.setPointerCapture(ev.pointerId); } });
         cv.addEventListener('pointermove', (ev) => { if (!drag) return; const v = this.renderer.mapView, q = P(ev), k = cv.width / (cv.clientWidth || cv.getBoundingClientRect().width) / (v ? v.px : 1), dx = Math.round((drag.x - q.x) * k), dy = Math.round((drag.y - q.y) * k);
           if (dx || dy) { const pan = this.mapPan || (this.mapPan = { x: 0, y: 0 }); pan.x += dx; pan.y += dy; drag.x -= dx / k; drag.y -= dy / k; this.renderer.drawBigMap(this, cv); } });
-        const up = () => { drag = null; }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); }
+        cv.addEventListener('pointerup', (ev) => { const q = P(ev); if (down && Math.hypot(q.x - down.x, q.y - down.y) < 8) this.mapClick(q); down = null; drag = null; });
+        cv.addEventListener('pointercancel', () => { down = null; drag = null; }); }
+      $('map-dun-go').addEventListener('click', () => this.dunGo()); $('map-dun-no').addEventListener('click', () => this.mapPickClear());   // v0.9.203
       $('craft-close').addEventListener('click', () => this.toggleCraft());
       $('craft-back').addEventListener('click', (ev) => { ev.stopPropagation(); this.craftReturn(); });   // v0.9.130
       $('craft').addEventListener('click', (ev) => { if (this.srcOpen && !ev.target.closest('#craft-pop')) this.srcClose(); });   // 怎麼得到的小窗：點別處收起
@@ -8247,7 +8649,7 @@
       this.whisperD = U.r4(bd); SFX.whisper(bd, U.clamp((best.x - p.x) / 6, -0.9, 0.9));
     }
     pounceCue(e) {   // 獸撲上來前（entities.js 的 maul 起預警那一刻）：跟字縮一下發紅一樣長，漲到撲的那一刻
-      this.pounceN = (this.pounceN || 0) + 1;
+      this.pounceN = (this.pounceN || 0) + 1; if (this.player.dun) this.dunStop('pounce');   // v0.9.203 被撲：站定遁的散了
       if (window.SFX && SFX.pounceWarn) SFX.pounceWarn(e.type, { pan: U.clamp((e.x - this.player.x) / 4, -0.8, 0.8) });
     }
     candleCue(before, after) {   // 燈帽的蠟燭剩六十息、二十息各響一聲、說一句
@@ -8435,14 +8837,14 @@
           else if (s.fuel !== undefined) sub = s.fuel > 0 ? Math.ceil(s.fuel) + tr('息', 's', '秒') : tr('滅', 'out', '消');
           else if (s.n === '果' && !s.inf) { const age = this.day() - this.fruitDays(s)[0]; sub = '×' + s.c + (age >= FERMENT_NIGHTS - 3 ? tr(' 將醉', ' turning', ' 発酵') : age >= 1 ? ' ' + age + tr('夜', 'd', '夜') : ''); }
           else if (this.aged(s.n) && !s.inf) { const age = this.grainAge(s); sub = '×' + s.c + (age <= GRAIN_NEW ? tr(' 新', ' new', ' 新') : age >= GRAIN_OLD ? tr(' 陳', ' aged', ' 古') : ''); }   // 五穀（v0.9.19）：最陳的那顆是新穀還是陳穀
-          else if (s.q) sub = '×' + s.c + (s.q === 'new' ? tr(' 新', ' new', ' 新') : tr(' 陳', ' aged', ' 古'));
+          else if (s.q) sub = '×' + s.c + (s.q === 'zhi' ? tr(' 炙', ' 炙', ' 炙') : s.q === 'new' ? tr(' 新', ' new', ' 新') : tr(' 陳', ' aged', ' 古'));   // v0.9.206 炙過的標「炙」
           else if (s.store) sub = s.store.length + tr('樣', s.store.length === 1 ? ' kind' : ' kinds', '種');
           else if (s.n === '麻布包') sub = s.inf ? tr('油 ∞', 'fat ∞', '油 ∞') : tr('油 ', 'fat ', '油 ') + (s.oil || 0) + '/' + OIL_PER_BAG;
           el.innerHTML = '<span class="ch' + (s.n.length > 1 ? ' word' : '') + (s.n.length > 2 ? ' long' : '') + '" data-han>' + s.n + '</span><span class="cost">' + sub + '</span>';   // v0.9.82：囊格裡的字照舊是漢字（英文寫在提示裡）
           if (s.dur !== undefined) { const pct = Math.round(100 * s.dur / (it.dur || this.lifeOf(s))); el.classList.add('ringed'); el.innerHTML += '<i class="ring' + (pct <= 25 ? ' low' : '') + '" style="--p:' + pct + '%"></i>'; }   // 耐久：一圈環包著格子
           else if (s.fuel !== undefined) el.innerHTML += '<i class="dur" style="width:' + Math.round(100 * s.fuel / this.hatMax()) + '%"></i>';
-          el.title = EN.on ? this.tipOf(s.n) + (s.n === '果' && !s.inf ? '\n' + this.fruitNote(s) : this.aged(s.n) && !s.inf ? '\n' + this.grainNote(s) : s.q ? '\n' + (s.q === 'new' ? (EN.ja ? '新穀で作った：一食の効き目は三割減' : 'Made with new grain: its meal buff cuts by 30%') : (EN.ja ? '古米で作った：一食の効き目は一割五分減だけ' : 'Made with aged grain: its meal buff cuts only 15%')) : '') + (s.store ? (EN.ja ? '\n中身：' : '\nInside: ') + s.store.map(x => tn(x.n) + (x.inf ? ' ∞' : ' ×' + x.c)).join(EN.ja ? '、' : ', ') : '')
-            : it.flavor + (s.n === '果' && !s.inf ? '\n' + this.fruitNote(s) : this.aged(s.n) && !s.inf ? '\n' + this.grainNote(s) : s.q ? '\n' + (s.q === 'new' ? '新穀做的：這一頓少三成' : '陳穀做的：這一頓只少一成五') : '') + (s.store ? '\n裡面：' + s.store.map(x => x.n + (x.inf ? '∞' : '×' + x.c)).join('、') : '');
+          el.title = EN.on ? this.tipOf(s.n) + (s.n === '果' && !s.inf ? '\n' + this.fruitNote(s) : this.aged(s.n) && !s.inf ? '\n' + this.grainNote(s) : s.q ? '\n' + (s.q === 'zhi' ? (EN.ja ? '炙のいる村のかまどで焼いた：一割多く腹が満ちる' : 'Roasted on a stove in Zhi’s village: fills you a tenth more') : s.q === 'new' ? (EN.ja ? '新穀で作った：一食の効き目は三割減' : 'Made with new grain: its meal buff cuts by 30%') : (EN.ja ? '古米で作った：一食の効き目は一割五分減だけ' : 'Made with aged grain: its meal buff cuts only 15%')) : '') + (s.store ? (EN.ja ? '\n中身：' : '\nInside: ') + s.store.map(x => tn(x.n) + (x.inf ? ' ∞' : ' ×' + x.c)).join(EN.ja ? '、' : ', ') : '')
+            : it.flavor + (s.n === '果' && !s.inf ? '\n' + this.fruitNote(s) : this.aged(s.n) && !s.inf ? '\n' + this.grainNote(s) : s.q ? '\n' + (s.q === 'zhi' ? '有炙的村裡的灶上烤的：飽多一成' : s.q === 'new' ? '新穀做的：這一頓少三成' : '陳穀做的：這一頓只少一成五') : '') + (s.store ? '\n裡面：' + s.store.map(x => x.n + (x.inf ? '∞' : '×' + x.c)).join('、') : '');
         }
         el.addEventListener('mousedown', (ev) => { ev.stopPropagation(); if (!s) return; if (this.isTool(s.n) && this.equipFromBag(i)) return; p.sel = i; this.stats.picked = (this.stats.picked || 0) + 1; p.holdSel = -1; this.holdSig = ''; this.buildBag(); });
         bar.appendChild(el);
@@ -8498,7 +8900,7 @@
     placeNext() {   // v0.9.147「下一步」鈕放在正上方、狀態列底下（狀態列靠右、字長時橫過正中）；toasts 跟著往下讓。用 offset 算，手機轉橫（html.rot）也照轉之前的座標
       const now = performance.now(); if (this.nextAt && now - this.nextAt < 400) return; this.nextAt = now;
       const st = $('status'), tr0 = $('topright'), bn = $('btn-next'); if (!st || !tr0) return;
-      let y = Math.round(tr0.offsetTop + st.offsetTop + st.offsetHeight + 6), x = 0;
+      let y = Math.round((st.style.position === 'fixed' ? st.offsetTop : tr0.offsetTop + st.offsetTop) + st.offsetHeight + 6), x = 0;   // v0.9.205 玩家在調整介面挪過、拉過邊的狀態列是 fixed，offsetTop 已經是版面上的位置，不再加右上那一列的
       // v0.9.148（審查⑲）窄的畫面（直拿、視窗不到約 540 寬）：正中那一段碰到五條就往右讓、碰到經珠就往下讓（量法照 placeBars，轉橫照轉之前的座標）
       if (bn && bn.getClientRects().length) {
         const rot = document.documentElement.classList.contains('rot'), W = window.innerWidth, Wl = rot ? window.innerHeight : W;
@@ -8639,18 +9041,18 @@
       return '<b>' + this.day() + '日目</b> <span class="cal" title="' + CAL.longLabel(d0) + '">' + CAL.label(d0) + (fe ? ' · <b class="fest">' + tn(G.FESTS[fe].name) + '</b>' : '') + '</span> &nbsp;' + this.shichen() + this.skyBit('ja', nn) + ' &nbsp;·&nbsp; ' + w.tideName() + ' &nbsp;·&nbsp; '
         + (p.sailing ? '船上 · ' + (this.zoneName() ? tn(this.zoneName()) + ' · ' : '') + (p.ship ? tn(p.ship.kind) + ' ' + Math.round(p.ship.hp) + '/' + this.shipMax(p.ship) : '') + (this.shipWarded() ? ' · 船首に' + tn(this.shipSkullName()) + '、あと ' + this.wardDays() + ' 日' : '')
           : p.swimming ? '<b style="color:#b4392a">水中 · 残り ' + Math.ceil(p.swimT) + ' 秒</b>' : this.placeName() + this.roomLabel() + this.shelterMark())
-        + (this.peaceDays() ? ' &nbsp;·&nbsp; <span class="dim">亀卜 · 魄の出ない日 ' + this.peaceDays() + ' 日</span>' : '')
-        + (meal ? ' &nbsp;·&nbsp; <span class="dim" title="' + esc(meal.jaText || meal.enText || '') + '">食 · ' + tn(meal.dish) + '</span>' : '')
-        + ' &nbsp;·&nbsp; <span class="dim">(' + p.x + ', ' + p.y + ') · ' + tn(this.diff.name) + '</span>';
+        + (this.peaceDays() ? '<span class="st-x"> &nbsp;·&nbsp; <span class="dim">亀卜 · 魄の出ない日 ' + this.peaceDays() + ' 日</span></span>' : '')
+        + (meal ? '<span class="st-x"> &nbsp;·&nbsp; <span class="dim" title="' + esc(meal.jaText || meal.enText || '') + '">食 · ' + tn(meal.dish) + '</span></span>' : '')
+        + '<span class="st-x"> &nbsp;·&nbsp; <span class="dim">(' + p.x + ', ' + p.y + ') · ' + tn(this.diff.name) + '</span></span>';   // v0.9.200 st-x：精簡介面（樣子二）不寫這幾段
     }
     statusEn(d0, nn) {   // 狀態列的英文（v0.9.82）：照中文那一行的順序寫
       const p = this.player, w = this.world, fe = CAL.festival(d0), meal = this.mealOn() ? G.MEALS[p.meal.k] : null;
       return '<b>Day ' + this.day() + '</b> <span class="cal" title="' + CAL.longLabel(d0) + '">' + CAL.label(d0) + (fe ? ' · <b class="fest">' + tn(G.FESTS[fe].name) + '</b>' : '') + '</span> &nbsp;' + this.shichen() + this.skyBit('en', nn) + ' &nbsp;·&nbsp; ' + w.tideName() + ' &nbsp;·&nbsp; '
         + (p.sailing ? 'aboard · ' + (this.zoneName() ? tn(this.zoneName()) + ' · ' : '') + (p.ship ? tn(p.ship.kind) + ' ' + Math.round(p.ship.hp) + '/' + this.shipMax(p.ship) : '') + (this.shipWarded() ? ' · ' + tn(this.shipSkullName()) + ' at the prow, ' + this.wardDays() + 'd' : '')
           : p.swimming ? '<b style="color:#b4392a">in the water · ' + EN.pl(Math.ceil(p.swimT), 'second') + ' left</b>' : this.placeName() + this.roomLabel() + this.shelterMark())
-        + (this.peaceDays() ? ' &nbsp;·&nbsp; <span class="dim">shell oracle · ' + EN.pl(this.peaceDays(), 'day') + ' without wraiths</span>' : '')
-        + (meal ? ' &nbsp;·&nbsp; <span class="dim" title="' + esc(meal.enText || '') + '">meal · ' + tn(meal.dish) + '</span>' : '')
-        + ' &nbsp;·&nbsp; <span class="dim">(' + p.x + ', ' + p.y + ') · ' + tn(this.diff.name) + '</span>';
+        + (this.peaceDays() ? '<span class="st-x"> &nbsp;·&nbsp; <span class="dim">shell oracle · ' + EN.pl(this.peaceDays(), 'day') + ' without wraiths</span></span>' : '')
+        + (meal ? '<span class="st-x"> &nbsp;·&nbsp; <span class="dim" title="' + esc(meal.enText || '') + '">meal · ' + tn(meal.dish) + '</span></span>' : '')
+        + '<span class="st-x"> &nbsp;·&nbsp; <span class="dim">(' + p.x + ', ' + p.y + ') · ' + tn(this.diff.name) + '</span></span>';   // v0.9.200 st-x：精簡介面（樣子二）不寫這幾段
     }
     updateHUD() {
       const p = this.player, w = this.world, t = this.facing();
@@ -8661,7 +9063,7 @@
       const ws = (this.totemOn() ? 1 : 0) + (this.totemReady() ? 1 : 0) + '|' + (hat ? Math.ceil(hat.fuel / 10) : '') + '|' + Math.round(this.takenMult() * 1000) + '|' + Math.round(this.dmgMult() * 1000) + '|' + Math.round(this.ironSpeed() * 1000) + '|' + this.wornList().map(s => this.effDays(s)).join(',');
       if (ws !== this.wornSig) { this.wornSig = ws; this.barSig = ''; }
       if (this.barSig === '') this.buildBag();
-      const sig = [this.wakeK(), Math.floor(this.wakeDays()), Math.round(p.hp), Math.round(p.food), Math.round(p.warm), Math.round(p.sta), p.staMax, Math.round(p.hpMax), Math.round(p.san), this.shichen(), p.x, p.y, w.get(p.x, p.y), this.daylight() > 0.5, this.day(), w.tideName(), p.sailing, this.peaceDays(), this.weatherLabel(), p.ship ? Math.round(p.ship.hp) + ':' + this.wardDays() : '', p.swimming ? Math.ceil(p.swimT) + ':' + this.count('木板') + ':' + (p.deploy ? Math.ceil(p.deploy.t) : '') : '', Math.ceil(p.heatT || 0)].join('|');
+      const sig = [this.shuN || 0, this.mealOn('沙棠') ? 1 : 0, this.wakeK(), Math.floor(this.wakeDays()), Math.round(p.hp), Math.round(p.food), Math.round(p.warm), Math.round(p.sta), p.staMax, Math.round(p.hpMax), Math.round(p.san), this.shichen(), p.x, p.y, w.get(p.x, p.y), this.daylight() > 0.5, this.day(), w.tideName(), p.sailing, this.peaceDays(), this.weatherLabel(), p.ship ? Math.round(p.ship.hp) + ':' + this.wardDays() : '', p.swimming ? Math.ceil(p.swimT) + ':' + this.count('木板') + ':' + (p.deploy ? Math.ceil(p.deploy.t) : '') : '', Math.ceil(p.heatT || 0)].join('|');
       // 夥伴：右邊一隻一隻，命與力直條
       const comps = this.ents.tamed(), csig = comps.map(e => e.type + Math.round(e.hp) + '/' + Math.round(e.sta)).join(',');
       if (csig !== this.compSig) {
@@ -8675,7 +9077,7 @@
       if (sig !== this.hudSig) {
         this.hudSig = sig;
         const db = $('debuffs');   // 右下：溺水倒數，紅框閃（v0.8.2）
-        if (p.swimming) { db.classList.remove('hidden'); db.innerHTML = tr('<b>溺</b><span>還有 ' + Math.ceil(p.swimT) + ' 息</span>', '<b>Drowning</b><span>' + EN.pl(Math.ceil(p.swimT), 'second') + ' left</span>', '<b>溺</b><span>残り ' + Math.ceil(p.swimT) + ' 秒</span>') + (p.deploy ? tr('<small class="deploy">放' + p.deploy.n + '下水 · 還要 ' + Math.ceil(p.deploy.t) + ' 息</small>', '<small class="deploy">launching the ' + tn(p.deploy.n) + ' · ' + EN.pl(Math.ceil(p.deploy.t), 'second') + ' more</small>', '<small class="deploy">' + tn(p.deploy.n) + 'を水に下ろす · あと ' + Math.ceil(p.deploy.t) + ' 秒</small>') : '') + (this.has('木板') ? tr('<small>木板 ×' + this.count('木板') + '（+' + this.count('木板') * PLANK_SWIM + ' 息）</small>', '<small>planks ×' + this.count('木板') + ' (+' + this.count('木板') * PLANK_SWIM + ' seconds)</small>', '<small>板 ×' + this.count('木板') + '（+' + this.count('木板') * PLANK_SWIM + ' 秒）</small>') : '') + (p.azure ? tr('<small>水性：慢四分之一、苦頭減半</small>', '<small>seamanship: a quarter slower, half the toll</small>', '<small>水練：四分の一遅く、苦しさは半分</small>') : ''); }
+        if (p.swimming) { db.classList.remove('hidden'); db.innerHTML = tr('<b>溺</b><span>還有 ' + Math.ceil(p.swimT) + ' 息</span>', '<b>Drowning</b><span>' + EN.pl(Math.ceil(p.swimT), 'second') + ' left</span>', '<b>溺</b><span>残り ' + Math.ceil(p.swimT) + ' 秒</span>') + (this.mealOn('沙棠') ? tr('<small>沙棠那一頓：不沉，倒數停著</small>', '<small>shatang meal: you cannot sink; the countdown is stopped</small>', '<small>沙棠の一食：沈まず、残りは止まっている</small>') : '') + (p.deploy ? tr('<small class="deploy">放' + p.deploy.n + '下水 · 還要 ' + Math.ceil(p.deploy.t) + ' 息</small>', '<small class="deploy">launching the ' + tn(p.deploy.n) + ' · ' + EN.pl(Math.ceil(p.deploy.t), 'second') + ' more</small>', '<small class="deploy">' + tn(p.deploy.n) + 'を水に下ろす · あと ' + Math.ceil(p.deploy.t) + ' 秒</small>') : '') + (this.has('木板') ? tr('<small>木板 ×' + this.count('木板') + '（+' + this.count('木板') * PLANK_SWIM + ' 息）</small>', '<small>planks ×' + this.count('木板') + ' (+' + this.count('木板') * PLANK_SWIM + ' seconds)</small>', '<small>板 ×' + this.count('木板') + '（+' + this.count('木板') * PLANK_SWIM + ' 秒）</small>') : '') + (p.azure ? tr('<small>水性：慢四分之一、苦頭減半</small>', '<small>seamanship: a quarter slower, half the toll</small>', '<small>水練：四分の一遅く、苦しさは半分</small>') : ''); }
         else if (this.wakeK()) { const k = this.wakeK(); db.classList.remove('hidden'); db.classList.add('tired'); db.innerHTML = tr('<b>倦</b><span>醒著第' + CAL.cn(Math.floor(this.wakeDays()) + 1) + '日 · 罰 ' + k + ' 倍</span><small>力回慢 ' + Math.round(WAKE_STA * k * 100) + '% · 愜意漸掉 · 會打盹</small><small>夜裡睡一覺就好' + (this.wakeSlow() ? (p.trial ? '（試煉中只算四成）' : '（戰中只算四成）') : '') + '</small>', '<b>Weary</b><span>awake for ' + EN.pl(Math.floor(this.wakeDays()) + 1, 'day') + ' · penalty ×' + k + '</span><small>stamina ' + Math.round(WAKE_STA * k * 100) + '% slower · ease drains · you will doze</small><small>one night’s sleep fixes it' + (this.wakeSlow() ? (p.trial ? ' (time awake counts only 40% in a trial)' : ' (time awake counts only 40% in a fight)') : '') + '</small>', '<b>倦</b><span>起きて' + (Math.floor(this.wakeDays()) + 1) + '日目 · 罰 ' + k + ' 倍</span><small>力の回復が ' + Math.round(WAKE_STA * k * 100) + '% 遅い · 愜意がじわじわ減る · うたた寝する</small><small>夜にひと眠りすれば治る' + (this.wakeSlow() ? (p.trial ? '（試練中は四割しか数えない）' : '（戦闘中は四割しか数えない）') : '') + '</small>'); db.title = this.wakeText(k); }   // 不寐（v0.9.59）
         else if (!db.classList.contains('hidden')) db.classList.add('hidden');
         if (p.swimming || !this.wakeK()) { db.classList.remove('tired'); db.removeAttribute('title'); }
@@ -8684,11 +9086,11 @@
         for (const [k, , v] of this.vitalFracs()) { const el = $(k + 'fill').parentNode; el.classList.toggle('warn', v < WARN_LIGHT); el.classList.toggle('low', v < WARN_POP); }   // 不到五成亮燈，不到四分之一轉紅
         const VL = EN.ja ? ['命', '飽', '暖', '力', '愜', '熱 '] : EN.on ? ['HP', 'Food', 'Warm', 'Stam', 'Ease', 'heat '] : ['命', '飽', '暖', '力', '愜', '熱 '];   // v0.9.94 日文照漢字   // v0.9.82 英文的數值條
         const VT = (i, v, mx) => VL[i] + (Math.round(mx) !== 100 ? '<small class="vmax">(' + Math.round(mx) + ')</small>' : '') + '<br><span class="vn">' + Math.round(v) + '</span>';   // v0.9.150 使用者定：上限不是一百時第一行寫上限「力(115)」、第二行是現在的數；浮條照現在÷上限、刻度照舊四段。v0.9.186 數包在 .vn 裡（觸控五維直排時跟名字同一行、固定三位寬）
-        $('hplabel').innerHTML = VT(0, p.hp, p.hpMax); $('foodlabel').innerHTML = VT(1, p.food, 100); $('warmlabel').innerHTML = VT(2, p.warm, 100) + (p.heatT > 0 ? '<small>' + VL[5] + Math.ceil(p.heatT) + '</small>' : ''); $('stalabel').innerHTML = VT(3, p.sta, p.staMax); $('sanlabel').innerHTML = VT(4, p.san, 100);
+        $('hplabel').innerHTML = VT(0, p.hp, p.hpMax); $('foodlabel').innerHTML = VT(1, p.food, 100); $('warmlabel').innerHTML = VT(2, p.warm, 100) + (p.heatT > 0 ? '<small>' + VL[5] + Math.ceil(p.heatT) + '</small>' : ''); $('stalabel').innerHTML = VT(3, p.sta, p.staMax) + (this.shuN ? '<small>' + tr('暑', 'hot', '暑') + '</small>' : ''); $('sanlabel').innerHTML = VT(4, p.san, 100);
         this.placeWorn();
         const nn = this.nightNo();
         const d0 = this.day() - 1;   // v0.9.16 曆法：月日與節氣，候名放在指著時的提示裡
-        if (EN.ja) $('status').innerHTML = this.statusJa(d0, nn); else if (EN.on) $('status').innerHTML = this.statusEn(d0, nn); else $('status').innerHTML = '<b>第 ' + this.day() + ' 日</b> <span class="cal" title="' + CAL.longLabel(d0) + '">' + CAL.label(d0) + (CAL.festival(d0) ? ' · <b class="fest">' + G.FESTS[CAL.festival(d0)].name + '</b>' : '') + '</span> &nbsp;' + this.shichen() + this.skyBit('zh', nn) + ' &nbsp;·&nbsp; ' + w.tideName() + ' &nbsp;·&nbsp; ' + (p.sailing ? '船上 · ' + (this.zoneName() ? this.zoneName() + ' · ' : '') + (p.ship ? p.ship.kind + ' ' + Math.round(p.ship.hp) + '/' + this.shipMax(p.ship) : '') + (this.shipWarded() ? ' · 船頭' + this.shipSkullName() + ' ' + this.wardDays() + ' 日' : '') : p.swimming ? '<b style="color:#b4392a">落水 · 還有 ' + Math.ceil(p.swimT) + ' 息</b>' : this.placeName() + this.roomLabel() + this.shelterMark()) + (this.peaceDays() ? ' &nbsp;·&nbsp; <span class="dim">龜卜 · ' + this.peaceDays() + ' 日無魄</span>' : '') + (this.mealOn() ? ' &nbsp;·&nbsp; <span class="dim" title="' + G.MEALS[p.meal.k].text + '">食 · ' + G.MEALS[p.meal.k].dish + '</span>' : '') + ' &nbsp;·&nbsp; <span class="dim">(' + p.x + ', ' + p.y + ') · ' + this.diff.name + '</span>';
+        if (EN.ja) $('status').innerHTML = this.statusJa(d0, nn); else if (EN.on) $('status').innerHTML = this.statusEn(d0, nn); else $('status').innerHTML = '<b>第 ' + this.day() + ' 日</b> <span class="cal" title="' + CAL.longLabel(d0) + '">' + CAL.label(d0) + (CAL.festival(d0) ? ' · <b class="fest">' + G.FESTS[CAL.festival(d0)].name + '</b>' : '') + '</span> &nbsp;' + this.shichen() + this.skyBit('zh', nn) + ' &nbsp;·&nbsp; ' + w.tideName() + ' &nbsp;·&nbsp; ' + (p.sailing ? '船上 · ' + (this.zoneName() ? this.zoneName() + ' · ' : '') + (p.ship ? p.ship.kind + ' ' + Math.round(p.ship.hp) + '/' + this.shipMax(p.ship) : '') + (this.shipWarded() ? ' · 船頭' + this.shipSkullName() + ' ' + this.wardDays() + ' 日' : '') : p.swimming ? '<b style="color:#b4392a">落水 · 還有 ' + Math.ceil(p.swimT) + ' 息</b>' : this.placeName() + this.roomLabel() + this.shelterMark()) + (this.peaceDays() ? '<span class="st-x"> &nbsp;·&nbsp; <span class="dim">龜卜 · ' + this.peaceDays() + ' 日無魄</span></span>' : '') + (this.mealOn() ? '<span class="st-x"> &nbsp;·&nbsp; <span class="dim" title="' + G.MEALS[p.meal.k].text + '">食 · ' + G.MEALS[p.meal.k].dish + '</span></span>' : '') + '<span class="st-x"> &nbsp;·&nbsp; <span class="dim">(' + p.x + ', ' + p.y + ') · ' + this.diff.name + '</span></span>';   // v0.9.200 st-x：精簡介面（樣子二）不寫這幾段
       }
       const lv = this.level(), daysLeft = p.decayAt ? Math.max(1, Math.ceil((p.decayAt - w.time) / DAY - 1e-6)) : 0;
       const cs = p.cour + '|' + lv + '|' + daysLeft + '|' + (this.hasGod() ? 1 : 0) + '|' + (p.azure ? 1 : 0) + (p.bai ? 1 : 0) + (p.zhu ? 1 : 0) + '|' + BEADS.map(id => this.beadOf(id)).join(',') + '|' + Object.keys(p.bosses || {}).join(',') + '|' + this.buffLayers() + '|' + (p.trial ? p.trial.id : '');
@@ -8738,6 +9140,7 @@
       else if (e && e.type === '狸') s = e.tame ? (e.home ? tr('你的狸（守著田）· 手持魚按 <kbd>F</kbd> 餵，牠就跟你走', 'Your wildcat (guarding the field) · hold a fish and press <kbd>F</kbd> to feed it, and it follows you', 'あなたの山猫（畑を守っている）· 魚を持って <kbd>F</kbd> で餌をやると、ついてくる') : tr('你的狸（跟著你）· 帶到自己種的田邊，牠就留下來守著', 'Your wildcat (following you) · lead it to a field you sowed and it stays to guard it', 'あなたの山猫（ついてきている）· 自分で蒔いた畑のそばへ連れていけば、そこに残って守る')) : tr('狸（見人就躲）', 'Wildcat (shy of people)', '山猫（人を見ると隠れる）') + (hs && hs.n === '魚' ? tr(' · <kbd>F</kbd> 投魚（一半機會跟你走）', ' · <kbd>F</kbd> toss it a fish (even odds it follows you)', ' · <kbd>F</kbd> 魚を投げる（半々の確率でついてくる）') : tr(' · 手持魚按 F 投一條', ' · hold a fish and press F to toss it one', ' · 魚を持って F で一匹投げる'));   // v0.9.19
       else if (e && e.type === '字') s = tr('字民「字」 · 村裡的第一個字民。<kbd>E</kbd> 說話', 'Zi (<span data-han>字</span>), the first of the Zi folk in the village · <kbd>E</kbd> talk', '字民「字」 · 村で最初の字民。<kbd>E</kbd> 話す');
       else if (e && e.type === '守') s = tr('字民「守」 · 夜裡替村子守夜。<kbd>E</kbd> 說話', 'Shou (<span data-han>守</span>), who keeps the night watch for the village · <kbd>E</kbd> talk', '字民「守」 · 村の夜番。<kbd>E</kbd> 話す');   // v0.9.195
+      else if (e && e.type === '信') s = tr('字民「信」 · 村裡有事捎話給你，每三天帶回一則傳聞。<kbd>E</kbd> 說話', 'Xin (<span data-han>信</span>), who sends word from the village and brings back rumours · <kbd>E</kbd> talk', '字民「信」 · 村の知らせとうわさを運ぶ。<kbd>E</kbd> 話す');   // v0.9.204
       else if (e && e.type === '鮫') s = tr('鮫人 · 坐在水裡織東西。<kbd>E</kbd> 說話（她不是敵人）', 'A jiaoren, weaving where she sits in the water · <kbd>E</kbd> talk (she is no enemy)', '鮫人 · 水の中に座って何かを織っている。<kbd>E</kbd> 話す（敵ではない）');
       else if (e && e.type === '魄') s = tr('魄 · 無形。身上的光只逼得退；燈、火、旺灶三格內才煙滅', 'Wraith · formless. Light you carry only drives it back; within 3 tiles of a lamp, fire or blazing stove it burns away', '魄 · 形がない。身に着けた光では退けるだけ。灯、火、強いかまどの三マス以内でなければ消えない');
       else if (e && e.type === '鷹') s = tr('鷹', 'Eagle', '鷹') + (e.tame ? tr('（你的 · 命 ' + Math.round(e.hp) + ' 力 ' + Math.round(e.sta) + '）', ' (yours · HP ' + Math.round(e.hp) + ', stamina ' + Math.round(e.sta) + ')', '（あなたの · 命 ' + Math.round(e.hp) + ' 力 ' + Math.round(e.sta) + '）') : e.angry ? tr('（怒）', ' (angry)', '（怒）') : tr('（半友好）', ' (wary)', '（警戒）')) + (hs && hs.n === '魚' ? ' · <kbd>F</kbd> ' + (e.tame ? tr('餵魚（力 +40）', 'feed it a fish (stamina +40)', '魚をやる（力 +40）') : tr('投魚馴服（' + Math.round(this.tameChance() * 100) + '%）', 'toss a fish to tame it (' + Math.round(this.tameChance() * 100) + '%)', '魚を投げて手なずける（' + Math.round(this.tameChance() * 100) + '%）')) : tr(' · 手持魚按 F ' + (e.tame ? '餵' : '馴'), ' · hold a fish and press F to ' + (e.tame ? 'feed' : 'tame'), ' · 魚を持って F で' + (e.tame ? '餌をやる' : '手なずける'))) + tr(' · <kbd>E</kbd> 攻擊', ' · <kbd>E</kbd> attack', ' · <kbd>E</kbd> 攻撃');
@@ -8746,10 +9149,10 @@
       else if (ch === '碑') s = tr('一塊古碑 · <kbd>E</kbd> 讀碑', 'An old stele · <kbd>E</kbd> read it', '古い石碑 · <kbd>E</kbd> 読む');
       else if (ch === '罅') s = this.ch2 && this.ch2.severed && this.ch2.severed() ? tr('天柱下的地縫 · 縫邊的地維斷了，下不去', 'The rift beneath the Pillar of Heaven · the cord at its edge is cut; there is no way down', '天柱の下の裂け目 · 縁の地維は切れて、下りられない') : tr('天柱下的地縫 · 另一截地維垂在縫裡', 'The rift beneath the Pillar of Heaven · the other length of the cord hangs inside', '天柱の下の裂け目 · もう一本の地維が垂れている');   // v0.9.168
       else if (ch === '樁') s = tr('天柱的斷樁', 'The stump of the Pillar of Heaven', '天柱の折れ株');   // v0.9.168
-      else if (ch === '亭') s = tr('惜字亭', 'Pavilion of Cherished Words', '惜字亭') + ' · <kbd>E</kbd> ' + ((p.bosses || {})['共工'] && !p.redeemed ? tr('還願、傳送', 'fulfil your vow, travel', '願ほどき、転送') : p.wish ? tr('看看、傳送', 'look, travel', '眺める、転送') : tr('許願、傳送', 'make a vow, travel', '願をかける、転送'));
-      else if (ch === '桑' || ch === '若' || ch === '建') s = tr({ '桑': '扶桑', '若': '若木', '建': '建木' }[ch] + '（傳送點）· <kbd>E</kbd> 寫一個地名', { '桑': 'Fusang', '若': 'Ruomu', '建': 'Jianmu' }[ch] + ' (waypoint tree) · <kbd>E</kbd> write a place name', { '桑': '扶桑', '若': '若木', '建': '建木' }[ch] + '（転送点）· <kbd>E</kbd> 地名を一つ書く');
+      else if (ch === '亭') s = tr('惜字亭', 'Pavilion of Cherished Words', '惜字亭') + ' · <kbd>E</kbd> ' + ((p.bosses || {})['共工'] && !p.redeemed ? tr('還願、遁', 'fulfil your vow, travel', '願ほどき、遁') : p.wish ? tr('看看、遁', 'look, travel', '眺める、遁') : tr('許願、遁', 'make a vow, travel', '願をかける、遁'));
+      else if (ch === '桑' || ch === '若' || ch === '建' || (ch === '津' && G.GEN >= 8)) s = tr({ '桑': '扶桑', '若': '若木', '建': '建木', '津': '海津' }[ch] + '（遁門）· <kbd>E</kbd> 寫一個地名', { '桑': 'Fusang', '若': 'Ruomu', '建': 'Jianmu', '津': 'Sea ford' }[ch] + ' (waygate) · <kbd>E</kbd> write a place name', { '桑': '扶桑', '若': '若木', '建': '建木', '津': '海津' }[ch] + '（遁門）· <kbd>E</kbd> 地名を一つ書く');   // v0.9.203 岸邊的海津也是
       else if (ch === '包') { const left = this.purseLeft(t.x, t.y); s = tr('落下的荷包', 'Dropped purse', '落ちた巾着') + (left !== null ? tr('（最早的那份' + (left > 1 ? '還剩 ' + left + ' 日，連今日' : '今日過完就沒了') + '）', ' (the oldest share ' + (left > 1 ? 'lasts ' + left + ' days, counting today' : 'is gone after today') + ')', '（いちばん古い分は' + (left > 1 ? '今日を入れてあと ' + left + ' 日' : '今日が終わると消える') + '）') : '') + tr(' · <kbd>E</kbd> 打開', ' · <kbd>E</kbd> open', ' · <kbd>E</kbd> 開ける'); }
-      else if (ch === '囊') s = tr('小囊（', 'Small bag (', '小袋（') + (w.bags.get(U.key(t.x, t.y)) || []).map(it => tn(it.n) + (it.q ? (it.q === 'new' ? tr('（新）', ' (new)', '（新）') : tr('（陳）', ' (aged)', '（古）')) : '') + (it.c > 1 ? '×' + it.c : '')).join(tr('、', ', ', '、')) + tr('） · <kbd>E</kbd> 取', ') · <kbd>E</kbd> take', '） · <kbd>E</kbd> 取る');
+      else if (ch === '囊') s = tr('小囊（', 'Small bag (', '小袋（') + (w.bags.get(U.key(t.x, t.y)) || []).map(it => tn(it.n) + (it.q ? (it.q === 'zhi' ? tr('（炙）', ' (炙)', '（炙）') : it.q === 'new' ? tr('（新）', ' (new)', '（新）') : tr('（陳）', ' (aged)', '（古）')) : '') + (it.c > 1 ? '×' + it.c : '')).join(tr('、', ', ', '、')) + tr('） · <kbd>E</kbd> 取', ') · <kbd>E</kbd> take', '） · <kbd>E</kbd> 取る');
       else if (d.net) { const rec = w.netAt(t.x, t.y), f = rec ? w.netFish(rec, w.time) : 0, r = w.netRule(d.net, rec && rec.tidal), max = w.netDur(d.net), torn = rec && rec.dur <= 0; s = (d.net === 1 ? tr('小網', 'Small set net', '小さな仕掛け網') : d.net === 2 ? tr('中網', 'Medium set net', '中くらいの仕掛け網') : tr('大網', 'Large set net', '大きな仕掛け網')) + (rec && rec.tidal ? tr('（灘上）', ' (on the flats)', '（干潟）') : '') + tr(' · 魚 ', ' · fish ', ' · 魚 ') + f + '/' + r.cap + (torn ? tr('（<b>破了</b>，不進魚）', ' (<b>torn</b>, catches nothing)', '（<b>破れている</b>、魚は入らない）') : tr('（' + r.every + ' 息一條）', ' (one every ' + r.every + ' seconds)', '（' + r.every + ' 秒に一匹）')) + (rec ? tr(' · 耐 ', ' · durability ', ' · 耐 ') + rec.dur + '/' + max : '') + (f ? tr(' · <kbd>E</kbd> 取魚', ' · <kbd>E</kbd> take the fish', ' · <kbd>E</kbd> 魚を取る') : tr(' · <kbd>E</kbd> 收回', ' · <kbd>E</kbd> pull it in', ' · <kbd>E</kbd> 引き上げる')) + (rec && rec.dur < max ? tr(' · <kbd>F</kbd> 加固（棉麻各 ' + this.mendCost(rec) + '）', ' · <kbd>F</kbd> mend (' + this.mendCost(rec) + ' each of cotton and hemp)', ' · <kbd>F</kbd> 補強（綿と麻を各 ' + this.mendCost(rec) + '）') : ''); }
       else if (ch === '漁') s = tr('魚梁 · <kbd>E</kbd> 取魚', 'Fish weir · <kbd>E</kbd> take the fish', '魚梁 · <kbd>E</kbd> 魚を取る') + (w.time < (w.weirs.get(U.key(t.x, t.y)) || 0) ? tr('（魚還沒來）', ' (no fish yet)', '（魚はまだ来ていない）') : '');
       else if (ch === '門') s = tr('門 · <kbd>E</kbd> 問路、拆下', 'Door · <kbd>E</kbd> ask the way, take it down', '扉 · <kbd>E</kbd> 道を訊く、取り外す');
@@ -8857,6 +9260,7 @@
       let done = false; const fin = (fast) => { if (done) return; done = true; clearTimeout(tm); el.classList.add('out'); if (fast) el.classList.add('fast'); setTimeout(() => { el.remove(); this.achShowing = false; this.achNext(); }, fast ? 300 : 500); };
       const tm = setTimeout(() => fin(false), a ? ACH_POP_MS : ACH_POP_MS + 2000), shut = (ev) => { ev.preventDefault(); ev.stopPropagation(); fin(true); };   // v0.9.199 成就小籤也點一下就收（排著的下一個接著跳）
       el.addEventListener('pointerdown', shut); el.addEventListener('click', shut);
+      el._born = performance.now(); el._shut = () => fin(true);   // v0.9.200 手柄 B 收得掉（padShut()）
     }
     achWait(x) {   // v0.9.193 觸控上題字還在畫面上時，成就晚一點跳（最多等 ACH_WAIT_MS）：手機畫面小，大的題字、名籤、紙籤加上成就一起跳，怎麼擺都會蓋到別的（使用者：「下一版修提示重疊」）
       const ev = (this.marks || []).filter(m => m.k === 'event' && !m.gone);
@@ -8910,6 +9314,7 @@
       for (const t of cut) { t.classList.add('out'); setTimeout(() => t.remove(), 600); }
       const gone = () => { if (el.classList.contains('out')) return; el.classList.add('out'); setTimeout(() => el.remove(), 600); }, shut = (ev) => { ev.preventDefault(); ev.stopPropagation(); el.classList.add('fast'); gone(); };   // v0.9.199 正上方的提示也點一下就收
       el.addEventListener('pointerdown', shut); el.addEventListener('click', shut);
+      el._born = performance.now(); el._shut = () => { el.classList.add('fast'); gone(); };   // v0.9.200 手柄 B 收得掉（padShut()）
       setTimeout(gone, ms || 4500);
       return el;
     }
@@ -8971,6 +9376,14 @@
       if (k === 'slip' && !m.tel) { const own = L.filter(q => q.k === 'slip' && !q.tel && !q.gone); for (const q of own.slice(0, Math.max(0, own.length - SLIP_MAX))) this.unmark(q, true); }   // 身旁最多疊 SLIP_MAX 張：最舊的先淡掉
       m.left = m.ms; m.born = performance.now(); this.markSize(m); this.tickMarks(true);   // 留多久照遊戲走的時間算：暫停、開著讀物或面板時不倒數（停著時連畫面也停）
       return el;
+    }
+    padShut() {   // v0.9.200 使用者（〈二百七十七〉的缺口「手柄收不掉提示」：「2要」）：手柄 B 先收浮在畫面上的提示——紙籤、名籤、題字、正上方的提示、成就小籤，
+      //   一次收一張、收最新的（剛看到它跳出來，按一下就是它；連按往舊的收）；跳出來不到 PAD_SHUT_AGE 的不算。收了回 true（pad.js 就不開指令盤）
+      const now = performance.now(), L = [];
+      for (const m of this.marks || []) if (!m.gone && m.el.isConnected && m.el.getClientRects().length) L.push([m.born || 0, () => this.unmark(m, true)]);
+      for (const el of document.querySelectorAll('#toasts .toast:not(.out), #achpops .achpop:not(.out)')) if (el._shut && el.getClientRects().length) L.push([el._born || 0, el._shut]);
+      const ok = L.filter(x => now - x[0] >= PAD_SHUT_AGE).sort((a, b) => b[0] - a[0]);
+      if (!ok.length) return false; ok[0][1](); return true;
     }
     unmark(m, fast) {
       if (!m || m.gone) return; m.gone = true;
@@ -9219,7 +9632,7 @@
       if (p.fight) { const e = this.bossEnt(); if (e) Object.assign(p.fight, { hp: Math.max(0.0001, U.r4(e.hp)), x: e.x, y: e.y }, e.type === '共工' ? { mode: e.shiftT > 0 ? e.next : e.mode, modeT: e.shiftT > 0 ? undefined : U.r4(e.modeT || 0) } : {}); p.fight.lockT = U.r4(p.lockT || 0); p.fight.guardT = U.r4(p.guardT || 0); }   // 戰況存進檔，讀進來接著打（v0.8.7）
       return { v: SAVE_V, ver: GAME_VER, edited: this.edited ? 1 : undefined, rush: this.rush ? 1 : undefined, shipFix: 1, seed: this.seed, gid: this.gid, played: this.played, clock: this.clock == null ? undefined : U.r4(this.clock), clockNo: this.lhbNo || undefined, lhb: this.lhbRec || undefined, home: slot ? undefined : this.home, mark: slot ? undefined : this.mark || undefined, diff: this.diff.key, demo: this.demo() ? 1 : undefined, test: (this.test || (slot && slot !== this.slot && TEST_SLOTS.indexOf(slot) >= 0)) || undefined, savedAt: Date.now(), brief: this.brief(), world: this.frontSer(), ents: this.frontEnts.serialize(), back: this.ch2 ? this.ch2.serialize() : (this.backRaw || undefined), chase: this.demoDone ? undefined : this.pursuit(),
           player: { x: p.x, y: p.y, fx: p.fx, fy: p.fy, hp: p.hp, food: p.food, warm: p.warm, sta: p.sta, staMax: p.staMax, san: p.san, cour: p.cour, bag: p.bag, sel: p.sel, home: p.home, readSteles: p.readSteles,
-            places: p.places, isles: p.isles, ashore: p.ashore || undefined, isleNews: p.isleNews, zones: p.zones, zoneNews: p.zoneNews, creatures: p.creatures, raftTaken: p.raftTaken, dragon: p.dragon, azure: p.azure, bai: p.bai, zhu: p.zhu, deathKeep: p.deathKeep, fallCause: p.fallCause || undefined, yu: p.yu || undefined, cun: p.cun || undefined, evLog: p.evLog && p.evLog.length ? p.evLog : undefined, fight: p.fight, bosses: p.bosses, feats: p.feats, inBoss: p.inBoss, bossOut: p.bossOut, bossDeclined: p.bossDeclined, bossBuff: p.bossBuff, trialTries: p.trialTries, gates: p.gates, gateCredit: p.gateCredit || undefined, masses: p.masses, massOrder: p.massOrder, massNames: p.massNames, gold: p.gold || undefined, hardOnly: !!p.hardOnly, lowDiff: p.lowDiff, gongLost: p.gongLost, trophies: p.trophies, dead: p.dead, deadText: p.deadText, xuan: p.xuan, scrolls: p.scrolls, xuanjia: p.xuanjia, wish: p.wish, redeemed: p.redeemed, key2: p.key2, gongStele: p.gongStele, phos: p.phos, stump: p.stump, crack: p.crack, crackN: p.crackN, wei: p.wei && p.wei.todo && this.weiToasts && this.weiToasts.length ? Object.assign({}, p.wei, { toasts: this.weiToasts.slice(0, WEI_TOASTS_MAX) }) : p.wei, ch2: p.ch2 || undefined, pavilion: p.pavilion, puppet: p.puppet, jingOld: p.jingOld, jingFor: p.jingFor, shade9: p.shade9, jingCour: p.jingCour, testKit: p.testKit, scaleTaken: p.scaleTaken, bed: p.bed, codex: p.codex, finished: p.finished, deaths: p.deaths, burn: p.burn, lastDay: p.lastDay, poisonT: p.poisonT, heatT: p.heatT, poisonPer: p.poisonPer, poisonBy: p.poisonBy || undefined, sailing: p.sailing, tools: p.tools, tool: p.tool, decayAt: p.decayAt, worn: p.worn, hitWin: p.hitWin, totemOff: p.totemOff, pouches: p.pouches, noGhostUntil: p.noGhostUntil, sanBoostUntil: U.r4(p.sanBoostUntil || 0), hpMax: p.hpMax, pillsMade: p.pillsMade, pillsEaten: p.pillsEaten, inFog: p.inFog, ship: p.ship, hold: p.hold || [], nestHints: p.nestHints, swimming: p.swimming, swimT: p.swimT, swimShips: p.swimShips || 0, meal: p.meal || undefined, sideAt: p.sideAt, fishLog: p.fishLog || undefined, mealN: p.mealN || undefined, wuhou: p.wuhou || undefined, visits: p.visits || undefined, firsts: p.firsts || undefined, readRain: p.readRain, readNight: p.readNight, plaqueDay: p.plaqueDay, shelt: p.shelt, granDay: p.granDay, jiao: p.jiao, kun: p.kun, rare: p.rare, regions: p.regions, xiu: p.xiu, zhong: p.zhong, tut: p.tut || undefined, idle: p.idle || undefined, awake: p.awake ? U.r4(p.awake) : undefined, stillT: p.stillT ? U.r4(p.stillT) : undefined, stillX: p.stillT ? p.stillX : undefined, stillY: p.stillT ? p.stillY : undefined, snowT: p.snowT ? U.r4(p.snowT) : undefined, knock: p.knock > 0 ? U.r4(p.knock) : undefined, chokeT: p.chokeT > 0 ? U.r4(p.chokeT) : undefined, chokePer: p.chokeT > 0 ? p.chokePer : undefined, chokeBy: p.chokeT > 0 && p.chokeBy || undefined, fearT: p.fearT > 0 ? U.r4(p.fearT) : undefined, confuseT: p.confuseT > 0 ? U.r4(p.confuseT) : undefined, snuffT: p.snuffT > 0 ? U.r4(p.snuffT) : undefined, craftLog: this.craftLogKeep(), warned: p.warned && typeof p.warned === 'object' && Object.keys(p.warned).length ? p.warned : undefined }, stats: this.stats };   // v0.9.62：醒著幾日讀得回來；窒、懼、亂、吹熄、製作的愜意遞減也存（原本一讀檔就甩掉）
+            places: p.places, isles: p.isles, ashore: p.ashore || undefined, isleNews: p.isleNews, zones: p.zones, zoneNews: p.zoneNews, creatures: p.creatures, raftTaken: p.raftTaken, dragon: p.dragon, azure: p.azure, bai: p.bai, zhu: p.zhu, deathKeep: p.deathKeep, fallCause: p.fallCause || undefined, yu: p.yu || undefined, cun: p.cun || undefined, rumors: p.rumors && p.rumors.length ? p.rumors : undefined, evLog: p.evLog && p.evLog.length ? p.evLog : undefined, fight: p.fight, bosses: p.bosses, feats: p.feats, inBoss: p.inBoss, bossOut: p.bossOut, bossDeclined: p.bossDeclined, bossBuff: p.bossBuff, trialTries: p.trialTries, gates: p.gates, gateCredit: p.gateCredit || undefined, gateRecent: p.gateRecent && p.gateRecent.length ? p.gateRecent : undefined, masses: p.masses, massOrder: p.massOrder, massNames: p.massNames, gold: p.gold || undefined, hardOnly: !!p.hardOnly, lowDiff: p.lowDiff, gongLost: p.gongLost, trophies: p.trophies, dead: p.dead, deadText: p.deadText, xuan: p.xuan, scrolls: p.scrolls, xuanjia: p.xuanjia, wish: p.wish, redeemed: p.redeemed, key2: p.key2, gongStele: p.gongStele, phos: p.phos, stump: p.stump, crack: p.crack, crackN: p.crackN, wei: p.wei && p.wei.todo && this.weiToasts && this.weiToasts.length ? Object.assign({}, p.wei, { toasts: this.weiToasts.slice(0, WEI_TOASTS_MAX) }) : p.wei, ch2: p.ch2 || undefined, pavilion: p.pavilion, puppet: p.puppet, jingOld: p.jingOld, jingFor: p.jingFor, shade9: p.shade9, jingCour: p.jingCour, testKit: p.testKit, scaleTaken: p.scaleTaken, bed: p.bed, codex: p.codex, finished: p.finished, deaths: p.deaths, burn: p.burn, lastDay: p.lastDay, poisonT: p.poisonT, heatT: p.heatT, poisonPer: p.poisonPer, poisonBy: p.poisonBy || undefined, sailing: p.sailing, tools: p.tools, tool: p.tool, decayAt: p.decayAt, worn: p.worn, hitWin: p.hitWin, totemOff: p.totemOff, pouches: p.pouches, noGhostUntil: p.noGhostUntil, sanBoostUntil: U.r4(p.sanBoostUntil || 0), hpMax: p.hpMax, pillsMade: p.pillsMade, pillsEaten: p.pillsEaten, inFog: p.inFog, ship: p.ship, hold: p.hold || [], nestHints: p.nestHints, swimming: p.swimming, swimT: p.swimT, swimShips: p.swimShips || 0, meal: p.meal || undefined, sideAt: p.sideAt, fishLog: p.fishLog || undefined, mealN: p.mealN || undefined, wuhou: p.wuhou || undefined, visits: p.visits || undefined, firsts: p.firsts || undefined, readRain: p.readRain, readNight: p.readNight, plaqueDay: p.plaqueDay, shelt: p.shelt, granDay: p.granDay, jiao: p.jiao, kun: p.kun, rare: p.rare, regions: p.regions, deng: p.deng, xiu: p.xiu, zhong: p.zhong, tut: p.tut || undefined, idle: p.idle || undefined, awake: p.awake ? U.r4(p.awake) : undefined, stillT: p.stillT ? U.r4(p.stillT) : undefined, stillX: p.stillT ? p.stillX : undefined, stillY: p.stillT ? p.stillY : undefined, snowT: p.snowT ? U.r4(p.snowT) : undefined, knock: p.knock > 0 ? U.r4(p.knock) : undefined, chokeT: p.chokeT > 0 ? U.r4(p.chokeT) : undefined, chokePer: p.chokeT > 0 ? p.chokePer : undefined, chokeBy: p.chokeT > 0 && p.chokeBy || undefined, fearT: p.fearT > 0 ? U.r4(p.fearT) : undefined, confuseT: p.confuseT > 0 ? U.r4(p.confuseT) : undefined, snuffT: p.snuffT > 0 ? U.r4(p.snuffT) : undefined, craftLog: this.craftLogKeep(), warned: p.warned && typeof p.warned === 'object' && Object.keys(p.warned).length ? p.warned : undefined }, stats: this.stats };   // v0.9.62：醒著幾日讀得回來；窒、懼、亂、吹熄、製作的愜意遞減也存（原本一讀檔就甩掉）
     }
     ownsSave() {   // 這個分頁還能不能寫這一局的存檔（v0.9.131 抽出來：save()、渡海都問這裡；審查報告第 2 項：舊分頁渡海時清掉了新分頁的「繼續遊戲」）
       let own = null; try { own = localStorage.getItem(TAB_KEY + '.' + this.slot); } catch (e) { own = null; }
@@ -9239,9 +9652,9 @@
     //   外面的地重新長過：在外面蓋的人造物（照拆下來會得到的）、櫃與柴架裡的、地上的小囊與荷包、下在水上的網，收成一包，讀進來以後擱在床邊或出生點附近（afterMove）；
     //   停在外面的船收進船艙（滿了就一起包進那一包）；點亮過的傳送點清掉，重點那幾處不再給膽氣（gateCredit）；陸塊的名字清掉；走過的地圖只留本島；
     //   人在外面就回出生點（離島心二百三十八格內的海上照舊在船上），跟魔王的戰事作罷、不算輸；床、所有地界外最後那一格在外面的就清掉。回傳搬了什麼
-    static genHere() { return SERVER.demo ? G.GEN_DEMO : G.GEN_NEW; }   // v0.9.91：這一份新開的島用第幾版生成（v0.9.137 起正式版第七版、試玩第六版）
+    static genHere() { return SERVER.demo ? G.GEN_DEMO : G.GEN_NEW; }   // v0.9.91：這一份新開的島用第幾版生成（v0.9.137 起正式版第七版、試玩第六版；v0.9.202 起正式版第八版，3600 的紙）
     static movePaper(s, to) {
-      to = to || Game.genHere(); const w = s && s.world, g0 = (w && w.gen) || 1; if (!w || g0 === to || (g0 > to && g0 !== G.GEN_DEMO) || (to === G.GEN_NEW && g0 === G.GEN_KEEP)) return null;   // v0.9.137：第五版的存檔照舊是第五版，不搬到第七版   // v0.9.135：試玩的第六版比第五版大一號，讀進完整版照樣搬
+      to = to || Game.genHere(); const w = s && s.world, g0 = (w && w.gen) || 1; if (!w || g0 === to || (g0 > to && g0 !== G.GEN_DEMO) || (to === G.GEN_NEW && G.GEN_KEEPS.indexOf(g0) >= 0)) return null;   // v0.9.202：第五版、第七版的存檔照舊，不搬到第八版   // v0.9.137：第五版的存檔照舊是第五版，不搬到第七版   // v0.9.135：試玩的第六版比第五版大一號，讀進完整版照樣搬
       World.loosen(w);   // v0.9.21 的寫法換回來（照理第四版不會走到這裡）
       const B = G.HOME_BOX, home = (x, y) => Math.abs(x) <= B && Math.abs(y) <= B, xy = (k) => { const i = k.indexOf(','); return [+k.slice(0, i), +k.slice(i + 1)]; }, inK = (k) => home(...xy(k));
       const r = { gen0: w.gen || 1, gen: to, sack: [], built: 0, boxes: 0, ships: 0, gates: 0, credit: 0, fight: null, toSpawn: false }, put = (n, c, extra) => { n = RENAMED[n] || n; if (G.item(n) && c > 0) r.sack.push(Object.assign({ n, c }, extra || {})); };
@@ -9274,6 +9687,9 @@
       const lit = Object.keys(p.gates || {}).filter(k => { const g = p.gates[k]; return g && !(g.x !== undefined && home(g.x, g.y)); });
       r.gates = lit.length; r.credit = lit.filter(k => /^n:/.test(k)).length; p.gateCredit = (p.gateCredit || 0) + r.credit; p.gates = {};   // 只有第三版的傳送點網（n:）點亮時給過膽氣；第一、二版的地界外島樹（z:、i:）是立起來的、沒給過
       p.masses = {}; p.massOrder = []; p.massNames = {};
+      { const c = p.cun && typeof p.cun === 'object' ? p.cun : null;   // v0.9.204 外面兩座村在舊紙上：位置不帶過去（新紙上照沒看過、沒改過的地方重挑），住在那裡的字民回字典；傳聞說的是舊紙上的地方，也不帶
+        delete w.cuns; p.rumors = [];
+        if (c && Array.isArray(c.vil)) { for (const v of c.vil.slice(1)) if (v) { if (v.min) c.left = (c.left || 0) + 1; if (v.shou) c.shouLeft = (c.shouLeft || 0) + 1; if (v.xin) c.xinLeft = (c.xinLeft || 0) + 1; } c.vil = c.vil.slice(0, 1); } }
       if (p.fight) { r.fight = p.fight.id; p.fight = null; }
       for (const k of ['bed', 'home', 'bossOut']) if (p[k] && !home(p[k].x, p[k].y)) p[k] = null;
       return r;
@@ -9324,19 +9740,19 @@
           + (at ? '本島の外にあったものはひとまとめにして、' + tn(at.where) + '（' + at.x + ', ' + at.y + '）に置いた。' : '') + (r.ships ? '外に泊めていた船 ' + r.ships + ' 艘は船倉に入れた。' : '') + (r.toSpawn ? '生まれた場所に戻った。' : '')), 14000, { k: 'sys' });
         return;
       }
-      const sz0 = Math.round(1250 * ({ 4: 0.64, 5: 0.96 }[r.gen0] || 1)) * 2, sz1 = G.WORLD_R * 2, shrink = sz1 < sz0, SZ = (v) => v + '×' + v;   // v0.9.91：照兩邊的紙寫縮成還是擴到
+      const sz0 = Math.round(1250 * ({ 4: 0.64, 5: 0.96, 7: 0.96 }[r.gen0] || 1)) * 2, sz1 = G.WORLD_R * 2, shrink = sz1 < sz0, SZ = (v) => v + '×' + v;   // v0.9.91：照兩邊的紙寫縮成還是擴到
       this.toast(shrink ? tr('紙縮小了', 'The paper shrank', '紙が小さくなった') : tr('紙展開了', 'The paper unfolds', '紙が広がった'), tr('整張紙從 ' + SZ(sz0) + (shrink ? ' 縮成 ' : ' 擴到 ') + SZ(sz1) + '，四方的地界照比例挪' + (shrink ? '近' : '遠') + '了；本島一格沒動，本島以外的地重新長過。'
         + (at ? '你在外面蓋的東西、櫃裡與地上的囊收成一包，擱在' + at.where + '（' + at.x + ', ' + at.y + '）。' : '')
         + (r.ships ? r.ships + ' 艘停在外面的船收進了船艙' + (p.hold.length >= HOLD_MAX ? '（放不下的也在那一包裡）' : '') + '。' : '')
-        + (r.gates ? '點亮過的 ' + r.gates + ' 處傳送點要重新走過去點亮' + (r.credit ? '，其中給過膽氣的 ' + r.credit + ' 處，往後先點亮的 ' + r.credit + ' 處不再給。' : '。') : '')
+        + (r.gates ? '點亮過的 ' + r.gates + ' 處遁門要重新走過去點亮' + (r.credit ? '，其中給過膽氣的 ' + r.credit + ' 處，往後先點亮的 ' + r.credit + ' 處不再給。' : '。') : '')
         + (r.fight ? '跟' + r.fight + '的戰事作罷，不算輸。' : '') + (r.toSpawn ? '你回到了出生的地方。' : '') + '走過的地圖只留本島。', 'The whole paper ' + (shrink ? 'shrank' : 'grew') + ' from ' + SZ(sz0) + ' to ' + SZ(sz1) + ', and the territories at the four quarters moved ' + (shrink ? 'closer' : 'farther out') + ' in proportion. The home island didn’t change by a single tile; the land beyond it grew anew. '
         + (at ? 'What you built out there, and what was in your chests and the small bags on the ground, has been packed into one bundle and left ' + at.where + ' (' + at.x + ', ' + at.y + '). ' : '')
         + (r.ships ? EN.pl(r.ships, 'boat') + ' moored out there went into your hold' + (p.hold.length >= HOLD_MAX ? ' (any that didn’t fit are in that bundle)' : '') + '. ' : '')
-        + (r.gates ? 'The ' + EN.pl(r.gates, 'waypoint') + ' you had lit must be walked to and lit again' + (r.credit ? '; ' + r.credit + ' of them had given courage, so the first ' + r.credit + ' you light again won’t give any. ' : '. ') : '')
+        + (r.gates ? 'The ' + EN.pl(r.gates, 'waygate') + ' you had lit must be walked to and lit again' + (r.credit ? '; ' + r.credit + ' of them had given courage, so the first ' + r.credit + ' you light again won’t give any. ' : '. ') : '')
         + (r.fight ? 'The fight with ' + tn(r.fight) + ' is called off; it doesn’t count as a loss. ' : '') + (r.toSpawn ? 'You are back where you started. ' : '') + 'Your explored map now keeps only the home island.', '紙全体が ' + SZ(sz0) + ' から ' + SZ(sz1) + ' に' + (shrink ? '縮み' : '広がり') + '、四方の地界も比例して' + (shrink ? '近づいた' : '遠ざかった') + '。本島は一マスも変わらず、本島の外の土地は新しく生えなおした。'
         + (at ? '外に建てたもの、櫃や地面の小袋の中身はひとまとめにして、' + tn(at.where) + '（' + at.x + ', ' + at.y + '）に置いた。' : '')
         + (r.ships ? '外に泊めていた船 ' + r.ships + ' 艘は船倉に収めた' + (p.hold.length >= HOLD_MAX ? '（入りきらないものはそのまとめた包みの中）' : '') + '。' : '')
-        + (r.gates ? '灯した転送点 ' + r.gates + ' か所は、もう一度歩いて行って灯しなおすこと' + (r.credit ? '。そのうち胆力をもらった ' + r.credit + ' か所ぶん、これから先に灯す ' + r.credit + ' か所では胆力は出ない。' : '。') : '')
+        + (r.gates ? '灯した遁門 ' + r.gates + ' か所は、もう一度歩いて行って灯しなおすこと' + (r.credit ? '。そのうち胆力をもらった ' + r.credit + ' か所ぶん、これから先に灯す ' + r.credit + ' か所では胆力は出ない。' : '。') : '')
         + (r.fight ? tn(r.fight) + 'との戦いは取りやめ、負けにはならない。' : '') + (r.toSpawn ? '生まれた場所へ戻った。' : '') + '歩いた地図は本島だけが残る。'), 20000, { k: 'sys' });
     }
     load(s) {
@@ -9351,9 +9767,12 @@
       this.world.restore(s.world || {}, s.brief && s.brief.day);
       this.ents.restore(s.ents);
       const sp = s.player || {};
-      for (const k of ['x', 'y', 'fx', 'fy', 'hp', 'food', 'warm', 'sta', 'staMax', 'san', 'cour', 'bag', 'hold', 'nestHints', 'sel', 'home', 'readSteles', 'places', 'isles', 'ashore', 'isleNews', 'zones', 'zoneNews', 'creatures', 'raftTaken', 'dragon', 'azure', 'bai', 'zhu', 'deathKeep', 'fallCause', 'fight', 'bosses', 'feats', 'inBoss', 'bossOut', 'bossDeclined', 'bossBuff', 'roundPenal', 'bound', 'trialTries', 'gates', 'gateCredit', 'masses', 'massOrder', 'massNames', 'gold', 'hardOnly', 'lowDiff', 'gongLost', 'trophies', 'dead', 'deadText', 'xuan', 'jing', 'scrolls', 'xuanjia', 'wish', 'redeemed', 'key2', 'gongStele', 'phos', 'stump', 'crack', 'crackN', 'wei', 'ch2', 'pavilion', 'puppet', 'jingOld', 'jingFor', 'shade9', 'jingCour', 'testKit', 'scaleTaken', 'bed', 'codex', 'finished', 'deaths', 'burn', 'lastDay', 'poisonT', 'poisonPer', 'poisonBy', 'heatT', 'sailing', 'tools', 'tool', 'decayAt', 'worn', 'hitWin', 'totemOff', 'pouches', 'noGhostUntil', 'sanBoostUntil', 'hpMax', 'pillsMade', 'pillsEaten', 'inFog', 'ship', 'swimming', 'swimT', 'swimShips', 'meal', 'sideAt', 'fishLog', 'mealN', 'wuhou', 'visits', 'firsts', 'readRain', 'readNight', 'plaqueDay', 'shelt', 'granDay', 'jiao', 'kun', 'rare', 'regions', 'xiu', 'zhong', 'tut', 'idle', 'awake', 'stillT', 'stillX', 'stillY', 'snowT', 'knock', 'chokeT', 'chokePer', 'chokeBy', 'fearT', 'confuseT', 'snuffT', 'craftLog', 'warned', 'yu', 'cun', 'evLog']) if (sp[k] !== undefined) p[k] = sp[k];   // v0.9.63 使用者定：一次性的提示（warned）也存，讀檔不再說第二次
+      for (const k of ['x', 'y', 'fx', 'fy', 'hp', 'food', 'warm', 'sta', 'staMax', 'san', 'cour', 'bag', 'hold', 'nestHints', 'sel', 'home', 'readSteles', 'places', 'isles', 'ashore', 'isleNews', 'zones', 'zoneNews', 'creatures', 'raftTaken', 'dragon', 'azure', 'bai', 'zhu', 'deathKeep', 'fallCause', 'fight', 'bosses', 'feats', 'inBoss', 'bossOut', 'bossDeclined', 'bossBuff', 'roundPenal', 'bound', 'trialTries', 'gates', 'gateCredit', 'gateRecent', 'masses', 'massOrder', 'massNames', 'gold', 'hardOnly', 'lowDiff', 'gongLost', 'trophies', 'dead', 'deadText', 'xuan', 'jing', 'scrolls', 'xuanjia', 'wish', 'redeemed', 'key2', 'gongStele', 'phos', 'stump', 'crack', 'crackN', 'wei', 'ch2', 'pavilion', 'puppet', 'jingOld', 'jingFor', 'shade9', 'jingCour', 'testKit', 'scaleTaken', 'bed', 'codex', 'finished', 'deaths', 'burn', 'lastDay', 'poisonT', 'poisonPer', 'poisonBy', 'heatT', 'sailing', 'tools', 'tool', 'decayAt', 'worn', 'hitWin', 'totemOff', 'pouches', 'noGhostUntil', 'sanBoostUntil', 'hpMax', 'pillsMade', 'pillsEaten', 'inFog', 'ship', 'swimming', 'swimT', 'swimShips', 'meal', 'sideAt', 'fishLog', 'mealN', 'wuhou', 'visits', 'firsts', 'readRain', 'readNight', 'plaqueDay', 'shelt', 'granDay', 'jiao', 'kun', 'rare', 'regions', 'deng', 'xiu', 'zhong', 'tut', 'idle', 'awake', 'stillT', 'stillX', 'stillY', 'snowT', 'knock', 'chokeT', 'chokePer', 'chokeBy', 'fearT', 'confuseT', 'snuffT', 'craftLog', 'warned', 'yu', 'cun', 'rumors', 'evLog']) if (sp[k] !== undefined) p[k] = sp[k];   // v0.9.63 使用者定：一次性的提示（warned）也存，讀檔不再說第二次
       if (Array.isArray(p.feats)) for (const f of p.feats) if (f && typeof f.text === 'string') f.text = Game.diffRename(f.text);   // v0.9.67 難度改名：舊戰績裡寫的難度跟著改
       this.fixNums();   // v0.9.35：數值壞了（NaN 存成 null、小數座標、字串）照預設補，不再卡死或一死再死
+      if (p.cun && typeof p.cun === 'object') this.cunMigrate();   // v0.9.204 舊存檔的字、守搬進本島那座村（c.vil[0]），從今天起算遠遊
+      if (!Array.isArray(p.rumors)) p.rumors = [];
+      this.cunSetup(false);   // v0.9.204 沒記外面兩座村的舊存檔：挑整片沒看過、沒改過的地方
       if (p.regions && typeof p.regions === 'object' && G.REGION_NAMES) {   // v0.9.131 審查報告第 6 項：從前在本島、孤嶼上也照「最近的地域」記了五方，記下的地名只有地貌（例如「草原」）；大陸上記的會帶地域名。不帶的清掉
         const EN_R = { '大漠': 'desert', '火山': 'volcano', '川原': 'river plain', '雪原': 'snowfield', '青野': 'green wild' };
         for (const r of Object.values(G.REGION_NAMES)) { const e = p.regions[r]; if (!e || typeof e !== 'object' || typeof e.at !== 'string') continue; const at = e.at.toLowerCase(); if (at.indexOf(r) < 0 && at.indexOf(EN_R[r] || '\u0000') < 0) delete p.regions[r]; }
@@ -9560,7 +9979,7 @@
     }
     // v0.9.91 使用者定：正式版換成第五版（2400×2400 的紙），舊存檔一律不能接著玩（標舊版，只能匯出或刪）；試玩存的（帶 demo）讀進來照 movePaper 只擴邊界。
     //   試玩照舊第四版：讀到完整版的存檔（第五版）就不能玩。回 ''、'paper'（舊版的紙）、'full'（試玩讀到完整版的）
-    static paperBad(s) { const g = (s && s.world && s.world.gen) || 1; if (SERVER.demo) return g === G.GEN_DEMO || g <= G.GEN_DEMO_OLD ? '' : 'full'; return g < G.GEN_NEW && g !== G.GEN_KEEP && !s.demo ? 'paper' : ''; }   // v0.9.137：完整版讀第五版、第七版   // v0.9.135：試玩的紙是第六版（舊的試玩存檔第四版，讀進來搬過去）；完整版的第五版試玩讀不了
+    static paperBad(s) { const g = (s && s.world && s.world.gen) || 1; if (SERVER.demo) return g === G.GEN_DEMO || g <= G.GEN_DEMO_OLD ? '' : 'full'; return g < G.GEN_NEW && G.GEN_KEEPS.indexOf(g) < 0 && !s.demo ? 'paper' : ''; }   // v0.9.202 第七版也照舊能接著玩   // v0.9.137：完整版讀第五版、第七版   // v0.9.135：試玩的紙是第六版（舊的試玩存檔第四版，讀進來搬過去）；完整版的第五版試玩讀不了
     static saveShape(s) { return typeof s.seed === 'number' && isFinite(s.seed) && plainObj(s.world) && plainObj(s.player) && (s.brief === undefined || s.brief === null || plainObj(s.brief)); }
     static badLabel(b) { return b === 'paper' ? tr('舊版', 'old', '旧版') : b === 'full' ? tr('完整版', 'full game', '製品版') : tr('讀不出來', 'unreadable', '読めない'); }   // v0.9.91 格子上的小標
     static badBrief(s) { const m = Game.summary(s); return esc(tr('島 ' + m.seed + ' · ' + m.diff + ' · ', 'Island ' + m.seed + ' · ' + m.diff + ' · ', '島 ' + m.seed + ' · ' + m.diff + ' · ') + m.dayText); }   // 讀得出來、只是不能玩的（舊版的紙）照樣寫是哪一局
@@ -9636,7 +10055,7 @@
       '日夜 白天 晚上 天黑 天亮 夜 夜晚 晝夜', '睡 睡覺 睡眠 床 休息 過夜', '不寐 失眠 不睡 熬夜 打盹', '彈弓 弓 射 遠程 射擊', '台 平台 高台', '階 台階 樓梯', '棧 棧道 橋', '櫃 箱子 箱 儲物 倉庫 收納', '預警 撲', '陷阱 阱 穽 捕獸 坑', '稻草人 嚇鳥 驅鳥',
       '拆 拆掉 拆除 拆下 收回', '瓶 酒 喝酒 釀酒 淡水 喝水 水', '船 舟 小船 孤帆 帆 開船 造船 坐船', '火把 火炬 照明', '燈 燈火 燈籠 油燈 蠟燭 燈帽', '藥 治療 療傷 補血 解藥 藥水 藥品', '木 木頭 樹 砍樹 伐木 木材', '石 石頭 石子 挖礦 礦 礦石', '煤 精煤 炭', '棉 棉花',
       '麻 麻布', '獸 野獸 動物 怪物 敵人 猛獸', '虎 老虎', '狼 野狼', '豹 豹子', '鹿 小鹿', '蛇 毒蛇', '蛛 蜘蛛', '蟾 蟾蜍 癩蝦蟆', '田 種田 耕種 種地 農田 下種 播種 收割', '魚 魚肉 烤魚', '烤 烤肉 燒烤', '肉 生肉 烤肉', '手柄 搖桿 手把 控制器',
-      '滑鼠 鼠標 點擊 觸控 觸控板 提示 關掉提示 收起 紙籤 名籤 題字 初見', '按鍵 鍵盤 快捷鍵 鍵位 改鍵 操作', '截圖 拍照 存圖', '字型 字體 授權 版權', '檢索 搜尋 查詢 目錄', '暫停 選單 設定 設置', '引路 教程 教學 新手 引導', '生存之道 說明 幫助 說明書 手冊',
+      '滑鼠 鼠標 點擊 觸控 觸控板 提示 關掉提示 收起 紙籤 名籤 題字 初見 精簡 介面 版面', '按鍵 鍵盤 快捷鍵 鍵位 改鍵 操作', '截圖 拍照 存圖', '字型 字體 授權 版權', '檢索 搜尋 查詢 目錄', '暫停 選單 設定 設置', '引路 教程 教學 新手 引導', '生存之道 說明 幫助 說明書 手冊',
     ],
     en: [   // 英文用逗號隔開（hit points、fast travel 這類詞組不拆）
       'take, gather, collect, pick, harvest, mine, chop', 'craft, crafting, make, build, recipe, recipes', 'grinding, grind, sharpen, whetstone, repair',
@@ -9662,7 +10081,7 @@
       'wood, tree, trees, logs, timber', 'stone, stones, rock, rocks, pebbles, ore, mining', 'coal, charcoal', 'cotton', 'hemp, linen',
       'beast, beasts, animal, animals, monster, monsters, enemy, enemies, creature, creatures', 'tiger, tigers', 'wolf, wolves', 'leopard, leopards', 'deer', 'snake, snakes',
       'spider, spiders', 'toad, toads, frog', 'field, fields, farm, farming, plant, planting, sow', 'fish, fishes', 'grilled, grill, roast, roasted', 'meat, raw meat',
-      'gamepad, controller, joystick', 'mouse, click, touch, touchpad, notice, notices, dismiss, popup, pop-up, close', 'keys, keyboard, shortcuts, keybinds, controls', 'screenshot, photo', 'font, fonts, license',
+      'gamepad, controller, joystick', 'mouse, click, touch, touchpad, notice, notices, dismiss, popup, pop-up, close, compact, HUD', 'keys, keyboard, shortcuts, keybinds, controls', 'screenshot, photo', 'font, fonts, license',
       'search, find, contents', 'pause, menu, settings, options', 'tutorial, guide', 'the way to survive, manual, help',
     ],
     ja: [
@@ -9674,7 +10093,7 @@
       '鷹 タカ 手なずける ペット', '丹 仙丹 薬', '死 死亡 死ぬ 復活 巾着', '亀 カメ 甲羅 占い', '猪 イノシシ', '野牛 牛', '脂', '煉瓦 壁', '窓', '扉 戸', '沼 湿地', '小屋 家 シェルター', '魄 幽霊 お化け 霊', '昼 夜 昼夜', '眠る 睡眠 寝る 寝床 ベッド',
       '不寐 不眠', 'パチンコ スリングショット 弓 射る', '台', '階 階段', '桟道 橋', '櫃 箱 チェスト 収納', '予兆', '落とし穴 罠', '案山子 かかし', '外す 解体 撤去', '瓶 酒 水 飲む', '船 舟 ボート', '松明 たいまつ', '灯 ランプ 明かり ろうそく', '薬 治療 回復 ポーション',
       '木 木材 樹 伐採', '石 石ころ 岩 鉱石 採掘', '石炭 炭', '綿', '麻', '獣 動物 モンスター 敵', '虎 トラ', '狼 オオカミ', '豹', '鹿 シカ', '蛇 ヘビ', '蜘蛛 クモ', '蟾 ヒキガエル', '田 畑 農業 種まき 収穫', '焼く 焼き', '肉 生肉',
-      'ゲームパッド コントローラー', 'マウス クリック タッチ 知らせ 通知 消す 閉じる', 'キー キーボード ショートカット キー配置 操作', 'スクリーンショット 撮影', 'フォント 書体 ライセンス', '検索 探す 目次', '一時停止 メニュー 設定', '手引き チュートリアル ガイド', '生存の道 説明 ヘルプ',
+      'ゲームパッド コントローラー', 'マウス クリック タッチ 知らせ 通知 消す 閉じる 簡易 表示', 'キー キーボード ショートカット キー配置 操作', 'スクリーンショット 撮影', 'フォント 書体 ライセンス', '検索 探す 目次', '一時停止 メニュー 設定', '手引き チュートリアル ガイド', '生存の道 説明 ヘルプ',
     ],
   };
   // 後面的內容（魔王、神兵、傳送、鮫人、龍虎榜……）的相近詞與專題多加的說法另放這一張：試玩打包時整張的字一個不留（scripts/demo/cut.mjs 的 DROP_TABLES），
@@ -9683,24 +10102,33 @@
     syn: {
       zh: [
         '鮫人 人魚 美人魚', '鯤 大魚', '龍虎榜 排行榜 排名 速通', '外島 大陸', '白虎 西方', '朱雀 鳳凰 南方', '封豨 大野豬', '修蛇 大蛇', '大風 大鳥', '玄武 北方 取經', '魂環 十字星', '共工 最終魔王', '立極 試煉', '還願 許願 結語', '地維 鑰匙 下一章',
-        '四珠 珠子', '閒遊 放鬆', '傳送 瞬移 快速移動 傳送點 符紙', '命條 boss血條', '燭龍焚溟 燭龍', '青冥落羽 青冥', '神兵 神器 神武', '畢方 火鳥', '魔王 大魔王 小魔王 頭目 首領 BOSS', '見聞錄 魔物誌 怪物圖鑑', '方舟 大船', '神兵雙傷 雙傷 形傷 神傷',
+        '四珠 珠子', '閒遊 放鬆', '遁門 遁 傳送 傳送點 瞬移 快速移動 飛 符紙', '命條 boss血條', '燭龍焚溟 燭龍', '青冥落羽 青冥', '神兵 神器 神武', '畢方 火鳥', '魔王 大魔王 小魔王 頭目 首領 BOSS', '見聞錄 魔物誌 怪物圖鑑', '方舟 大船', '神兵雙傷 雙傷 形傷 神傷',
         '共工的加成 加成',
         '守 守夜 巡夜 打更 守衛 看門 警報 梆子',   // v0.9.195 字民「守」（試玩拿不到寸）
+        '信 言 偏旁言 報信 捎話 傳聞 消息 送信 信差', '遠遊 字民走了 字民不見了 出遊 旅行 離開', '三座村 外面的村 別的村 東村 西村 南村 北村 新村子',   // v0.9.204 字民「信」、遠遊、外面兩座村（試玩只有本島與字）
+        '炙 烤 烤肉 火候 吃得飽', '析 劈柴 砍樹 多一塊木 伐木', '初 修補 縫補 補衣 修衣服 省材料',   // v0.9.206 字民炙、析、初（試玩只有字）
+        '大漠 沙漠 荒漠 戈壁 沙地', '沙棠 不溺 不沉 浮水 漂浮', '鄧林 夸父 樹蔭 陰涼 遮陽 乘涼', '暑 太熱 中暑 悶熱 熱死 穿太多 穿太厚 厚衣',   // v0.9.201 大漠（試玩沒有大漠）
       ],
       en: [
         'jiaoren, mermaid, mermaids', 'kun, giant fish, whale', 'hall of legends, leaderboard, ranking, rankings, speedrun',
         'great demon, great demons, boss, bosses, demon, demons', 'divine weapon, divine weapons, legendary weapon, legendary weapons',
-        'travel, teleport, teleporting, fast travel, warp, waypoint, waypoints', 'hp bars, hp bar, life bars, life bar, health bar, health bars, boss bar, boss health',
+        'waygate, waygates, travel, teleport, teleporting, fast travel, warp, waypoint, waypoints', 'hp bars, hp bar, life bars, life bar, health bar, health bars, boss bar, boss health',
         'journal, codex, bestiary', 'ark, arks, big ship', 'gonggong, final boss, last boss', 'white tiger, west', 'vermilion bird, phoenix, south', 'black tortoise, north',
         'fengxi, giant boar', 'xiushe, giant snake', 'dafeng, giant bird', 'soul ring, soul rings, cross-star, cross-stars', 'pillar trial, trial, trials',
         'vow, vows, wish, wishes', 'earth cord, key, next chapter', 'four beads, beads', 'at leisure, leisure, relax', 'bifang, fire bird', 'zhulong’s sea fire, zhulong',
         'feather of the azure void, azure void',
         'Shou, night watch, watchman, guard, sentry, warning, clapper',   // v0.9.195 字民「守」（試玩拿不到寸）
+        'Xin, messenger, message, messages, word, news, rumour, rumours, rumor, rumors, speech', 'journey, left the village, gone, wandered off, leaves', 'three villages, other villages, village over the sea, new village, more villages',   // v0.9.204
+        'Zhi, roasting, roast, grill, fuller meals', 'Xi, splitting wood, chopping, extra log, logs', 'Chu, mending, patching, repair clothes, half materials',   // v0.9.206 炙析初
+        'desert, deserts, sand, dunes', 'shatang, not drown, cannot sink, float, floating', 'deng grove, kuafu, shade, shady', 'too hot, heatstroke, heat stroke, overheat, overheating, heavy clothes',   // v0.9.201 大漠
       ],
       ja: [
-        '鮫人 人魚', '鯤', '天下番付 ランキング', '魔王 ボス', '神兵 伝説の武器', '転送 テレポート ワープ', '命の棒 体力ゲージ', '見聞録 魔物誌', '方舟 大船', '共工 ラスボス', '白虎 西', '朱雀 鳳凰 南', '玄武 北', '封豨 大猪', '修蛇 大蛇', '大風 大鳥',
+        '鮫人 人魚', '鯤', '天下番付 ランキング', '魔王 ボス', '神兵 伝説の武器', '遁門 遁 転送 転送点 テレポート ワープ ファストトラベル', '命の棒 体力ゲージ', '見聞録 魔物誌', '方舟 大船', '共工 ラスボス', '白虎 西', '朱雀 鳳凰 南', '玄武 北', '封豨 大猪', '修蛇 大蛇', '大風 大鳥',
         '魂環 十字星', '立極 試練', '願ほどき 願い 願', '地維 鍵 次の章', '四珠 珠', '閑遊 のんびり', '畢方 火の鳥', '燭龍焚溟 燭龍', '青冥落羽 青冥',
         '守 夜番 見張り 番人 警報 拍子木',   // v0.9.195 字民「守」（試玩拿不到寸）
+        '信 言 知らせ うわさ 噂 便り 伝言', '旅に出 旅立ち いなくなった 出ていった', '三つの村 ほかの村 海の向こうの村',   // v0.9.204
+        '炙 焼く あぶる 火加減', '析 薪割り 木こり 伐採', '初 繕う つくろう 修理 材料半分',   // v0.9.206 炙析初
+        '大漠 砂漠 沙漠 砂丘', '沙棠 溺れない 沈まない 浮く', '鄧林 夸父 木陰 日陰', '暑い 暑さ 熱中症 厚着',   // v0.9.201 大漠
       ],
     },
     a: {   // 專題的大類、細類多加的說法（同 HELP_TOPICS 的 a：中、英、日）
@@ -9710,7 +10138,7 @@
       beasts: ['四象 守護獸 四神', 'four symbols guardian beasts', '四神 守護獣'],
       ending: ['結局 結尾 破關 最終 通關', 'ending final boss', 'エンディング ラスボス クリア'],
       gods: ['神器 神武 傳說武器', 'legendary weapons', '伝説の武器'],
-      tele: ['快速移動 傳送點 瞬移', 'fast travel teleport waypoint', 'ファストトラベル テレポート ワープ'],
+      tele: ['遁門 快速移動 傳送 傳送點 瞬移', 'waygate fast travel teleport waypoint', '遁門 ファストトラベル テレポート ワープ 転送'],
     },
     none: {   // 本作沒有的東西（HELP_NONE）那一句後面，只有後面的內容才說得出的半句（中、英、日；v0.9.189）
       multi: ['龍虎榜的世界榜只比成績。', 'The world boards in the Hall of Legends only compare scores.', '天下番付の世界ランキングは成績を比べるだけ。'],
@@ -9786,7 +10214,7 @@
       { zh: '天象', en: 'The sky', ja: '天象', a: ['星星 星空 看星', 'stars sky stargazing', '星 星空'], k: ['觀天', '日夜'] } ] },
     { g: '行旅', zh: '行旅', en: 'Travel', ja: '旅', a: ['旅行 移動 探險', 'journey traveling moving', '旅 移動 探検'], subs: [
       { zh: '海與船', en: 'Sea and boats', ja: '海と船', a: ['航海 出海 坐船', 'sailing ships boats', '航海 船'], k: ['船', '海', '湧與濤', '方舟上的床'] },
-      { zh: '島與傳送', en: 'Islands and travel', ja: '島と転送', a: ['島嶼 跑 趕路 腳程', 'islands running pace', '島 足どり 走る'], la: HELP_LATE.a.tele, demo: ['島與腳程', 'Islands and pace', '島と足どり'], k: ['群島', '探索', '傳送', '腳程'] } ] },
+      { zh: '島與遁門', en: 'Islands and waygates', ja: '島と遁門', a: ['島嶼 跑 趕路 腳程', 'islands running pace', '島 足どり 走る'], la: HELP_LATE.a.tele, demo: ['島與腳程', 'Islands and pace', '島と足どり'], k: ['群島', '探索', '遁門', '腳程'] } ] },
     { g: '閒情', zh: '閒情', en: 'Pastimes', ja: '閑な楽しみ', a: ['休閒 娛樂 消遣', 'leisure fun hobbies', '娯楽 趣味 遊び'], subs: [
       { zh: '琴與寫生', en: 'The qin and sketching', ja: '古琴と写生', a: ['音樂 彈琴 截圖 拍照', 'music screenshot photo', '音楽 スクショ 写真'], demo: ['寫生', 'Sketching', '写生'], k: ['琴', '寫生'] },
       { zh: '節令與觀天', en: 'Festivals and the sky', ja: '節句と空', a: ['節日 過節 星星', 'holidays festivals stars', '祭り 行事 星'], k: ['節令', '觀天', '物候冊與來作客的'] },
@@ -10528,6 +10956,17 @@
       Game.nextRush = !!rs.on; try { start(s, false); } finally { Game.nextRush = false; } };
     const begin = (t, b) => { if (game) return; if (refresh()) return; const has = !!(saves[t] || bads[t]), un = liveUnsaved(); if ((has || un) && !(armed && armed.el === b)) { arm(b, has && un ? tr('覆蓋第' + SLOT_NAMES[t] + '格與繼續遊戲？', 'Overwrite slot ' + t + ' and Continue?', 'スロット' + t + 'と「続きから」を上書きする？') : has ? tr('覆蓋第' + SLOT_NAMES[t] + '格？', 'Overwrite slot ' + t + '?', 'スロット' + t + 'を上書きする？') : tr('蓋掉繼續遊戲？', 'Replace Continue?', '「続きから」を上書きする？')); if (un) say(liveWarn('落筆開新島', 'beginning a new island', '新しい島を書きはじめる')); return; } disarm(); newGame(t); };   // v0.9.68：寫在 target()（沒在「存檔」裡點過格就是第一個空格）   // v0.9.41：「繼續遊戲」有沒存進格子的進度，也要按兩次   // v0.10.1：抽出來給「存檔」裡每一格的「在這格落筆」共用
     $('btn-new').addEventListener('click', () => begin(target(), $('btn-new')));
+    // v0.9.202 紙擴到 3600×3600：開局、讀檔要先算整張紙的陸塊與傳送點網（這台電腦約一息半、手機兩三倍），按下去畫面會停一下——
+    //   手指、滑鼠按下（還沒放開）就先在落筆旁寫「鋪紙中……」，放開時遊戲才開始算，這一行來得及畫出來；沒開成（例如要按兩次的覆蓋）一息多後換回原本的話
+    { let busyT = 0, busyWas = null; document.addEventListener('pointerdown', (ev) => {
+      if (game) return; const b = ev.target && ev.target.closest ? ev.target.closest('#btn-new, .live-go, .save-go, .save-new') : null; if (!b || b.disabled) return;
+      const again = armed && armed.el === b, card = b.closest('.save-card'), n = card ? parseInt(card.dataset.slot, 10) : 0;   // 這一下只會變成「要按兩次」的，不寫（照 begin() 與讀格的規矩）
+      if (b.id === 'btn-new' || b.classList.contains('save-new')) { const t = b.id === 'btn-new' ? target() : n; if ((saves[t] || bads[t] || liveUnsaved()) && !again) return; }
+      else if (b.classList.contains('save-go') && liveUnsaved() && !again) return;
+      if (!busyT) busyWas = [$('new-hint').textContent, $('saves-hint').textContent];   // 原本寫的話（連按兩下時記第一下以前的）
+      const lay = tr('鋪紙中……', 'Laying out the paper…', '紙を広げている……'); say(lay); clearTimeout(busyT);
+      busyT = setTimeout(() => { busyT = 0; if (game || !busyWas) return; [['new-hint', 0], ['saves-hint', 1]].forEach(([id, i]) => { if ($(id).textContent === lay) $(id).textContent = busyWas[i]; }); }, 1500);   // 按下以後別的話（例如「要按兩次」）蓋過了就不動它
+    }, true); }
     { const rb = $('btn-rush'); if (rb) rb.addEventListener('click', () => { if (rb.disabled) return; rushPref = !rushPref; try { localStorage.setItem('xieyi.rush', rushPref ? '1' : '0'); localStorage.setItem('xieyi.rushTold', '1'); } catch (e) { /* ignore */ } const typed = rushPref && !!seedInput.value.trim(); newHint(); if (typed) $('new-hint').textContent += ' ' + Game.rushText('seedReset'); }); }   // v0.9.142 衝榜的開關（記住上回選的）
     window.addEventListener('keydown', (ev) => { if (ev.code === 'Enter' && ev.target && ev.target !== document.body && ev.target.closest && ev.target.closest('button, a[href], select, summary, input[type=checkbox], input[type=radio]')) return;   // v0.9.131 審查報告第 7 項：Tab 到「宗師」按 Enter，原本這裡先攔下來（preventDefault 連按鈕本身的點擊也擋掉）、照「人間」開局；焦點在按鈕上就讓按鈕自己處理
       if (game || ev.code !== 'Enter' || Xfer.isOpen() || !$('achpanel').classList.contains('hidden') || !$('lhbpanel').classList.contains('hidden')) return; ev.preventDefault(); if (savesOpen()) { const go = document.querySelector('.save-card[data-slot="' + slot + '"] .save-go'); if (go && !go.disabled) go.click(); else pick(slot, true); return; }   /* v0.9.68：「存檔」開著時回車讀選著的那一格 */ if (refresh()) return; if (live && !liveLost()) start(live.seed, true, true); else if (saves[slot]) start(saves[slot].seed, true); else if (bads[slot]) pick(slot); else if (!live) $('btn-new').click(); });   // v0.9.62：「繼續遊戲」超出試玩或是測試的局時，回車改讀選著的那一格（原本什麼都不做）；選著的是空格就不動，免得一按就蓋掉它   // v0.9.41：回車先接著「繼續遊戲」；沒有才照舊（選著的格有存檔就讀，空的就落筆；讀不出來的格不動它）   // 回車：選著的格有存檔就繼續，空的就落筆；讀不出來的格不動它（v0.9.35，原本當空格直接落筆）

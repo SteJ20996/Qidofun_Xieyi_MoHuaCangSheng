@@ -3879,3 +3879,13 @@ v0.9.152 加的「造神兵」原本一律排在共工那一條底下（84 對 8
 - **第二章的擁有權**（`main` 自己的）：`steam:dlc` 照舊只在 Steam 真的初始化、又有 DLC 的 App ID 時才問 `apps.isDlcInstalled()`，否則回 null、第二章照玩（不加 DRM，〈一百四十五〉）。steamworks.js 裝了以後，Steam 開著、兩個 App ID 都有時才會真的去問 Steam（等拿到 App ID 照 5.3b 實測）；這裡先查 Steam 沒開那一條退路：桌面冒煙測試在「有 App ID、Steam 沒開」那一輪多給一個 DLC 的 App ID（`XIEYI_CH2_DLC`），設定都齊了、只差 Steam 沒開，多查一項：第二章照樣載得進來、擁有權回 null 不是「沒買」（試玩版查的是照舊沒有第二章）。
 - `GAME_VER` v0.10.124。
 - **測試**：冒煙測試 2463／2463、零報錯（第一輪）；`smoke-noch2` 10／10；試玩打包 38／38、對著原始碼 33／33；桌面版 35／35（第一章的 33 項、第二章原有的一項、加上面那一項），沒打包的殼與在這裡打包好的 Linux 版（`out/InkWild-linux-x64/InkWild`）都是；打包好的 Linux 版 `resources/` 裡是 `app.asar`、`app.asar.unpacked`（只有 Linux 的三個原生檔，3.8 MB）、`ch2/ch2.js`，asar 裡沒有 `app/ch2`、沒有別的平台的原生檔。Windows 版等合進 `main` 後 Actions 打包跑同一套。
+
+## v0.10.124 上線正式服（連同第一章 v0.9.209）
+
+**v0.10.124 上線正式服**（2026-12-11 使用者：「上線」）：測試庫 `main` 的 v0.10.124 搬到正式庫的 `main`，測試庫 `ch1` 的 v0.9.209 同一天搬到正式庫的 `ch1`——桌面版裝上 `steamworks.js` 0.4.0 與 `koffi` 2.16.4（Steam 接手清單 B4），加上第二章這條線多驗的一項：裝了 steamworks.js、App ID 與 DLC 的 App ID 都有、只差 Steam 沒開時，第二章照樣載得進來、擁有權回 null 不是「沒買」（不加 DRM）。
+- 搬法：程式與其他檔照測試庫 `main`（v0.10.123 補 → v0.10.124）的改動原樣套上，搬完跟測試庫一字不差（照舊只差 `CLAUDE.md`、`docs/CHANGELOG.md`、`src/server.js`）。`docs/CHANGELOG.md` 只一處衝突：測試庫在「v0.9.208 補」那一節的標題前面補了空行，正式庫那裡本來就隔著「v0.10.123 上線正式服」一節、已經有空行，照正式庫留。
+- 測試庫那頭的 Windows 實測（合進測試庫 `main` 後 Actions 打的測試服版，8dc5629）：沒打包的殼 35／35、打包好的 `InkWild.exe` 37／37。
+- **第二章這條線 `main`**（v0.10.124）：冒煙測試 2458／2458、零報錯（第一輪）；不帶第二章那一半 `smoke-noch2.mjs` 10／10；試玩打包 38／38、對著原始碼 33／33；桌面版 35／35（沒打包的殼）。
+- **第一章 `ch1`**（v0.9.209）：見正式庫 `ch1` 的「v0.9.209 上線正式服」一節。
+- 正式服網頁版（`38pjiTLSUdvu2Dnp1w6dgR`）照舊發不帶第二章的 `dist/xieyi-base.html`：第 34 版，讀回來 `GAME_VER` v0.10.124、`XIEYI_SERVER` 是正式服、沒有第二章的程式。
+- 原連結（第一章的定版）這一回沒有動。

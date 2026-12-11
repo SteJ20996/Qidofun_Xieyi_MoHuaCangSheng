@@ -2262,3 +2262,13 @@ v0.9.152 加的「造神兵」原本一律排在共工那一條底下（84 對 8
 - 文件：`docs/STEAM-RELEASE.md` 接手清單 B4 打勾、寫清做了什麼與怎麼驗；5.3 第 4 步、5.3a 第 1 步註明裝好了；`desktop/README.md` 的 Steamworks 一條改寫。拿到 App ID 以後的實測照 5.3 第 5 步、5.3a 第 3 步。
 - 遊戲本身沒改；`GAME_VER` v0.9.209（桌面打包的 exe 版本號跟著它）。
 - 跑的結果：冒煙測試 2255／2255、零報錯（第一輪）；試玩打包 38／38、對著原始碼 33／33；桌面版 33／33（沒打包的殼，與在這裡打包好的 Linux 版 `out/InkWild-linux-x64/InkWild` 都是；Windows 版等 Actions 打包後跑同一套）。
+
+## v0.9.209 上線正式服
+
+**v0.9.209 上線正式服**（2026-12-11 使用者：「上線」）：測試庫 `ch1` 的 v0.9.209 搬到正式庫的 `ch1`——桌面版的 `dependencies` 裝上 `steamworks.js` 0.4.0 與 `koffi` 2.16.4（Steam 接手清單 B4）：世界榜照 steamworks.js 帶的 steam_api 載，打包只帶目標平台的原生檔，桌面冒煙測試照 `no-appid`／`no-steam` 驗；網頁上的遊戲只有版號跟著改。
+- 搬法：程式與其他檔照測試庫 `ch1`（v0.9.208 補 → v0.9.209）的改動原樣套上，搬完跟測試庫一字不差（照舊只差 `CLAUDE.md`、`docs/CHANGELOG.md`、`src/server.js`）；`docs/CHANGELOG.md` 是測試庫全文，正式庫原有的「上線正式服」各節照原位留著。
+- 測試庫那頭的 Windows 實測（測試庫 `ch1` 合併後 Actions 打的測試服版，1aee975）：沒打包的殼 33／33、打包好的 `InkWild.exe` 35／35，打包好的 exe 裡載得進 `steam_api64.dll`、世界榜八個函式與三個介面都宣告得出來。
+- 正式庫 `ch1`：冒煙測試 2250／2250、零報錯（第一輪）；試玩打包 38／38、對著原始碼 33／33；桌面版 33／33（沒打包的殼）。
+- 合進 `ch1` 以後由 Actions 在 Windows 上打 Steam 用的正式版與試玩版（`pack:steam:win`、`pack:steam-demo:win`），兩個執行檔各跑一次桌面冒煙測試，成品 `InkWild-full-win64-v0.9.209`、`InkWild-demo-win64-v0.9.209`——第一份帶著 steamworks.js 與 koffi 的 Steam 用版本（成就、世界榜、覆蓋層要等拿到 App ID 照 `docs/STEAM-RELEASE.md` 5.3、5.3a 實測）。
+- 原連結（`AaW9h52xsssPP5beWgBErX`，第一章的定版）這一回沒有動：使用者沒有標明要換。
+- SteJoy 的網頁版試玩接著換成這一份打的 v0.9.209，網站檢查全過才合進 SteJoy 的 `main`。

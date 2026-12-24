@@ -89,7 +89,7 @@ const result = await page.evaluate(async () => {
   const calm = () => { p.san = 100; p.insane = false; p.ctrl = true; p.zeroSan = 0; p.hp = Math.max(p.hp, 60); p.knock = 0; setDay(0.53); g.ents.list = g.ents.list.filter(e => e.type !== '魄'); g.action = null; g.keys.clear(); };   // 測試裡真實時間會過，夜裡魄把愜意吸到零人就「手腳不聽使喚」；長等待之後先弄清醒
   const goNextTo = (x, y) => { w.set(x - 1, y, '草'); p.x = p.rx = x - 1; p.y = p.ry = y; face(1, 0); };
   const setDay = (frac) => { w.time = Math.floor(w.time / DAY) * DAY + DAY * frac; };
-  const until = async (cond, ms) => { const t0 = performance.now(); while (!cond() && performance.now() - t0 < (ms || 8000)) await sleep(40); return cond(); };
+  const until = async (cond, ms) => { const t0 = performance.now(); while (!cond() && performance.now() - t0 < (ms || 8000) * 6) await sleep(40); return cond(); };   // v0.9.217 補穩：上限放大六倍——遊戲一幀最多走 0.05 息，機器忙到一秒四、五幀時，兩三息的事要等十幾秒；成立了就馬上往下走，不會變慢
   const gate = (ms) => Promise.all([sleep(ms), new Promise(res => { let n = 0; const f = () => (++n >= 2 ? res() : requestAnimationFrame(f)); requestAnimationFrame(f); })]);   // v0.9.177 手柄：按住、放開都至少隔兩次重畫（遊戲每幀讀一次手柄）。電腦忙時一幀拖過一百多毫秒，按下放開都落在兩幀之間就讀不到（v0.10.93 上線時選裝備那兩項偶發錯過）
   const gather = async (ch) => { face(0, 1); w.set(T().x, T().y, ch); g.action = null; g.pressGather(); await until(() => !g.action, 12000); };
   const tossGo = () => { const t = g.toss; if (!t) return; t.at = 0; t.arm = 0; g.tossYes(); if (g.toss) g.toss.arm = 1; g.tossYes(); };   // v0.9.205 使用者「扔之前要確認一下」：框裡按兩次才扔；講扔的規矩的舊測試照舊一口氣扔完（跳過剛打開、剛按過的 0.3 秒）
@@ -291,7 +291,7 @@ const result = await page.evaluate(async () => {
   await until(() => p.poisonT > 0, 3000);
   ok('snake bite poisons (1.5/s for 9 s)', p.poisonT > 5 && p.poisonT <= 9 && p.poisonPer === 1.5 && p.biteN === 1, [p.poisonT, p.poisonPer, p.biteN]);
   ok('hostile beasts bite every 2.67 s and maul every 1.6 s (a quarter slower)', Math.abs(snake.atk - 2.0 * 4 / 3) < 0.3 && snake.hp === 90, [snake.atk, snake.hp]);
-  const hpP = p.hp; await sleep(1000);
+  const hpP = p.hp; await sleep(1000); await until(() => p.hp < hpP, 5000);
   ok('poison drains hp and screen tints green', p.hp < hpP && g.vignette().green > 0, [hpP - p.hp]);
   g.addItem('藥', 1); hold('藥'); g.useItem();
   ok('藥 cures poison', p.poisonT === 0 && p.poisonPer === 0);
@@ -2257,7 +2257,7 @@ const result = await page.evaluate(async () => {
     ok('v0.6.4: light sight — nothing in the way means all lit; a brick hides what is behind it; the answer is cached until the ground changes', open1 === null && walled && at(walled, 2, 0) === 1 && at(walled, 3, 0) === 0 && at(walled, 0, 3) === 1 && again === walled, walled && [at(walled, 2, 0), at(walled, 3, 0)]);
     w.set(ax + 2, ay, '草'); ok('…and a changed ground invalidates it', R.sight(w, ax, ay, 4) === null);
     for (let dy = -6; dy <= 6; dy++) for (let dx = -6; dx <= 6; dx++) w.set(ax + dx, ay + dy, w.base(ax + dx, ay + dy));
-    const lx = p.x + 2, ly = p.y - 1, was = w.get(lx, ly); w.set(lx, ly, '燈'); setDay(0.5); w.rainUntil = w.time + DAY; await sleep(1900);
+    const lx = p.x + 2, ly = p.y - 1, was = w.get(lx, ly); w.set(lx, ly, '燈'); setDay(0.5); w.rainUntil = w.time + DAY; await sleep(1900); await until(() => R.lastLm && R.lastLm.glow, 5000);
     const dayRain = R.lastLm; w.rainUntil = 0; const nr0 = w.nextRainAt; w.nextRainAt = w.time + DAY * 9; R.rainA = 0; await sleep(120); const dayDry = R.lastLm; w.nextRainAt = nr0;   // 天氣是真隨機：量乾天時先別讓雨自己下
     ok('v0.6.4: in daytime rain a lamp still glows faintly; on a dry day there is no light layer at all', !!dayRain && dayRain.glow && !dayDry, [!!dayRain, dayRain && dayRain.glow, !!dayDry]);
     setDay(0.9); await sleep(120); const nightLm = R.lastLm;
@@ -2996,9 +2996,9 @@ const result = await page.evaluate(async () => {
     let flint = null; for (const isl of G.isles(g.seed).filter(i => i.kind === '火')) { const R = Math.ceil(isl.R); for (let dy = -R; dy <= R && !flint; dy++) for (let dx = -R; dx <= R && !flint; dx++) if (G.baseTile(isl.cx + dx, isl.cy + dy, g.seed) === '燧') flint = [isl.cx + dx, isl.cy + dy]; if (flint) break; }
     let oldFlint = 0; for (let y = -100; y <= 100; y += 2) for (let x = -100; x <= 100; x += 2) if (G.oldTile(x, y, g.seed) !== G.natTile(x, y, g.seed) && DB[G.oldTile(x, y, g.seed)].kind !== 'water') oldFlint++;
     ok('v0.8.6: flint (燧) shows on a 火島, while the home island\'s original land is unchanged', !!flint && oldFlint === 0, [flint, oldFlint]);
-    g.removeItem('燧石', 99); put(flint[0] - 1, flint[1]); w.set(p.x, p.y, '草'); face(1, 0); p.sta = 100; g.action = null; g.updateStats(0.05); while (g.naming) g.nameOk(0); g.pressGather(); await until(() => !g.action, 6000);   // v0.9.204 補穩：這座火島若是最大的三十塊陸地之一，登上就跳取名框（v0.9.203），框一開會清掉手上的動作——先登上、收掉框再取
+    g.removeItem('燧石', 99); put(flint[0] - 1, flint[1]); w.set(p.x, p.y, '草'); face(1, 0); p.sta = 100; g.action = null; g.updateStats(0.05); while (g.naming) g.nameOk(0); g.pressGather(); await until(() => !g.action, 40000);   // v0.9.217 補穩：採燧石 1.5 息、一幀最多走 0.05 息，至少要三十幀；兩套測試一起跑、一秒不到五幀時六秒等不完。v0.9.204 補穩：這座火島若是最大的三十塊陸地之一，登上就跳取名框（v0.9.203），框一開會清掉手上的動作——先登上、收掉框再取
     ok('v0.8.6: taking a 燧 gives a 燧石 and leaves gravel', g.count('燧石') === 1 && w.get(flint[0], flint[1]) === '礫', [g.count('燧石'), w.get(flint[0], flint[1])]);
-    { const tr = U.trueRand; U.trueRand = () => 0; g.addItem('石鎬', 1); hold('石鎬'); w.set(p.x + 1, p.y, '石'); g.action = null; g.pressGather(); await until(() => !g.action, 8000); U.trueRand = tr;
+    { const tr = U.trueRand; U.trueRand = () => 0; g.addItem('石鎬', 1); hold('石鎬'); w.set(p.x + 1, p.y, '石'); g.action = null; g.pressGather(); await until(() => !g.action, 40000); U.trueRand = tr;
       ok('v0.8.6: chiselling stone with a pick sometimes (1/50, true random) turns up a 燧石', g.count('燧石') === 2, g.count('燧石')); }
     // 火蝕：燧石一、火把一、油脂一份（從麻布包裡取）
     g.removeItem('火蝕', 9); g.addItem('火把', 1); g.addItem('麻布包', 1); g.addItem('油脂', 1); const oil0 = g.count('油脂'), fb0 = g.count('火把'); p.sta = 100; g.craft('huoshi');
@@ -5183,7 +5183,7 @@ const result = await page.evaluate(async () => {
     const near = E.add('狼', p.x + 2, p.y, { moveT: 99 }); near.hp = 50; const far = E.add('狼', p.x + 10, p.y, { moveT: 99 }); far.hp = 50; far.provoked = 20;
     g.fallPick('up');
     ok('v0.9.65: 還魂 hides the buttons and counts down from 三', hidden('fall-row') && document.getElementById('fall-count').textContent === '三' && p.dead);
-    await sleep(3250);
+    await until(() => !p.dead, 8000);   // v0.9.217 補穩：倒數三息是遊戲裡的息，幀數低時比 3.25 秒久
     const dmg = g.hurt(10, '力', { name: '狼' });
     ok('v0.9.65: three seconds later you stand up on the spot with courage and things as they were, untouchable for three seconds; the wolf two tiles away is pushed back, and the fighting wolves got back 5% of their life', !p.dead && hidden('fall') && !document.body.classList.contains('fallen') && p.x === at0[0] && p.y === at0[1] && p.cour === 500 && p.bag.length === 1 && p.tools[0].dur === 40 && p.hp >= 60 && dmg === 0 && p.reviveT > 0 && U_cheb(near, p) > 2 && Math.abs(near.hp - 58) < 1e-6 && Math.abs(far.hp - 58) < 1e-6, { dmg, rv: p.reviveT, nd: U_cheb(near, p), nh: near.hp, fh: far.hp });
     E.remove(near); E.remove(far);
@@ -7748,8 +7748,11 @@ const result = await page.evaluate(async () => {
         { // v0.10.81 結局畫面第二版（使用者：「终局视频可以做得更生动一些 漂亮一些」）：大字像一筆寫出來、朱印隨後蓋上；鏡頭、光、花瓣這些新東西演完全程不出錯
           const r81 = {}; CH2_END.play(g, 'fan', () => { }, () => { });
           const ttl = () => document.querySelector('#ch2end-text .ttl b'), seal = () => document.querySelector('#ch2end-text .ttl .seal'), mask = () => { const b = ttl(); return b ? (b.style.maskImage || b.style.webkitMaskImage || '') : ''; };
-          for (let i = 0; i < 5 && !r81.writing; i++) { CH2_END.seek(7.75); await sleep(60); r81.writing = /linear-gradient/.test(mask()) && +(seal() ? seal().style.opacity || 0 : 1) < 0.5; }   // v0.10.110 補穩：剛開演那幾幀畫地圖很重，機器忙時跳到 7.75 息、等 60 毫秒再看，看到時可能已寫完（寫的那一筆只有一息）；沒抓到就再跳一次
-          CH2_END.seek(9.0); await sleep(60); r81.written = mask() === 'none' && Math.abs(+(seal() ? seal().style.opacity : 0) - 0.92) < 0.01;
+          // v0.10.136 補穩：「正在寫」只有 0.25 息的空檔，機器忙時一幀就超過，跳過去再等幾毫秒看不準（放慢六倍實測十次只抓到一次）——把結局的時鐘釘在那一息，畫好幾幀再看，快慢都一樣
+          { const raf = window.requestAnimationFrame; let want = null; window.requestAnimationFrame = cb => raf.call(window, ts => { if (want !== null) CH2_END.seek(want + (performance.now() - ts) / 1000); cb(ts); });
+            const pin = async (s) => { want = s; for (let i = 0; i < 3; i++) await new Promise(q => raf.call(window, q)); };
+            await pin(7.75); r81.writing = /linear-gradient/.test(mask()) && +(seal() ? seal().style.opacity || 0 : 1) < 0.5;
+            await pin(9.0); r81.written = mask() === 'none' && Math.abs(+(seal() ? seal().style.opacity : 0) - 0.92) < 0.01; want = null; window.requestAnimationFrame = raf; }
           CH2_END.stop(); g.paused = paused0;
           for (const kind of ['duan', 'tou']) { CH2_END.play(g, kind, () => { }, () => { }); for (const s9 of [1.9, 4.8, 6.2, 7.0, 10.0, 11.8, 12.5, 12.95, 14.0, 15.5])   /* v0.10.82 隧那一段多看幾格 */ { CH2_END.seek(Math.min(s9, CH2_END.len(kind) - 1)); await sleep(20); }   /* v0.10.117 補穩：斷長 15.8 息，跳到 15.5 只剩 0.3 息，一幀慢一點就演完收掉（on 變 false、沒有報錯）；最後一格停在片尾前一息 */ r81[kind] = CH2_END.on; CH2_END.stop(); g.paused = paused0; }
           ok('v0.10.81: the endings’ second art pass — the big character is written in like a brush stroke and the seal stamps down after it; the camera, light, petals and fireflies play through without errors', r81.writing && r81.written && r81.duan && r81.tou, r81);
@@ -9401,7 +9404,7 @@ const result = await page.evaluate(async () => {
       ok('v0.9.168／v0.10.85: the last line — with the second chapter it leads down the cord to the back of the paper; without it the other length hangs in the rift and you cannot see the bottom', c9 === want9, { c9, ch2: !!g.ch2 });
       keydown('Escape'); const armed = skipTxt(), still = WEI.on && !g.paused;
       keydown('Escape'); const done = !WEI.on && !g.cine;
-      await sleep(1300);
+      await sleep(1300); await (async () => { const t0 = performance.now(); while (document.getElementById('toasts').children.length + document.getElementById('marks').children.length < 2 && performance.now() - t0 < 20000) await sleep(40); })();
       const shown = (document.getElementById('toasts').children.length + document.getElementById('marks').children.length);
       ok('v0.9.168: Esc once only arms the skip (「再按一次 Esc 跳過」, nothing pauses); a second Esc ends it — everything is put back (zoom, tilt, HUD, the overlays) and the held toasts come up', /再按一次/.test(armed) && still && done && R.tile === T0 && !R.cine && !R.hide && R.crackHide === false && document.getElementById('world').style.transform === '' && getComputedStyle(document.getElementById('hud')).visibility === 'visible' && !document.getElementById('wei-cap') && shown >= 2, { armed, still, done, tile: R.tile, T0, shown });
       ok('v0.9.170: after it ends the screen does not shake (no left-over jolt from the kill)', R.shake === 0, R.shake);
@@ -12698,6 +12701,128 @@ try {   // v0.9.212（2026-12-14 使用者：「秋季要不要把樹設計成�
     !r.back.R && r.back.ink === null && r.back.mini === null && r.back.front, r.back);
   await pg.close();
 } catch (e) { checks2.push('CRASH season trees: ' + e.message); }
+// v0.10.133 借墨（ch2/ink.js；使用者選「甲甲」，docs/DAILY.md〈二百九十一〉）
+try {
+  const pg = await browser.newPage({ viewport: { width: 1280, height: 720 } }); pg.on('pageerror', e => errors.push(String(e.stack || e).slice(0, 300)));
+  await pg.goto(url.replace(/\?.*$/, '') + '?autostart=1&over=1&seed=7', { waitUntil: 'load' }); await pg.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.player && window.CH2_INK, null, { timeout: 15000 });
+  const r = await pg.evaluate(async () => {
+    const g = XIEYI.game, p = g.player, C = g.ch2, U = window.U, out = {}, K = (type, code, o) => window.dispatchEvent(new KeyboardEvent(type, Object.assign({ code, key: code, bubbles: true, cancelable: true }, o || {})));
+    g.warnEnabled = false; if (g.naming) g.nameOk(0); if (g.warnOpen) g.closeWarn(); const z = g.bossZone('共工');
+    p.x = p.rx = z.x - 3; p.y = p.ry = z.y + 6; p.gongStele = { x: p.x + 3, y: p.y }; g.world.set(p.x + 3, p.y, '碑'); p.key2 = { day: 1 }; p.ch2 = {}; C.noCut = true; C.crackT = 0; C.tick(0.1); p.worn['帽'] = { n: '燈帽', c: 1, fuel: 900 }; C.cross('back');
+    const st = p.ch2, B = C.back, F = g.front, I = window.CH2_INK, T = () => I.targets(C, g); st.lookTip = 1; st.nw = 1; st.been = 1; C.tuboTick = () => {}; g.ents.list = []; g.gazeDanger = () => ''; p.bag = []; p.sta = 100;
+    p.x = p.rx = C.crack('back')[0] + 1; p.y = p.ry = C.crack('back')[1] + 4; const X = p.x, Y = p.y, up = (dx, dy, ch) => F.set(-(X + dx), Y + dy, ch);
+    for (let dy = -9; dy <= 9; dy++) for (let dx = -9; dx <= 9; dx++) if (F.get(-(X + dx), Y + dy) !== '罅') up(dx, dy, '土');   // 先清成一片土，只擺要量的
+    up(2, 0, '麻'); up(-3, 0, '林'); up(0, 5, '花'); up(7, 0, '麻'); up(3, 3, '石'); up(-2, 2, '田'); up(1, -3, '磚'); up(-1, 3, '水'); C.inkSig = '';
+    up(0, -4, '竹'); F.setYoung(-X, Y - 4, '土', 180); C.inkSig = '';   // v0.10.134 剛種下、還沒長好的不借
+    C.mode = 'first'; out.webOnly = T().length; C.mode = 'full'; C.inkSig = '';   // 正式服的網頁只放第二章頭一段（ch2Mode first），那裡不開借墨；其餘照全開量（Steam 版、測試服）
+    out.see = T().map(t => t.ch).sort().join(''); const cun0 = g.cunAt; g.cunAt = (x, y, W) => (W === F && x === -(X + 2) ? 0 : -1); C.inkSig = ''; out.vil = T().map(t => t.ch).sort().join(''); g.cunAt = cun0; C.inkSig = '';
+    const hat = p.worn['帽']; p.worn['帽'] = null; out.dark = g.hasLight() ? null : T().length; p.worn['帽'] = hat; C.inkSig = '';
+    // 真的按鍵：T 低頭、方向鍵換一處（人不動）、按住 E 借；一直按著只借一筆
+    const open = () => { if (!C.look) K('keydown', 'KeyT'); K('keyup', 'KeyT'); C.look.s = 1; }, run = (s) => { for (let i = 0; i < Math.round(s / 0.1); i++) { C.lookTick(0.1); if (C.look) I.tickLook(C, g, 0.1); } };
+    open(); out.first = I.selOf(C, g).ch; out.msg = C.lookMsg(); K('keydown', 'KeyA'); K('keyup', 'KeyA'); out.left = I.selOf(C, g).ch; out.keys = g.keys.size; out.still = p.x === X && p.y === Y && !!C.look;
+    C.look.steps = {}; K('keydown', 'KeyD'); K('keyup', 'KeyD'); out.right = I.selOf(C, g).ch;
+    K('keydown', 'KeyE'); run(1.2); out.early = I.loans(C).length; run(0.5); out.got = { n: I.loans(C).length, hemp: g.count('麻'), sta: Math.round(p.sta), blank: F.get(-(X + 2), Y), next: I.selOf(C, g).ch }; run(4); out.held = I.loans(C).length; K('keyup', 'KeyE'); out.action = !g.action;
+    // Esc 抬頭、不暫停；說的話
+    K('keydown', 'Escape'); K('keyup', 'Escape'); out.esc = { dir: C.look && C.look.dir, paused: !!g.userPaused }; C.look = null;
+    out.flip1 = I.flipK(C); out.yem = I.yemingLine(C).join(''); out.line = I.flipLine(C); out.journal = I.journal(C, g);
+    // 滿三筆不能再借；囊滿、沒力不借
+    open(); const by = (ch) => T().find(t => t.ch === ch && !t.owe); p.sta = 3; out.weak = I.block(C, g, by('林')); p.sta = 100; const add0 = g.canAdd; g.canAdd = () => false; out.full = I.block(C, g, by('林')); g.canAdd = add0;
+    I.borrow(C, g, by('林')); I.borrow(C, g, by('花')); up(4, 0, '麻'); C.inkSig = ''; out.three = { n: I.loans(C).length, why: I.block(C, g, by('麻')), did: I.borrow(C, g, by('麻')), wood: g.count('木'), flower: g.count('花'), flip: I.flipK(C) };
+    // 存讀：欠的跟著存檔；讀回來地上那張紙記得（白紙不寫回），別的白紙照舊寫回
+    const save = JSON.parse(JSON.stringify(p.ch2.loan)); out.saved = save.length === 3 && save.every(l => 'x' in l && 'y' in l && l.ch && l.day); F.lent = null; C.inkT = 0; I.tick(C, g, 0.1); out.lent = F.lent && F.lent.size;
+    const t0 = F.time, ctl = [-(X - 5), Y - 5], cb = F.base(ctl[0], ctl[1]); F.set(ctl[0], ctl[1], '白'); let n = 0; const rb = F.rewriteBlank; let asked = new Set(); F.rewriteBlank = (x, y) => { asked.add(x + ',' + y); return rb.call(F, x, y); };
+    for (; n < 9000 && !asked.has(ctl[0] + ',' + ctl[1]); n++) F.tick(0.5, -X + 14, Y); F.rewriteBlank = rb; F.time = t0;
+    out.regrow = { ctl: asked.has(ctl[0] + ',' + ctl[1]), lent: I.loans(C).every(l => F.get(l.x, l.y) === '白' && !asked.has(l.x + ',' + l.y)), n };
+    // 還：料不夠不收；交回一樣多，那一格寫回來
+    C.inkSig = ''; const owe = (ch) => T().find(t => t.owe && t.ch === ch); g.removeItem('麻', 1); out.lack = I.block(C, g, owe('麻')); g.addItem('麻', 1); open(); C.look.sel = owe('麻'); C.look.k = 0; C.look.latch = false; out.oweMsg = C.lookMsg(); K('keydown', 'KeyE'); run(1.7); K('keyup', 'KeyE');
+    out.back = { n: I.loans(C).length, hemp: g.count('麻'), cell: F.get(-(X + 2), Y) }; C.look = null;
+    // 在地上種回去：林種一棵木就算、種錯的不算；面前那一行寫明
+    const l0 = I.loans(C).find(l => l.ch === '林'), l1 = I.loans(C).find(l => l.ch === '花'); C.switchTo('front', l0.x + 1, l0.y); g.ents.list = []; out.blank = C.blankMsg(l0.x, l0.y); F.set(l1.x, l1.y, '草'); C.inkT = 0; I.tick(C, g, 0.1); out.wrong = I.loans(C).length; F.set(l0.x, l0.y, '木'); F.set(l1.x, l1.y, '花'); C.inkT = 0; I.tick(C, g, 0.1); out.planted = { n: I.loans(C).length, key: 'loan' in p.ch2, lent: F.lent.size, flip: I.flipK(C) };
+    // 頭一回麻不夠才教、只教一回；紙正在翻不能借
+    C.switchTo('back', X, Y); g.ents.list = []; const said = [], to = g.toast; g.toast = (a, b) => { said.push(a + '｜' + b); }; const kn = Object.assign({}, B.knots[0], {}); p.bag = []; delete st.inkTip; C.tieKnot(kn); C.tieKnot(kn); g.toast = to; out.teach = { n: said.length, t: said[0] || '' };
+    const fl = C.flipping; C.flipping = () => true; C.inkSig = ''; out.turning = I.block(C, g, by('林') || by('麻')); C.flipping = fl;
+    out.all = [out.msg, out.yem, out.line, out.journal, out.teach.t, out.blank].join('') + CH2_HELP.ENTRIES.find(e => e.t[0] === '借墨').b.join('');
+    // 觸控：點描著圈的那一格就借、不必按住；提示列改說「點」
+    C.look = null; open(); const pr = window.TOUCH && TOUCH.pref; if (window.TOUCH) TOUCH.pref = () => true; out.touchMsg = C.lookMsg(); if (window.TOUCH) TOUCH.pref = pr; const tm = by('麻'); out.tap = C.lookClick(tm.x, tm.y); out.tapOff = C.lookClick(X - 6, Y - 6); run(1.7); out.tapped = I.loans(C).length; C.look = null;
+    return out;
+  });
+  ok2('v0.10.133 (user picked “甲甲”): borrowed ink — looking down (T) below, plants above within six tiles (麻棉花果竹木林森) can be borrowed; sea, stone, fields, bricks, plants seven tiles off or on village ground can’t, freshly planted ones that haven’t grown can’t either (v0.10.134), nor can you without a light, nor where only the first stretch of Chapter Two is open (the web page)', r.see === '林花麻'.split('').sort().join('') && r.vil === '林花'.split('').sort().join('') && (r.dark === 0 || r.dark === null) && r.webOnly === 0, { see: r.see, vil: r.vil, dark: r.dark, webOnly: r.webOnly });
+  ok2('v0.10.133: real keys — hemp is chosen first, the direction keys hop between plants without walking or lifting your head, E held a second and a half borrows one (2 hemp, 5 stamina, the tile above goes blank) and holding on doesn’t take a second',
+    r.first === '麻' && r.left === '林' && r.right === '麻' && r.keys === 0 && r.still && r.early === 0 && r.got.n === 1 && r.got.hemp === 2 && r.got.sta === 95 && r.got.blank === '白' && r.got.next !== '麻' && r.held === 1 && r.action, { first: r.first, left: r.left, right: r.right, keys: r.keys, still: r.still, early: r.early, got: r.got, held: r.held });
+  ok2('v0.10.133: while looking down Esc lifts your head (as its hint always said) instead of pausing', r.esc.dir === -1 && !r.esc.paused, r.esc);
+  ok2('v0.10.133: three debts at most, no borrowing with a full bag, no strength, or while the paper is turning', r.three.n === 3 && r.three.did === false && /三筆/.test(r.three.why) && r.three.wood === 2 && r.three.flower === 1 && /囊滿/.test(r.full) && /力/.test(r.weak) && /正在翻/.test(r.turning), { three: r.three, full: r.full, weak: r.weak, turning: r.turning });
+  ok2('v0.10.133: debts are saved; a borrowed tile stays blank until it is paid back, while other blank paper is still written back in time', r.saved && r.lent === 3 && r.regrow.ctl && r.regrow.lent, { saved: r.saved, lent: r.lent, regrow: r.regrow });
+  ok2('v0.10.133: paying back — hand over as much as you took (short, and it says how much is missing) and the plant is back above; or plant the same thing there above ground (one tree pays for a grove, something else doesn’t count)',
+    /還差/.test(r.lack) && r.back.n === 2 && r.back.hemp === 0 && r.back.cell === '麻' && r.wrong === 2 && /種一棵木/.test(r.blank) && r.planted.n === 0 && !r.planted.key && r.planted.lent === 0 && r.planted.flip === 1, { lack: r.lack, back: r.back, wrong: r.wrong, blank: r.blank, planted: r.planted });
+  ok2('v0.10.133: each debt makes the paper turn 5% faster at the last stand, and Yeming and the journal keep count', r.flip1 === 1.05 && r.three.flip === 1.15 && /欠上頭一筆/.test(r.yem) && /薄了一處/.test(r.line) && /「麻」/.test(r.journal) && /第 \d+ 日/.test(r.journal), { flip: [r.flip1, r.three.flip], yem: r.yem, line: r.line.slice(0, 30), journal: r.journal.slice(0, 80) });
+  ok2('v0.10.133: the yellow beasts teach it the first time you lack hemp for a cord, once only; nothing about borrowing says whose son he is', r.teach.n === 1 && /低頭看紙（按 T）/.test(r.teach.t) && /損有餘而補不足/.test(r.teach.t) && !/句龍|共工之子|共工的兒子/.test(r.all), { n: r.teach.n, t: r.teach.t.slice(0, 60) });
+  ok2('v0.10.133: on touch you just tap a ringed tile (the line says so); tapping elsewhere borrows nothing', /點描著金圈/.test(r.touchMsg) && !/<kbd>/.test(r.touchMsg) && r.tap && !r.tapOff && r.tapped === 1, { msg: r.touchMsg, tap: r.tap, off: r.tapOff, n: r.tapped });
+  await pg.close();
+} catch (e) { checks2.push('CRASH borrowed ink: ' + e.message); }
+// v0.9.215 種下去的草木要長（使用者：「放一束採兩束的漏洞也一起修」，docs/DAILY.md〈二百九十一〉在 main）
+try {
+  const pg = await browser.newPage({ viewport: { width: 1280, height: 720 } }); pg.on('pageerror', e => errors.push(String(e.stack || e).slice(0, 300)));
+  await pg.goto(url.replace(/\?.*$/, '') + '?autostart=1&over=1&seed=7', { waitUntil: 'load' }); await pg.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.player, null, { timeout: 15000 });
+  const r = await pg.evaluate(async () => {
+    const g = XIEYI.game, p = g.player, w = g.world, DB = G.DB, out = { rows: {} }; g.warnEnabled = false; if (g.naming) g.nameOk(0); if (g.warnOpen) g.closeWarn(); g.message = ((f) => function (t) { out.last = t; return f.call(g, t); })(g.message);
+    const x = p.x + 1, y = p.y, K = (t, c) => window.dispatchEvent(new KeyboardEvent(t, { code: c, bubbles: true })), F = () => { K('keydown', 'KeyF'); K('keyup', 'KeyF'); };
+    const take = () => { g.ents.list = []; g.action = null; p.sta = 100; g.pressGather(); for (let i = 0; i < 80 && g.action; i++) g.updateAction(0.2); };
+    const give = Object.keys(DB).filter(k => DB[k].kind === 'plant' && DB[k].place && DB[k].yield && DB[k].yield[k] > 1); out.kinds = give.join('');
+    for (const it of give) {
+      const row = out.rows[it] = {}; w.set(x, y, '土'); w.timers.delete(x + ',' + y); g.ents.list = []; p.fx = 1; p.fy = 0; p.bag = [{ n: it, c: 1 }]; p.sel = 0; g.buildBag();
+      F(); row.put = w.get(x, y); row.say = /息長好/.test(out.last || ''); row.left = Math.round(w.youngLeft(x, y)); const cour = p.cour, t1 = w.timers.size;
+      for (let i = 0; i < 5; i++) { take(); if (i < 4) F(); }   // 放、採來回五輪：不會變多
+      row.loop = g.count(it); row.ground = w.get(x, y); row.noRoot = !w.timers.has(x + ',' + y); row.cour = p.cour === cour;
+      F(); w.time += DB[it].regrow + 1; row.ripe = w.youngLeft(x, y); take(); row.grown = g.count(it); row.root = w.timers.has(x + ',' + y);   // 長滿一輪：兩份，照舊留根
+    }
+    // 野生的不受影響；存檔記得種了多久、舊存檔沒有這一欄就當長好的
+    w.timers.delete(x + ',' + y); w.set(x, y, '麻'); p.bag = []; g.buildBag(); take(); out.wild = g.count('麻');
+    w.timers.delete(x + ',' + y); w.set(x, y, '土'); p.bag = [{ n: '麻', c: 1 }]; p.sel = 0; g.buildBag(); F(); w.breezeP = 0; for (let k = 0; k < 60; k++) { g.lastMsg = null; g.msgUntil = 0; await new Promise(r => setTimeout(r, 250)); out.hint = document.getElementById('msg').innerText; if (/面前/.test(out.hint)) break; }
+    const s = JSON.parse(JSON.stringify(w.serialize())), w2 = new World(w.seed); w2.restore(s, 1); out.kept = Math.abs(w2.youngLeft(x, y) - w.youngLeft(x, y)) < 0.01 && w2.get(x, y) === '麻'; delete s.young; const w3 = new World(w.seed); w3.restore(JSON.parse(JSON.stringify(s)), 1); out.old = w3.youngLeft(x, y);
+    out.flower = (() => { w.set(x, y, '土'); p.bag = [{ n: '花', c: 1 }]; p.sel = 0; g.buildBag(); F(); const y0 = w.youngLeft(x, y); take(); return [y0, g.count('花')]; })();   // 花、木、草放一採一；v0.9.216 起也要長過一輪
+    return out;
+  });
+  const rows = Object.values(r.rows);
+  ok2('v0.9.215 (user: “fix the place-one-take-two hole too”): hemp, cotton, bamboo and fruit are the plants that give back more than was planted; planting and gathering over and over no longer multiplies them — you get your one back, the ground is as it was, no root is left and no courage gained',
+    r.kinds.split('').sort().join('') === '棉果竹麻'.split('').sort().join('') && rows.length === 4 && rows.every(o => o.say && o.left >= 140 && o.loop === 1 && o.ground === '土' && o.noRoot && o.cour), r);
+  ok2('v0.9.215: left to grow for one full cycle a planted one gives two and grows back, as wild ones always do; wild plants are unchanged, and a flower is still one for one', rows.every(o => o.ripe === 0 && o.grown === 2 && o.root) && r.wild === 2 && Math.round(r.flower[0]) === 30 && r.flower[1] === 1, { wild: r.wild, flower: r.flower, grown: rows.map(o => o.grown) });
+  ok2('v0.9.215: how long a plant has left is saved; an old save without it treats everything standing as grown; the line at the bottom says it was just planted', r.kept && r.old === 0 && /剛種下/.test(r.hint), { kept: r.kept, old: r.old, hint: r.hint });
+  await pg.close();
+} catch (e) { checks2.push('CRASH young plants: ' + e.message); }
+// v0.9.216 自己放的採回來不長膽氣（使用者 12-24「OK」）：土沙石草花木與放生的魚；草木不留根、石頭不多出石子
+try {
+  const pg = await browser.newPage({ viewport: { width: 1280, height: 720 } }); pg.on('pageerror', e => errors.push(String(e.stack || e).slice(0, 300)));
+  await pg.goto(url.replace(/\?.*$/, '') + '?autostart=1&over=1&seed=7', { waitUntil: 'load' }); await pg.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.player, null, { timeout: 15000 });
+  const r = await pg.evaluate(async () => {
+    const g = XIEYI.game, p = g.player, w = g.world, DB = G.DB, out = { rows: {} }, x = p.x + 1, y = p.y, k = x + ',' + y; g.warnEnabled = false; if (g.naming) g.nameOk(0); if (g.warnOpen) g.closeWarn();
+    const rnd = Math.random, tr0 = U.trueRand, eq = g.heldTool, wear = g.wearTool, ff = g.folkFor; Math.random = () => 0; U.trueRand = () => 0; g.wearTool = () => {};   // 骰子都擲中：附帶的東西一定會來
+    let c = 0; const add = g.addCourage; g.addCourage = function (n, s) { c += n; return add.call(g, n, s); };
+    const K = (t, c1) => window.dispatchEvent(new KeyboardEvent(t, { code: c1, bubbles: true })), bag = () => p.bag.map(s => s.n + s.c).sort().join(' '), pick = n => { p.sel = p.bag.findIndex(s => s.n === n); }, F = n => { pick(n); g.ents.list = g.ents.list.filter(e => e.type === '魚'); K('keydown', 'KeyF'); K('keyup', 'KeyF'); };
+    const take = () => { g.ents.list = g.ents.list.filter(e => e.type === '魚'); g.action = null; p.sta = 100; g.pressGather(); for (let i = 0; i < 60 && g.action; i++) g.updateAction(0.2); };
+    const reset = (ch, n) => { g.ents.list = []; w.timers.delete(k); w.set(x, y, '白'); w.set(x, y, ch); w.young.delete(k); p.fx = 1; p.fy = 0; p.bag = n ? [{ n, c: 1 }] : []; p.sel = 0; g.buildBag(); c = 0; };
+    try {
+      out.kinds = Object.keys(DB).filter(q => DB[q].place && DB[q].kind !== 'object' && (DB[q].yield || {})[q]).sort().join('');
+      for (const it of [...'土沙石草花木']) { const tool = { '石': '鎬', '木': '斧' }[it]; g.heldTool = () => tool || null; g.folkFor = () => 0; const base = it === '土' ? '白' : '土'; reset(base, it); let put = 0; for (let i = 0; i < 4; i++) { F(it); put += w.get(x, y) === it ? 1 : 0; take(); } out.rows[it] = { put, bag: bag(), cour: c, ground: w.get(x, y) === base, root: w.timers.has(k), spider: g.ents.list.length }; }
+      out.wild = {}; for (const it of [...'石花木']) { const tool = { '石': '鎬', '木': '斧' }[it]; g.heldTool = () => tool || null; reset(it); take(); out.wild[it] = { bag: bag(), cour: c }; }   // 野生的照舊：石子、析多劈的木、膽氣都有
+      g.heldTool = eq; g.folkFor = ff;
+      reset('土', '沙'); p.bag.push({ n: '花', c: 1 }); g.buildBag(); F('沙'); F('花'); const top = w.get(x, y), s = JSON.parse(JSON.stringify(w.serialize())); w.time += 1; take(); const mid = w.get(x, y); take(); out.stack = [top, mid, w.get(x, y), bag(), c];   // 沙上再種花，一層一層拿回來
+      const w2 = new World(w.seed); w2.restore(s, 1); const yo = w2.young.get(k); out.saved = yo && yo.was === '沙' && yo.prev && yo.prev.at === Infinity && yo.prev.was === '土' && s.young[k][0] > 0 && s.young[k][2][0] === 0;
+      reset('土', '木'); F('木'); w.time += DB['木'].regrow + 1; g.heldTool = () => '斧'; take(); out.grown = { cour: c, root: w.timers.has(k), bag: bag() }; g.heldTool = eq;
+      const catchIt = () => { const e = g.ents.list.find(q => q.type === '魚'); e.x = x; e.y = y; for (let i = 0; i < 3 && g.ents.list.some(q => q.type === '魚'); i++) take(); };
+      reset('水', '魚'); for (let i = 0; i < 5; i++) { F('魚'); catchIt(); } out.fish = { bag: bag(), cour: c }; reset('水'); g.ents.add('魚', x, y, {}); catchIt(); out.wildFish = { bag: bag(), cour: c };
+      for (const own of [true, false]) { reset('水'); g.ents.add('魚', x, y, own ? { own: true } : {}); const cc = g.castCells; g.castCells = () => [[x, y]]; p.bag = [{ n: '小網', c: 1 }]; const net = Object.keys(G.ITEMS).find(q => G.ITEMS[q].tile && DB[G.ITEMS[q].tile] && DB[G.ITEMS[q].tile].net); p.bag = [{ n: net, c: 1 }]; p.sel = 0; g.castNet(p.bag[0]); g.castCells = cc; out[own ? 'netOwn' : 'netWild'] = [g.count('魚'), c]; }
+      reset('土', '石'); F('石'); w.breezeP = 0; for (let k = 0; k < 60; k++) { g.lastMsg = null; g.msgUntil = 0; await new Promise(q => setTimeout(q, 250)); out.hint = document.getElementById('msg').innerText; if (/面前/.test(out.hint)) break; }
+    } finally { Math.random = rnd; U.trueRand = tr0; g.heldTool = eq; g.wearTool = wear; g.folkFor = ff; g.addCourage = add; }
+    return out;
+  });
+  const rows = Object.entries(r.rows);
+  ok2('v0.9.216 (user: OK to close the courage loop): every natural thing you can set down (earth, sand, stone, grass, flowers, trees) comes back as just that one thing — no courage, no root left behind, no pebbles, flint, extra log or spider, the ground as it was',
+    r.kinds === '土沙石花木果棉竹草麻'.split('').sort().join('') && rows.length === 6 && rows.every(([q, o]) => o.put === 4 && o.bag === q + '1' && o.cour === 0 && o.ground && !o.root && !o.spider), { kinds: r.kinds, rows: r.rows });
+  ok2('v0.9.216: wild stone, flowers and trees still give courage and their extras; a planted tree left to grow counts as wild', r.wild['石'].cour === 1 && /石子1/.test(r.wild['石'].bag) && r.wild['花'].cour === 1 && r.wild['木'].cour === 1 && r.wild['木'].bag === '木2' && r.grown.cour === 1 && r.grown.root, { wild: r.wild, grown: r.grown });
+  ok2('v0.9.216: a flower planted on your own sand comes off layer by layer with no courage, and the save remembers both layers', r.stack[0] === '花' && r.stack[1] === '沙' && r.stack[2] === '土' && r.stack[3] === '沙1 花1' && r.stack[4] === 0 && r.saved, { stack: r.stack, saved: r.saved });
+  ok2('v0.9.216: a fish you let go earns no courage when caught again, by hand or by net; a wild one does; stone you set down shows the ordinary line, no countdown', r.fish.bag === '魚1' && r.fish.cour === 0 && r.wildFish.cour === 1 && r.netOwn[0] === 1 && r.netOwn[1] === 0 && r.netWild[1] === 1 && /面前：石/.test(r.hint) && !/剛種下|Infinity/.test(r.hint), { fish: r.fish, wildFish: r.wildFish, net: [r.netOwn, r.netWild], hint: r.hint });
+  await pg.close();
+} catch (e) { checks2.push('CRASH own things: ' + e.message); }
 result.checks.push(...checks2); result.failed = result.checks.filter(c => c.startsWith('FAIL') || c.startsWith('CRASH')).length;
 console.log(result.checks.join('\n'));
 console.log('fps', result.fps, 'failed', result.failed, 'of', result.checks.length);

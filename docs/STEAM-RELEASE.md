@@ -235,7 +235,7 @@
 遊戲這頭：五十二條成就在 `src/ach.js`，紀錄跟著人（localStorage 的 `xieyi.ach`，桌面版寫成 `saves/xieyi.ach.sav`，跟著 Steam Cloud）。桌面版的殼（`desktop/main.js`）收到頁面的 `XIEYI_STEAM.unlock(id)` 就叫 steamworks.js 的 `achievement.activate(id)`；開遊戲時 `sync` 把本機記著的全報一次（離線、網頁版、試玩裡拿到的在這時補上）。沒裝 steamworks.js、沒有 App ID、Steam 沒開著，殼都只是不做事（`XIEYI_STEAM.state()` 回 `no-module`／`no-appid`／`no-steam`／`on`）。
 
 拿到 App ID 以後照這個順序：
-1. **後台建成就**：App Admin → Stats & Achievements → Achievements，照 `docs/ACHIEVEMENTS.md` 一條一條建。**API Name 照表抄、大小寫一樣、定了別改**（遊戲用它報；改了已經拿到的玩家對不上）。顯示名與說明分語言填：english、tchinese（繁中）、schinese（簡中），表上三欄都有。三條隱藏的：`FU` **不勾 Hidden**（v0.9.59 使用者定：要露一點提示；Steam 的 Hidden 解鎖前什麼都不顯示），說明欄填表上的那句提示、不填真正的條件；`LOCUST`、`BOLT` **勾 Hidden**（v0.9.60 使用者定：這兩條的名字「飛蝗」「雷擊不死」解鎖前就看得到、等於說了答案），說明欄照填真正的條件，提示只在遊戲裡。
+1. **後台建成就**：App Admin → Stats & Achievements → Achievements，按頁面上方的橫幅進新的成就編輯器，在 **Bulk Import/Export** 整批匯入（2026-12-28 照[官方教學](https://partner.steamgames.com/doc/features/achievements/ach_guide)）：先按 **Configure Languages** 設英、繁、簡、日，跑 `NODE_PATH=$(npm root -g) node scripts/make-ach-csv.mjs` 產出兩個 CSV 與 104 張圖（`dist/steam-ach/`，圖照 `_ACHIEVED`／`_UNACHIEVED` 命名），全部拖進上傳框、看過 Pending Changes 再按 **Save imported data**，最後到 Publish 分頁發布。新編輯器把 Hidden 叫 **Spoiler**。手動建的話照 `docs/ACHIEVEMENTS.md` 一條一條建。**API Name 照表抄、大小寫一樣、定了別改**（遊戲用它報；改了已經拿到的玩家對不上）。顯示名與說明分語言填：english、tchinese（繁中）、schinese（簡中），表上三欄都有。三條隱藏的：`FU` **不勾 Hidden**（v0.9.59 使用者定：要露一點提示；Steam 的 Hidden 解鎖前什麼都不顯示），說明欄填表上的那句提示、不填真正的條件；`LOCUST`、`BOLT` **勾 Hidden**（v0.9.60 使用者定：這兩條的名字「飛蝗」「雷擊不死」解鎖前就看得到、等於說了答案），說明欄照填真正的條件，提示只在遊戲裡。
 2. **圖示**：`assets/achievements/<API名>.png` 是拿到的、`<API名>_locked.png` 是沒拿到的，都是 256×256 PNG（Valve 建議 256 的 PNG、最小 64；沒拿到的那張後台也能自動轉灰，我們給的是自己畫的雙鉤，隱藏的寫「？」、旁邊一點提示的圖）。改了清單就重跑 `NODE_PATH=$(npm root -g) node scripts/make-ach-icons.mjs`。
 3. **Publish**：成就跟商店頁一樣要到 Publish 那頁發佈才生效（這一步我沒能在後台核對：這次的工作環境連不上 partner.steamgames.com，照 Steamworks 一般的流程寫，到時候看後台的提示）。
 4. **裝 steamworks.js**（**v0.9.209 裝好了**，接手清單 B4；v0.9.104 起連 koffi 一起裝、都要進 `dependencies`，見 5.3a）：`cd desktop && npm i steamworks.js`（會進 `package.json` 與 lockfile，CI 的 `npm ci` 跟著裝）。它帶的是 Steam 可轉發的 `steam_api` 函式庫，不是 Steamworks SDK（SDK 照舊不進 GitHub）。裝了以後先在 Windows 上跑一次桌面冒煙測試：`XIEYI_STEAM.state()` 沒有 App ID 時應該是 `no-appid`（v0.9.209 起冒煙測試查 `no-appid`，另給一個 App ID、Steam 沒開時查 `no-steam`）。
@@ -267,7 +267,8 @@ Valve 對還沒建立信任（「Steam is learning about this game」）的新�
    - 開遊戲，起始頁黃榜要多一頁「Steam 世界榜」，點開不是「這一版還沒接上」——是的話看主控台的 `lbWhy`（`no-koffi` 沒裝 koffi、`no-api` 找不到介面、`no-lib` 函式庫載不進來）。
    - 用一局測試用的存檔斃共工（或在主控台叫 `LHB.upload({ d: 'hard', t: 3600, day: 30, seed: 1 })`），過一會兒重開黃榜，世界榜上要有自己、名次對、時間寫 1:00:00；Steam 社群頁的排行榜也看得到。
    - 再報一次比較慢的時間，榜上要留著快的那一次（KeepBest）。
-   - 看不到結果、一直「連不上」：可能是輪詢 `GetAPICallResult` 被 steamworks.js 的回呼迴圈先收走了，改用 `SteamAPI_ManualDispatch_GetAPICallResult`，或改用 steamworks-ffi-node（`docs/DAILY.md`〈九十五〉）。
+   - **2026-12-28 實測（v0.9.219，從 Steam 開）**：四個榜都建好了，遊戲卻說「連不上 Steam 的排行榜」。原因是 steamworks.js 自己每秒三十次的回呼迴圈會把每一個非同步呼叫的結果取走、不是它發的就丟掉。v0.9.220 改成等世界榜的回覆時讓那個迴圈停著，另外有自己跑回呼佇列的備援；`desktop/smoke-steam.mjs` 用模擬的 steam_api 重現過、修完全過。
+   - 還是「連不上」的話，看句子最後的代碼：`find`／`list` 是卡在找榜或讀榜；`T` 是等了十五秒沒回，`X`＋數字是 Steam 說失敗（1 是連線、2 是取過了、3 是種類不對），`N` 是沒有這個榜。
 4. **試玩**是另一個 App，不建排行榜、不報。
 
 ### 5.4 Steam Deck

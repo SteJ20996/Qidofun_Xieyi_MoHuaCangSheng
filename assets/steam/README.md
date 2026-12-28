@@ -16,6 +16,12 @@
 | `vertical_capsule_748x896.png` | Vertical Capsule | 748×896 | 候選（2026-12-13 小字換成霞鶩文楷） |
 | `page_background_1438x810.png` | Page Background（選填） | 1438×810 | 定：使用者的海景（`source/sea-highview_1671x941.png`）縮小 |
 
+**圖示**（`community/`，2026-12-28）：`app_icon_184.jpg`（App Icon，184×184，底色鋪滿、標誌佔八成多，遊戲庫清單裡縮到 24–32 點還認得出）、`shortcut_icon_512.png`（Shortcut Icon，512×512、圓角透明，跟執行檔的圖示同一個）。
+
+**試玩版的圖**（`demo/`，2026-12-28）：試玩版（App 5995230）有自己的清單，也要商店圖與遊戲庫圖；Valve 的說明要圖上看得出是試玩。做法是在正式版的定稿圖上蓋一方朱紅的籤（英文 DEMO、繁中試玩版、簡中试玩版），其餘一點不動：`NODE_PATH=$(npm root -g) node assets/steam/wordmark/demo-tag.mjs`，正式版的圖改了就重跑。Library Hero 不能有字，跟正式版同一張；App Icon、Shortcut Icon 也同一張。
+
+**大字標**（2026-12-28 使用者採用、上傳 Steam 的就是這一版）：後台上傳時要逐張確認「標誌看得清楚、至少佔圖的三分之一」「除了標誌沒有別的字」，頁首與輪播封面原本的字標只有兩成高、不合。標誌、InkWild、墨畫蒼生改成由上往下直疊（中文版的墨畫蒼生在上、InkWild 在下），整塊的外框佔 Header 35–36%、Main 34%、Vertical 36%、Library Capsule 35%；Small 原本就幾乎填滿，沒動。底圖照舊，只擦掉原本的字標；Vertical、Library Capsule 上面的雲霧拉長一點，底邊的水字少露一截。重做：`python3 assets/steam/wordmark/erase.py header_big main_big vertical_big libcap_big`，再 `BIG=1 NODE_PATH=$(npm root -g) node assets/steam/wordmark/render.mjs`（會印出每張佔幾成）。上面表裡 2026-12-13 的狀態說的是換之前那一版。畫面上的「蜃」「水」「山」是遊戲的畫、不是文案；審核若認定是多餘的字，換成沒有大字「蜃」的一版。
+
 **中文字標一律用霞鶩文楷粗**（2026-12-13 使用者選乙）：跟遊戲起始頁與品牌字標（`assets/brand/`）同一種字。原本商店圖上的中文都是思源宋體粗，那天一起換掉（程式見下面「做法」）：
 
 - 頁首的中文版：定稿的英文版擦掉字標，字標那一塊改成「墨畫蒼生」大字在上、InkWild 小字在下，標誌、燈、魄、四周的字一點不動。中文的字距、InkWild 的大小與上下間隔照品牌橫版字標（`InkWild-Water-H.svg`）原樣縮放。
@@ -28,10 +34,11 @@ Steamworks 的圖照語言各傳一次：繁中那張傳到 Traditional Chinese�
 
 | 檔 | 欄位 | 尺寸 | 狀態 |
 |---|---|---|---|
-| `library_hero_3840x1240.png` | Library Hero | 3840×1240 | 定：使用者的海景，取原圖第 300–840 列放大 2.3 倍。整張沒有字（遊戲庫大圖不能有任何字） |
-| `library_logo_en_1280.png` | Library Logo（英文） | 1280×282，透明底 | 候選；位置建議選上方正中，壓在天際線那一帶（2026-12-13 小字換成霞鶩文楷） |
+| `library_hero_3840x1240.png` | Library Hero | 3840×1240 | 定（2026-12-28 重裁，使用者採用）：使用者的海景拉遠，左右順著岸邊與霧延伸。原本的裁法船太靠下緣、被遊戲庫 PLAY 那一排蓋住；重做 `python3 assets/steam/wordmark/hero.py`。標誌位置在左下角。整張沒有字（遊戲庫大圖不能有任何字） |
+| `library_logo_en_1280.png` | Library Logo（英文） | 1280×282，透明底 | 深色版，沒上傳（2026-12-13 小字換成霞鶩文楷） |
 | `library_logo_zh_1280.png` | Library Logo（繁中在地化） | 1280×401，透明底 | 候選（2026-12-13 中文換成霞鶩文楷） |
 | `library_logo_zh-Hans_1280.png` | Library Logo（簡中在地化，「墨画苍生」） | 1280×401，透明底 | 候選（2026-12-13 新做） |
+| `library_logo_{en,zh,zh-Hans}_light_1280.png` | Library Logo 的米白版 | 1280×345、1280×453、1280×453，透明底、帶暗影 | 2026-12-28 新做：深色那版疊在 Library Hero 的海面上看不清楚，改用這三張，位置在左下角（2026-12-28 使用者在 Placement Tool 存的）；`python3 assets/steam/wordmark/light-logo.py` 由深色那版換色 |
 | `library_capsule_600x900.png` | Library Capsule | 600×900 | 候選（2026-12-13 小字換成霞鶩文楷） |
 
 ## screenshots/（截圖）
@@ -51,6 +58,8 @@ Steamworks 的圖照語言各傳一次：繁中那張傳到 Traditional Chinese�
 9. `09-bifang.jpg` 畢方：入夜，身邊一圈訛火；畢方的初見名籤引〈西山經〉
 
 **2026-12-11 照 v0.9.210 重拍 05、07**：這兩張坐在孤帆上，v0.9.207 那一版船艙壓著右下角的難度存檔小籤與囊的右端（遊戲的毛病，不是拍壞；v0.9.210 修了：船艙抬到具欄與囊那一排上面）。場面照舊，`capture-shots.mjs` 沒改，同一個場面重拍。
+
+**2026-12-28 照 v0.9.218 四種語言各拍一套**（貼上 Steam 前發現英文玩家看到的截圖全是中文介面，會以為沒有英文版）：`SHOT_LANG=en|hant|hans|ja` 各跑一次，檔名尾巴加 Steam 的語言名（`_english`、`_tchinese`、`_schinese`、`_japanese`），英文當預設。三十六張共 22.8MB，沒收進庫（照上面那一行在 `ch1` 打的正式版上重跑就有）；`screenshots/` 那九張是 v0.9.207–v0.9.210 的舊版（中文），留著當紀錄。英文的「×8 new」（新穀）在囊的格子裡折成兩行、被切掉，是遊戲的毛病，那張先改擺放了兩個月的穀。
 
 重拍：`capture-shots.mjs`（場面怎麼擺都寫在裡面，用法見檔頭；要在正式庫打正式版的桌面頁面再拍）。假時鐘停住、亂數定下來，同一張每次拍都一樣（燈火搖曳這類用的是不定的亂數，重拍會差幾百個像素，看不出來）。
 

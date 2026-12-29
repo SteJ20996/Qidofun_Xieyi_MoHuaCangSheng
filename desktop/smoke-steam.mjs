@@ -29,6 +29,9 @@ try {
   const top = (page, name) => page.evaluate(async (n) => { const t = performance.now(), r = await XIEYI_STEAM.lbTop(n); return Object.assign(r, { ms: Math.round(performance.now() - t) }); }, name);
   const text = async (page, d) => { await page.evaluate((k) => { document.getElementById('btn-lhb').click(); document.querySelector('[data-lhbw="1"]').click(); document.querySelector('[data-lhbd="' + k + '"]').click(); }, d);
     await page.waitForFunction(() => { const t = document.getElementById('lhb-body').textContent; return t && !/……$/.test(t); }, null, { timeout: 20000 }).catch(() => {}); return page.evaluate(() => { const t = document.getElementById('lhb-body').textContent; document.getElementById('lhb-close').click(); return t; }); };
+  const popped = async (page) => {   // 開一局、拿一個成就，遊戲裡有沒有跳自己的通知
+    await page.goto(page.url().split('?')[0] + '?autostart=1&seed=7'); await page.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.player, null, { timeout: 30000 });
+    return page.evaluate(async () => { const g = XIEYI.game; g.achQ.length = 0; g.ach('FIRE'); await new Promise(r => setTimeout(r, 300)); return { on: XIEYI_STEAM.state(), has: ACH.has('FIRE'), shown: document.querySelectorAll('#achpops .achpop').length }; }); };
   await Promise.all([run('ok', async (page, read) => {
     ok('the shell is talking to Steam', await page.evaluate(() => XIEYI_STEAM.state() === 'on' && XIEYI_STEAM.lbState() === 'on'));
     const one = await top(page, 'CLEAR_HARD'); ok('the world board answers at all (v0.9.220: steamworks.js’s own loop used to take every answer first and drop it)', one.ok, one); if (!one.ok) return;   // 頭一次就讀不到，後面的都不用等
@@ -45,6 +48,7 @@ try {
     ok('the Hall shows your place on the world board', /第 12 名/.test(await text(page, 'easy')));
     await page.evaluate(() => { XIEYI_STEAM.unlock('CRAFT'); XIEYI_STEAM.sync(['CRAFT', 'FIRE']); }); await page.waitForTimeout(500);
     const l = read(); ok('achievements are set once each and stored; every board is made ascending, in milliseconds', (l.match(/^ach /gm) || []).length === 2 && /^ach CRAFT/m.test(l) && /^ach FIRE/m.test(l) && (l.match(/^store /gm) || []).length === 2 && !/BADboard/.test(l), l);
+    const p = await popped(page); ok('with Steam on, an achievement goes to Steam and the game shows its own popup too (v0.9.222)', p.on === 'on' && p.has && p.shown === 1 && (/^ach FIRE/m.test(read())), p);
   }),
   run('frame', async (page) => { const a = await top(page, 'CLEAR_EASY'), b = await top(page, 'CLEAR_HARD'); ok('if the answers only come through the callback queue, the shell reads them there itself', a.ok && a.top.length === 10 && b.ok, { a, b }); }),
   run('fail', async (page) => { const r = await top(page, 'CLEAR_HARD'), t = await text(page, 'hard'); ok('when Steam says the call failed, the Hall says so with a code to pass on', !r.ok && r.why === 'no-board' && /^find-X1$/.test(r.code) && /連不上 Steam 的排行榜.*find-X1/.test(t), { r, t }); }),

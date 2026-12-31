@@ -3,17 +3,28 @@
 (function () {
   'use strict';
   const MUTE_KEY = 'xieyi.mute';   // v0.9.137 使用者定：起始頁加聲音開關；靜音記下來，下回開起來照舊（遊戲裡按 N 也記）
-  const SFX = { ctx: null, out: null, muted: (() => { try { return localStorage.getItem(MUTE_KEY) === '1'; } catch (e) { return false; } })(), noiseBuf: null };
+  const VOL_KEY = 'xieyi.sfx', VOL_DEF = 100, OUT_K = 0.45;   // v0.9.225 使用者定：音效的大小（0–100，預設 100 就是原本的大小），跟背景聲各調各的
+  const SFX = { ctx: null, out: null, volNode: null, ambOut: null, vol: null, muted: (() => { try { return localStorage.getItem(MUTE_KEY) === '1'; } catch (e) { return false; } })(), noiseBuf: null };
   SFX.init = function () {
     if (this.ctx) return;
     try {
       const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
-      this.ctx = new AC(); this.out = this.ctx.createGain(); this.out.gain.value = 0.45; this.out.connect(this.ctx.destination);
+      this.ctx = new AC(); this.out = this.ctx.createGain(); this.out.gain.value = OUT_K;
+      this.volNode = this.ctx.createGain(); this.volNode.gain.value = this.volK(); this.out.connect(this.volNode); this.volNode.connect(this.ctx.destination);   // 大小另接一節：out 照舊 0.45（雷的削頂照它算，thOut）
+      this.ambOut = this.ctx.createGain(); this.ambOut.gain.value = OUT_K; this.ambOut.connect(this.ctx.destination);   // 背景聲（amb.js）走這一條，不跟著音效變小
       const n = this.ctx.sampleRate * 1.0, buf = this.ctx.createBuffer(1, n, this.ctx.sampleRate), d = buf.getChannelData(0);
       for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
       this.noiseBuf = buf;
     } catch (e) { this.ctx = null; }
   };
+  SFX.getVol = function () { if (this.vol != null) return this.vol; let v = VOL_DEF; try { const s = localStorage.getItem(VOL_KEY); if (s != null && s !== '' && isFinite(+s)) v = Math.max(0, Math.min(100, Math.round(+s))); } catch (e) { /* 讀不到照預設 */ } return (this.vol = v); };
+  SFX.volK = function () { return Math.pow(this.getVol() / 100, 1.6); };   // 跟背景聲同一條曲線
+  SFX.setVol = function (v) {
+    this.vol = Math.max(0, Math.min(100, Math.round(+v || 0))); try { localStorage.setItem(VOL_KEY, String(this.vol)); } catch (e) { /* 存不進去這一回照用 */ }
+    if (this.volNode) { const t = this.ctx.currentTime, g = this.volNode.gain; try { g.cancelScheduledValues(t); g.setTargetAtTime(this.volK(), t, 0.03); } catch (e) { g.value = this.volK(); } }
+  };
+  SFX.bgOut = function () { return this.ambOut && this.ambOut.context === this.ctx ? this.ambOut : this.out; };   // 背景聲、音樂接這裡：大小各照「背景聲」那一條算好了，不再乘音效的
+  SFX.sample = function () { const n = Date.now(); if (n - (this.sampleT || 0) < 250) return; this.sampleT = n; this.fuse(); };   // 調完放一聲讓你聽大小
   SFX.toggle = function () { return this.setMuted(!this.muted); };
   SFX.setMuted = function (v) {   // v0.9.137：起始頁的聲音開關與 N 共用；記進 xieyi.mute
     this.muted = !!v; try { localStorage.setItem(MUTE_KEY, this.muted ? '1' : '0'); } catch (e) { /* 無痕 */ }
@@ -373,9 +384,11 @@
     '畢': (c, o, t, v) => { tone(c, o, t, 1250, 0.22, 0.14 * v, 'triangle', 1700); tone(c, o, t + 0.24, 1650, 0.3, 0.12 * v, 'triangle', 1100); hiss(c, o, t + 0.1, 0.35, 0.08 * v, 2600); },   // 畢方：兩聲尖鳴，帶一點火的嘶（v0.8.25）
     '大風': (c, o, t, v) => { swoosh(c, o, t, 300, 1400, 0.9, 0.3 * v); swoosh(c, o, t + 0.35, 1600, 250, 0.9, 0.24 * v); growl(c, o, t + 0.15, 90, 60, 0.9, 0.3 * v, 6, 10, 300, 'sine'); },   // 大風：一陣呼嘯，底下一聲悶鳴（v0.8.25）
     '共工': (c, o, t, v) => { growl(c, o, t, 52, 34, 1.4, 0.6 * v, 3, 5, 220, 'sawtooth'); swoosh(c, o, t + 0.2, 1200, 200, 1.0, 0.22 * v); growl(c, o, t + 0.5, 104, 70, 0.8, 0.25 * v, 11, 14, 420, 'square'); },   // 共工：地底一聲長長的悶吼，一陣倒灌的水聲（v0.9）
+    '蠱': (c, o, t, v) => { growl(c, o, t, 172, 205, 1.15, 0.22 * v, 27, 34, 900, 'triangle'); for (let i = 0; i < 9; i++) swoosh(c, o, t + i * 0.12, 2600, 1500, 0.06, 0.07 * v); },   // 蠱：嗡嗡抖翅（v0.9.226）
     '齒': (c, o, t, v) => { for (let i = 0; i < 3; i++) { tone(c, o, t + i * 0.15, 1500, 0.05, 0.16 * v, 'square', 900); swoosh(c, o, t + i * 0.15, 3200, 1400, 0.05, 0.1 * v); } },   // 鑿齒：叮叮叮鑿石頭（v0.8.5）
   };
   SFX.beastTypes = Object.keys(BEAST);
+  SFX.guDust = function () { this.play((c, o, t) => { hiss(c, o, t, 0.55, 0.12, 5200); tone(c, o, t + 0.05, 620, 0.5, 0.05, 'triangle', 410); }); };   // v0.9.226 蠱撲粉：沙的一聲、往下滑一個音
   SFX.beast = function (type, soft) {
     const fn = BEAST[type]; if (!fn) { if (!soft) this.tiger(); return; }
     this.play((c, o, t) => fn(c, o, t, soft ? 0.45 : 1));
